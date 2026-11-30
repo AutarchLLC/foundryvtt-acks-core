@@ -750,6 +750,22 @@ export const CREATURE_SIZE_CHOICES = Object.freeze(
 );
 
 /**
+ * Intelligence of a creature, least to most capable of thought. Not the Intellect ability score.
+ * @readonly
+ * @enum {string}
+ */
+export const INTELLIGENCE = Object.freeze({
+  MINDLESS: "mindless",
+  BESTIAL: "bestial",
+  SEMI_SAPIENT: "semiSapient",
+  SAPIENT: "sapient",
+});
+
+export const INTELLIGENCE_CHOICES = Object.freeze(
+  Object.fromEntries(Object.values(INTELLIGENCE).map((value) => [value, `ACKS.intelligence.${value}`])),
+);
+
+/**
  * Encumbrance Level: how weighed down a creature is, lightest to heaviest. The values are ordered, so rules can
  * compare them: `level >= ENCUMBRANCE_LEVEL.MEDIUM`.
  * @readonly

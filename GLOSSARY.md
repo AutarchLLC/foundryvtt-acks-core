@@ -36,6 +36,54 @@ _Avoid_: Size class, scale; Weapon Size (a separate scale for weapons)
 How much a creature itself weighs, in stone, counted in sixths of a stone like every other weight. A new creature weighs 15 stone. It is not what the creature carries and adds nothing to its encumbrance.
 _Avoid_: Weight (on its own it means carried weight), mass
 
+**Intelligence**:
+How capable of thought a creature is, one of four steps: Mindless, Bestial, Semi-Sapient or Sapient. A new monster is Bestial. It is not the ability score, which is Intellect.
+_Avoid_: Sapience, intellect (the ability score)
+
+**Carnivore**:
+A creature that eats meat. A new monster is not one.
+_Avoid_: Carnivorous, predator
+
+**Supply Cost**:
+What it costs per week to support a creature on a military campaign, in gold pieces: its food and water, and the pack animals and handlers that carry them. It can be zero.
+_Avoid_: Upkeep, feed cost
+
+**Battle Rating**:
+How much a creature is worth on the battlefield, given at company scale: the higher it is, the more powerful the creature. It can be fractional. Here it is always the Battle Rating of one creature, not of a unit.
+_Avoid_: BR, combat rating
+
+### Age and lifespan
+
+**Age Category**:
+A stage of a creature's life, from youngest to oldest: Baby, Juvenile, Adolescent, Adult, Middle Aged, Old, Ancient.
+_Avoid_: Age band, life stage
+
+**Lifespan**:
+The age in years at which a creature enters each Age Category, plus the Maximum age it can live to. Every creature enters Baby at age 0. An **Oviparous** creature spends its Baby category as an egg. A dash in place of an Age Category means the creature never shows that age: it stays youthful until it reaches its Maximum. A creature with an **Indefinite** Lifespan does not age at all.
+_Avoid_: Age, life expectancy
+
+### Training and value
+
+**Training Period**:
+How long it takes to train a creature, in months. A creature without one cannot be trained.
+_Avoid_: Training time
+
+**Training Modifier**:
+How many tricks a trained creature learns beyond or below the usual four. A Sapient creature has none, because it can learn any number of tricks.
+_Avoid_: Trick bonus
+
+**Untrained Value**:
+What an untrained creature is worth, in gold pieces, at each of three Age Categories: Baby, Juvenile and Adult. A dash means it is worthless or cannot be bought at that age.
+_Avoid_: Price, cost
+
+**Trained Value**:
+What a trained creature is worth, in gold pieces, usually for one Role. A creature can have several. A dash means it is worthless or cannot be bought trained.
+_Avoid_: Trained price
+
+**Role**:
+The job a creature is trained for, such as a war mount or guard animal. Free text that may be left empty; the rules name some Roles but the list is open.
+_Avoid_: Training type, job
+
 ### Encumbrance
 
 **Encumbrance**:
