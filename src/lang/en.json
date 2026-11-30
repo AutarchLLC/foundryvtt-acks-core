@@ -428,6 +428,12 @@
   "ACKS.creatureSize.gigantic": "Gigantic",
   "ACKS.creatureSize.colossal": "Colossal",
 
+  "ACKS.intelligence.label": "Intelligence",
+  "ACKS.intelligence.mindless": "Mindless",
+  "ACKS.intelligence.bestial": "Bestial",
+  "ACKS.intelligence.semiSapient": "Semi-Sapient",
+  "ACKS.intelligence.sapient": "Sapient",
+
   "ACKS.bodyWeight.label": "Body Weight",
   "ACKS.bodyWeight.stones": "Stone",
   "ACKS.bodyWeight.sixths": "Sixths of a stone",
