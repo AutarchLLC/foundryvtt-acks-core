@@ -260,3 +260,34 @@
  * @property {CREATURE_TYPE} type - Creature Type key
  * @property {string} subtype - Free-text subtype shown in parentheses, case kept; blank when there is none
  */
+
+/**
+ * One Encounter Entry of a monster (`system.encounter.<setting>.<place>`). It exists only when `number` is filled in.
+ * @typedef {Object} TEncounterEntry
+ * @property {string} collectiveNoun - What the entry's creatures are called together, such as "Warband"; may be blank
+ * @property {string} number - Number Encountered: a dice formula or a plain number; blank when the entry is absent
+ * @property {string} entryRef - Key of another entry ("wilderness.outside", …) whose copies `number` counts, or
+ *   blank to count creatures
+ */
+
+/**
+ * A monster's Lair Chance and its Dungeon and Wilderness Encounters (`system.encounter`).
+ * @typedef {Object} TEncounter
+ * @property {?number} lairChance - Percent chance to be met in the Lair, 0–100; null is "None" (0%)
+ * @property {{outside: TEncounterEntry, lair: TEncounterEntry}} dungeon
+ * @property {{outside: TEncounterEntry, lair: TEncounterEntry}} wilderness
+ */
+
+/**
+ * One rolled Encounter Entry, with every copy of the entry it counts.
+ * @typedef {Object} TEncounterRollNode
+ * @property {string} key - Entry key, such as "wilderness.lair"
+ * @property {string} name - Collective Noun, or the entry's own name
+ * @property {string} formula - The formula rolled
+ * @property {number} total - The roll's total: creatures, or copies of the counted entry
+ * @property {boolean} countsEntry - Whether the roll counted copies of another entry
+ * @property {string} countedName - Name of the counted entry; blank when it counted creatures
+ * @property {number} creatures - Creatures in this entry, every copy added up
+ * @property {TEncounterRollNode[]} children - One node per rolled copy of the counted entry
+ * @property {Roll[]} rolls - This roll and every roll below it
+ */

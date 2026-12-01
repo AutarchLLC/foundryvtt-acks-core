@@ -7,6 +7,7 @@ import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builde
 import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
 import { getTargetLabels } from "../throw/target-visibility.mjs";
 import { createAttackThrowMessage } from "../throw/attack-throw-message.mjs";
+import { EncounterRollError, rollEncounter, rollEncounterEntry } from "../encounter-roll.mjs";
 
 export default class AcksActor extends Actor {
   static async create(data, options) {
@@ -695,35 +696,40 @@ export default class AcksActor extends Actor {
     });
   }
 
-  rollAppearing(options = {}) {
-    const rollParts = [];
-    let label;
-    if (options.check === "wilderness") {
-      rollParts.push(this.system.details.appearing.w);
-      label = "Wilderness";
-    } else {
-      rollParts.push(this.system.details.appearing.d);
-      label = "Dungeon";
-    }
-    const data = {
-      actor: this,
-      roll: {
-        type: {
-          type: "appearing",
-        },
-      },
-    };
+  /**
+   * Roll this monster's whole Dungeon or Wilderness Encounter and post it to chat. Shows an error instead when the
+   * Encounter cannot be rolled.
+   * @param {ENCOUNTER_SETTING} setting
+   * @return {Promise<ChatMessage|null>}
+   */
+  rollEncounter(setting) {
+    return this.#rollEncounterSafely(() => rollEncounter(this, setting));
+  }
 
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: true,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.format("ACKS.roll.appearing", { type: label }),
-      title: game.i18n.format("ACKS.roll.appearing", { type: label }),
-    });
+  /**
+   * Roll one of this monster's Encounter Entries, following its references, and post it to chat. Shows an error
+   * instead when the entry cannot be rolled.
+   * @param {string} key  Entry key, such as "wilderness.lair"
+   * @return {Promise<ChatMessage|null>}
+   */
+  rollEncounterEntry(key) {
+    return this.#rollEncounterSafely(() => rollEncounterEntry(this, key));
+  }
+
+  /**
+   * @param {() => Promise<ChatMessage>} rollFn
+   * @return {Promise<ChatMessage|null>}
+   */
+  async #rollEncounterSafely(rollFn) {
+    try {
+      return await rollFn();
+    } catch (error) {
+      if (!(error instanceof EncounterRollError)) throw error;
+      ui.notifications.error(
+        game.i18n.format("ACKS.encounter.error.prefix", { actor: this.name, error: error.message }),
+      );
+      return null;
+    }
   }
 
   rollDamage(attData, options = {}) {

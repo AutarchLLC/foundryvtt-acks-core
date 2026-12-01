@@ -1,0 +1,15 @@
+{{!-- One rolled Encounter Entry, with every copy of the entry it counts nested below it --}}
+<li class="encounter-card__node">
+  {{#if countsEntry}}
+    <details>
+      <summary>
+        {{name}} ({{formula}}): {{total}} × {{countedName}} = <strong>{{creatures}}</strong>
+      </summary>
+      <ol class="encounter-card__nodes">
+        {{#each children}}{{> encounterNode this}}{{/each}}
+      </ol>
+    </details>
+  {{else}}
+    {{name}} ({{formula}}): <strong>{{creatures}}</strong>
+  {{/if}}
+</li>

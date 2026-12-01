@@ -52,6 +52,44 @@ _Avoid_: Upkeep, feed cost
 How much a creature is worth on the battlefield, given at company scale: the higher it is, the more powerful the creature. It can be fractional. Here it is always the Battle Rating of one creature, not of a unit.
 _Avoid_: BR, combat rating
 
+**Alignment**:
+Which side of the struggle between civilisation and chaos a creature stands on: Lawful, Neutral or Chaotic. Characters and monsters both have one.
+_Avoid_: Ethos, morality
+
+### Encounters
+
+**Lair**:
+The place where a creature lives and keeps its treasure. Creatures met there come in larger numbers than when met away from it. Not every creature makes one.
+_Avoid_: Den, home, nest (a Lair may be called these in its Collective Noun)
+
+**Lair Chance**:
+The percent chance that a creature is met in its Lair rather than away from it. It can be left empty, shown as "None", which counts as 0%.
+_Avoid_: Lair (on its own it means the place), lair percentage, % in lair
+
+**Dungeon Encounter** / **Wilderness Encounter**:
+How many creatures are typically met in a dungeon or in the wilderness, as two Encounter Entries: one for away from their Lair and one for inside it. A creature that makes no Lair has only the first. With neither, the Encounter is "None": the creature is not met in that setting unless the Judge places it there.
+_Avoid_: Number appearing, NA, D.E. / W.E. (abbreviations only on the sheet)
+
+**Encounter Entry**:
+One of the four ways a creature can be met: in a dungeon or in the wilderness, away from its Lair or inside it. It has a Collective Noun and a Number Encountered, and it exists only when it has a Number Encountered.
+_Avoid_: Group (that means combatants sharing initiative), band, party
+
+**Collective Noun**:
+What an Encounter Entry's creatures are called together, such as Gang, Warband, Den or Village. It only helps the Judge describe the encounter and lets other entries count it; it has no other effect. It may be left empty.
+_Avoid_: Group name, group type
+
+**Number Encountered**:
+How many are met for an Encounter Entry: a dice roll or a plain number. On its own it counts creatures. It can instead count another Encounter Entry, as when a Warband is 2d6 Gangs and each Gang is 2d4 orcs; then each of those is rolled in turn and the creatures added up. An entry can never end up counting itself.
+_Avoid_: Number appearing, NA, group size
+
+**XP Value**:
+How many experience points defeating one such creature is worth. It can be left empty, shown as "—", for creatures worth none.
+_Avoid_: XP award, experience (a character's own total)
+
+**Treasure Type**:
+A label from the rules for what treasure a creature keeps, usually a letter such as J or R. A creature can have several, each optionally with a note (such as "individual" or "in lair") and the table to roll it on. Nothing is rolled or worked out from it automatically.
+_Avoid_: Loot, treasure table, Money
+
 ### Age and lifespan
 
 **Age Category**:

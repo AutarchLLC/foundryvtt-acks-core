@@ -1,0 +1,27 @@
+<section class="acksii chat-card encounter-card" data-actor-id="{{actor.id}}">
+
+  <header class="card-header">
+    <img class="card-header__img" src="{{actor.img}}" alt="{{actor.name}}" width="36" height="36"/>
+    <h3 class="card-header__name"><a>{{actor.name}}: {{title}}</a></h3>
+  </header>
+
+  {{#if lair}}
+    <div class="encounter-card__lair" data-encounter-lair>
+      {{localize "ACKS.encounter.card.lairRoll" total=lair.total chance=lair.chance}}:
+      <strong>{{lair.result}}</strong>
+    </div>
+  {{/if}}
+
+  <div class="encounter-card__entry" data-encounter-entry>{{entry}}</div>
+
+  <div class="encounter-card__total">
+    <span>{{localize "ACKS.encounter.card.creatures"}}</span>
+    <strong data-encounter-total>{{node.creatures}}</strong>
+  </div>
+
+  <details class="encounter-card__breakdown">
+    <summary>{{localize "ACKS.encounter.card.breakdown"}}</summary>
+    <ol class="encounter-card__nodes">{{> encounterNode node}}</ol>
+  </details>
+
+</section>

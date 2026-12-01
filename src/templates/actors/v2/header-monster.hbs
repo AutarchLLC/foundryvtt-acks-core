@@ -13,42 +13,10 @@
     </div>
 
     <div class="flexrow">
-      <!-- Alignment -->
-      {{formGroup actorFields.details.fields.alignment label="ACKS.details.alignment" value=system.details.alignment
-                  rootId=@root.partId localize=true classes="flex-2"}}
-
       <!-- Reaction Roll Button -->
       <div class="form-icon-btn">
         <button data-action="rollReaction" type="button" class="plain icon fa-regular fa-masks-theater"
                 data-tooltip="{{localize 'ACKS.roll.reaction'}}"></button>
-      </div>
-
-      <!-- Number appearing in dungeon? -->
-      <div class="form-group flex-1">
-        <a class="rollable-header" data-tooltip="Dungeon Encounter" data-action="rollDungeonEncounter">
-          <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-          <label class="rollable-header__label" for="{{@root.partId}}-denc">
-            D.E.
-          </label>
-        </a>
-        <div class="form-fields">
-          <input type="text" name="system.details.appearing.d" value="{{system.details.appearing.d}}"
-                 id="{{@root.partId}}-denc" data-dtype="String" placeholder="1d8"/>
-        </div>
-      </div>
-
-      <!-- Number appearing in wilderness? -->
-      <div class="form-group flex-1">
-        <a class="rollable-header" data-tooltip="Wilderness Encounter" data-action="rollWildernessEncounter">
-          <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-          <label class="rollable-header__label" for="{{@root.partId}}-wenc">
-            W.E.
-          </label>
-        </a>
-        <div class="form-fields">
-          <input type="text" name="system.details.appearing.w" value="{{system.details.appearing.w}}"
-                 id="{{@root.partId}}-wenc" data-dtype="String" placeholder="1d8"/>
-        </div>
       </div>
 
       <!-- Morale -->
@@ -86,29 +54,6 @@
                     rootId=@root.partId localize=true classes="flex-1"}}
 
       {{/if}}
-
-    </div>
-
-    <div class="flexrow">
-
-      <!-- XP value -->
-      {{formGroup actorFields.details.fields.xp label="ACKS.details.experience.award" value=system.details.xp
-                  rootId=@root.partId localize=true classes="flex-1"}}
-
-      <div class="form-group flex-unset">
-        <label>{{localize 'ACKS.details.treasure'}}</label>
-        <div class="form-fields treasure-link-panel">
-          {{#if treasureLink}}
-            {{{treasureLink}}}
-            <a class="item-control" data-tooltip='{{localize "ACKS.Delete"}}' data-action="treasureLinkDelete">
-              <i class="fas fa-trash"></i>
-            </a>
-          {{else}}
-            <div class="treasure-link__dropspot" data-tooltip="{{localize 'ACKS.details.treasureTableHint'}}"></div>
-          {{/if}}
-        </div>
-      </div>
-
 
     </div>
 

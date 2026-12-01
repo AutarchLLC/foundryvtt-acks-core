@@ -766,6 +766,52 @@ export const INTELLIGENCE_CHOICES = Object.freeze(
 );
 
 /**
+ * Alignment: which side of the struggle between civilisation and chaos a creature stands on.
+ * @readonly
+ * @enum {string}
+ */
+export const ALIGNMENT = Object.freeze({
+  LAWFUL: "lawful",
+  NEUTRAL: "neutral",
+  CHAOTIC: "chaotic",
+});
+
+export const ALIGNMENT_CHOICES = Object.freeze(
+  Object.fromEntries(Object.values(ALIGNMENT).map((value) => [value, `ACKS.alignment.${value}`])),
+);
+
+/**
+ * Where a creature can be encountered: the setting of a Dungeon or Wilderness Encounter.
+ * @readonly
+ * @enum {string}
+ */
+export const ENCOUNTER_SETTING = Object.freeze({
+  DUNGEON: "dungeon",
+  WILDERNESS: "wilderness",
+});
+
+/**
+ * Whether an Encounter Entry is for creatures met away from their Lair or inside it.
+ * @readonly
+ * @enum {string}
+ */
+export const ENCOUNTER_PLACE = Object.freeze({
+  OUTSIDE: "outside",
+  LAIR: "lair",
+});
+
+/**
+ * Keys of the four Encounter Entries, `<setting>.<place>`, relative to `system.encounter`.
+ * An Encounter Entry's `entryRef` holds one of them.
+ * @type {ReadonlyArray<string>}
+ */
+export const ENCOUNTER_ENTRY_KEYS = Object.freeze(
+  Object.values(ENCOUNTER_SETTING).flatMap((setting) =>
+    Object.values(ENCOUNTER_PLACE).map((place) => `${setting}.${place}`),
+  ),
+);
+
+/**
  * Encumbrance Level: how weighed down a creature is, lightest to heaviest. The values are ordered, so rules can
  * compare them: `level >= ENCUMBRANCE_LEVEL.MEDIUM`.
  * @readonly
@@ -827,6 +873,7 @@ export const HB_PARTIAL_NAME = Object.freeze({
   ITEM_WEAPON_DESC: "descriptionWeapon",
   CREATURE_TYPES: "creatureTypes",
   STONE_WEIGHT_INPUT: "stoneWeightInput",
+  ENCOUNTER_NODE: "encounterNode",
 });
 
 /**
