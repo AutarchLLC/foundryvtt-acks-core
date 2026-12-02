@@ -22,6 +22,12 @@ _Avoid_: Using it to mean only Conditions
 A number a Condition adds to one of the affected creature's own rolls or scores, such as its attack throws, Armor Class or saving throws, for as long as the creature has that Condition. Several Condition Modifiers on the same roll or score add together.
 _Avoid_: Penalty, debuff, condition bonus
 
+### Attributes
+
+**Attribute**:
+One of six innate scores every creature has: Strength (STR), Intellect (INT), Will (WIL), Dexterity (DEX), Constitution (CON) and Charisma (CHA). Each has a value and a modifier that it adds to certain rolls. A monster's Attributes are almost always 9, which gives a modifier of 0.
+_Avoid_: Ability score, ability, stat; Wisdom (now Will); Intelligence (now Intellect; Intelligence is a monster characteristic)
+
 ### Creatures
 
 **Creature Type**:
@@ -37,8 +43,8 @@ How much a creature itself weighs, in stone, counted in sixths of a stone like e
 _Avoid_: Weight (on its own it means carried weight), mass
 
 **Intelligence**:
-How capable of thought a creature is, one of four steps: Mindless, Bestial, Semi-Sapient or Sapient. A new monster is Bestial. It is not the ability score, which is Intellect.
-_Avoid_: Sapience, intellect (the ability score)
+How capable of thought a creature is, one of four steps: Mindless, Bestial, Semi-Sapient or Sapient. A new monster is Bestial. It is not the Attribute, which is Intellect.
+_Avoid_: Sapience, intellect (the Attribute)
 
 **Carnivore**:
 A creature that eats meat. A new monster is not one.

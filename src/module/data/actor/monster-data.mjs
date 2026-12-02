@@ -95,7 +95,7 @@ export default class MonsterData extends ActorBaseData {
   //region ATTACKS
 
   /**
-   * Attack throw modifiers from this monster. Monsters have no ability scores, so only Actor Tweaks apply.
+   * Attack throw modifiers from this monster. Monsters do not store Attributes yet (#302), so only Actor Tweaks apply.
    * @param {ATTACK_TYPE} attackType
    * @return {TNumValueWithLabel[]}
    */
@@ -104,7 +104,7 @@ export default class MonsterData extends ActorBaseData {
   }
 
   /**
-   * Damage modifiers from this monster. Monsters have no ability scores, so only Actor Tweaks apply.
+   * Damage modifiers from this monster. Monsters do not store Attributes yet (#302), so only Actor Tweaks apply.
    * @param {ATTACK_TYPE} attackType
    * @return {TNumValueWithLabel[]}
    */

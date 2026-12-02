@@ -750,7 +750,7 @@ export const CREATURE_SIZE_CHOICES = Object.freeze(
 );
 
 /**
- * Intelligence of a creature, least to most capable of thought. Not the Intellect ability score.
+ * Intelligence of a creature, least to most capable of thought. Not the Intellect Attribute.
  * @readonly
  * @enum {string}
  */

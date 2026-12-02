@@ -24,7 +24,7 @@
     "rollType": "result",
     "rollTarget": 0,
     "blindroll": false,
-    "description": "<p>When turning undead, the character adds his Wisdom bonus to both the turning throw and to the number of HD turned on a successful throw.</p>",
+    "description": "<p>When turning undead, the character adds his Will bonus to both the turning throw and to the number of HD turned on a successful throw.</p>",
     "save": "",
     "_schemaVersion": 5
   },
