@@ -56,7 +56,8 @@ src/module/
   throw/                  ← throws (d20 against a target value): AcksAttackThrow, its builder, resolution,
                             chat message, and whether the target's AC is shown
   roll/                   ← rolls that are not throws: AcksDice (dispatches on ROLL_TYPE), ModifiedFormula
-                            (formula + labelled modifiers), AcksDamageRoll
+                            (formula + labelled modifiers), AcksDamageRoll, and encounter rolls (an Encounter
+                            Entry's dice formula expanded through the entries it counts)
   combat/                 ← AcksCombat and AcksCombatHelper: ACKS combat / initiative rules
   chat/                   ← chat message buttons and handlers (apply damage)
   macros/                 ← hotbar macros (rollItem, createACKSMacro)

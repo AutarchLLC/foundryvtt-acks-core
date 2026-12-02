@@ -7,7 +7,7 @@ import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builde
 import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
 import { getTargetLabels } from "../throw/target-visibility.mjs";
 import { createAttackThrowMessage } from "../throw/attack-throw-message.mjs";
-import { EncounterRollError, rollEncounter, rollEncounterEntry } from "../encounter-roll.mjs";
+import { EncounterRollError, rollEncounter, rollEncounterEntry } from "../roll/encounter-roll.mjs";
 
 export default class AcksActor extends Actor {
   static async create(data, options) {
