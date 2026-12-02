@@ -25,7 +25,7 @@ _Avoid_: Penalty, debuff, condition bonus
 ### Attributes
 
 **Attribute**:
-One of six innate scores every creature has: Strength (STR), Intellect (INT), Will (WIL), Dexterity (DEX), Constitution (CON) and Charisma (CHA). Each has a value and a modifier that it adds to certain rolls. A monster's Attributes are almost always 9, which gives a modifier of 0.
+One of six innate scores every creature has: Strength (STR), Intellect (INT), Will (WIL), Dexterity (DEX), Constitution (CON) and Charisma (CHA). Each has a value and a modifier that it adds to certain rolls. A monster's numbers as written assume average Attributes, so its Attributes start at 10, with a modifier of 0, and only a stronger or weaker monster than usual differs.
 _Avoid_: Ability score, ability, stat; Wisdom (now Will); Intelligence (now Intellect; Intelligence is a monster characteristic)
 
 ### Creatures
@@ -139,7 +139,7 @@ The most Encumbrance a creature can carry at full speed. Every creature has one.
 _Avoid_: Base load, carrying capacity
 
 **Maximum Load**:
-The most Encumbrance a creature can carry and still move. Most creatures can carry twice their Normal Load; Humanoids four times, and a character adds its Strength modifier to that. Above it the creature cannot move.
+The most Encumbrance a creature can carry and still move. Most creatures can carry twice their Normal Load; Humanoids four times. Strength adjusts it: by the Strength modifier times a tenth of the Normal Load, or times a fifth for Humanoids, rounded to the nearest stone with halves rounded towards zero. A character with the usual 5 stone Normal Load thus adds its Strength modifier in stone. Above it the creature cannot move.
 _Avoid_: Max encumbrance, overload
 
 **Encumbrance Level**:
@@ -154,11 +154,11 @@ _Avoid_: Movement category, movement action (Foundry's token term), movement typ
 
 **Speed**:
 How far a creature moves in one Movement Mode in a turn of exploration, in feet. It is the one movement figure entered for a creature; every other speed follows from it. Encumbrance slows it. Shown on sheets as Exploration Speed.
-_Avoid_: Movement rate, base movement, move
+_Avoid_: Movement rate, base movement, move, encounter speed
 
 **Combat Speed**:
 How far a creature moves in one Movement Mode in a combat round, in feet: a third of its Speed.
-_Avoid_: Encounter speed, encounter movement
+_Avoid_: Encounter speed (that is Speed), encounter movement
 
 **Running Speed**:
 How far a creature moves in one Movement Mode in a combat round when it runs or charges, in feet: the same number as its Speed.
