@@ -1,5 +1,5 @@
 /* global game */
-import ModifiedFormula from "./modified-formula.mjs";
+import ModifiedFormula from "../roll/modified-formula.mjs";
 
 /**
  * An attack throw: 1d20 plus modifiers, compared against a target value.

@@ -36,11 +36,13 @@ src/styles/               ← stylesheets, one per feature; loaded in the order 
 src/module/
   config.mjs              ← ACKS config object (CONFIG.ACKS), incl. conditions and combatStates
   status-effects.mjs      ← replaces CONFIG.statusEffects with the ACKS Conditions (init hook)
+  fonts.mjs               ← registers the system fonts in CONFIG.fontDefinitions (init hook)
   constants.mjs           ← frozen enums (ACTOR_TYPE, ITEM_TYPE, ROLL_TYPE, ATTACK_TYPE, …)
   _types.mjs              ← JSDoc @typedef declarations only (no runtime code)
   settings.mjs            ← game settings
   helpers.mjs             ← Handlebars helpers
   preloadTemplates.mjs    ← template preloading
+                            The root holds only these entry-level modules; every feature lives in a folder below.
   data/
     common/               ← BaseDataModel (_schemaVersion field, migrateData base)
     actor/                ← CharacterData, MonsterData + templates/ (shared schema pieces)
@@ -51,14 +53,16 @@ src/module/
   apps/                   ← standalone ApplicationV2 apps (party overview, tweaks, stat generator, chat commands, …)
   dialog/                 ← one dialog per file, each a default-exported async function;
                             index.mjs re-exports them (imported as `* as ACKSDialog`)
-  throw/                  ← throw objects (AcksAttackThrow: formula, modifiers, target value)
+  throw/                  ← throws (d20 against a target value): AcksAttackThrow, its builder, resolution,
+                            chat message, and whether the target's AC is shown
+  roll/                   ← rolls that are not throws: AcksDice (dispatches on ROLL_TYPE), ModifiedFormula
+                            (formula + labelled modifiers), AcksDamageRoll
+  combat/                 ← AcksCombat and AcksCombatHelper: ACKS combat / initiative rules
+  chat/                   ← chat message buttons and handlers (apply damage)
+  macros/                 ← hotbar macros (rollItem, createACKSMacro)
   effect/                 ← active effect utilities
   hooks/                  ← isolated hook handlers (hotbar-drop, render-actor-directory)
   util/                   ← generic helpers (acks-utility, html-util)
-  dice.mjs                ← AcksDice (roll logic, dispatches on ROLL_TYPE)
-  combat.mjs, combat-helper.mjs ← ACKS combat / initiative rules
-  chat.mjs                ← chat message buttons and handlers
-  party.mjs               ← party sheet entry point
   migration/              ← schema migrations (see docs/MIGRATION.md)
 src/templates/            ← Handlebars templates: actors/, items/, apps/, dialog/, chat/
 src/lang/en.json          ← localisation strings (all keys under ACKS.)
@@ -133,7 +137,7 @@ check by hand with `npm run foundry:test`.
   `dialog/` and re-export it from `dialog/index.mjs`.
 - **Data models** extend `BaseDataModel` (items extend `ItemBaseData`; never `TypeDataModel` directly) and build `defineSchema()`
   from `foundry.data.fields.*`. Shared schema pieces live in `data/*/templates/`.
-- **Rolls**: roll types are centralised in `ROLL_TYPE`; general roll logic belongs in `dice.mjs`.
+- **Rolls**: roll types are centralised in `ROLL_TYPE`; general roll logic belongs in `roll/dice.mjs`.
   Attack throws are modelled by `AcksAttackThrow` (`throw/attack-throw.mjs`).
 - **Styles**: plain CSS in `src/styles/`, one file per feature (sheet, app, chat, …), no preprocessor.
   Foundry imports every `styles` entry of `system.json` into the `system` cascade layer, in list order,
@@ -158,10 +162,11 @@ check by hand with `npm run foundry:test`.
 | Add an item type | `src/module/data/item/`, add to `ITEM_TYPE`, register in `acks.mjs` (`CONFIG.Item.dataModels`) |
 | Add a Handlebars helper | `src/module/helpers.mjs` |
 | Add a game setting | `src/module/settings.mjs` |
-| Change roll behaviour | `src/module/dice.mjs`, `ROLL_TYPE` in `constants.mjs` |
+| Change roll behaviour | `src/module/roll/dice.mjs`, `ROLL_TYPE` in `constants.mjs` |
 | Change attack throws | `src/module/throw/attack-throw.mjs`, `dialog/dialog-get-attack-throw-details.mjs` |
 | Add a dialog | new file in `src/module/dialog/`, export from `dialog/index.mjs` |
-| Add a combat hook | `src/module/combat-helper.mjs`, wire it in `acks.mjs` |
+| Add a combat hook | `src/module/combat/combat-helper.mjs`, wire it in `acks.mjs` |
+| Add a feature module | a folder in `src/module/` named for what it holds; the root takes only entry-level modules |
 | Change styles | the feature's file in `src/styles/`; a new file goes into `styles` in `src/system.json` |
 | Add a Condition or Combat State | `conditions` / `combatStates` in `src/module/config.mjs` (registered by `status-effects.mjs`); see `GLOSSARY.md`, `docs/adr/0001-*` |
 | Add / change a compendium entry | JSON under `src/packs/_source/`, then `npm run packs:sourceToDatabase` |

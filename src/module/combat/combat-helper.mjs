@@ -1,6 +1,6 @@
 /* global Roll, game, foundry, canvas, CONFIG, ui, $ */
-import { ACKS } from "./config.mjs";
-import { AcksUtility } from "./util/acks-utility.mjs";
+import { ACKS } from "../config.mjs";
+import { AcksUtility } from "../util/acks-utility.mjs";
 
 export default class AcksCombatHelper {
   /*******************************************************/

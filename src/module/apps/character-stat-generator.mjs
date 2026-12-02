@@ -1,6 +1,6 @@
 /* global foundry, game, ChatMessage */
 import { ACKS } from "../config.mjs";
-import AcksDice from "../dice.mjs";
+import AcksDice from "../roll/dice.mjs";
 import { ROLL_TYPE } from "../constants.mjs";
 import CharacterData from "../data/actor/character-data.mjs";
 

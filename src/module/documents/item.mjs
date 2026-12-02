@@ -1,5 +1,5 @@
 /* global Item, foundry, ui, ChatMessage, game */
-import AcksDice from "../dice.mjs";
+import AcksDice from "../roll/dice.mjs";
 import { ACKS } from "../config.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../constants.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
