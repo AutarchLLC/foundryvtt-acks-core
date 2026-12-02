@@ -1,5 +1,6 @@
+/* global game */
 import BaseDataModel from "../common/base-data-model.mjs";
-import { ITEM_TYPE } from "../../constants.mjs";
+import { ATTRIBUTE_MODIFIERS, ITEM_TYPE } from "../../constants.mjs";
 
 /**
  * Base Data Model for every actor type. Derives the stats all actors share; each actor type adds its own
@@ -8,6 +9,7 @@ import { ITEM_TYPE } from "../../constants.mjs";
  * Data preparation runs on every client and never writes to the database, so every client derives the same values.
  *
  * Derived properties (not part of the stored schema):
+ * @property {number} scores.<key>.mod  Each Attribute's modifier, from {@link ATTRIBUTE_MODIFIERS}
  * @property {number} initiative.value  Initiative bonus rolled as `1d6 + @initiative.value`
  * @property {MovementData} movement  Every speed, derived from the stored Speeds and the Encumbrance Level
  */
@@ -20,14 +22,17 @@ export default class ActorBaseData extends BaseDataModel {
    */
   prepareDerivedData() {
     super.prepareDerivedData();
+    for (const score of Object.values(this.scores)) {
+      score.mod = ActorBaseData.getAttributeModifier(score.value);
+    }
     this._prepareTypeData();
     this.initiative.value = (this.initiative.mod || 0) + this._initiativeBonus;
     this.movement.prepareDerivedData(this.encumbrance.level);
   }
 
   /**
-   * Derive the stats specific to this actor type. Runs before the shared stats, which may depend on it
-   * (`encumbrance.level` for movement, the initiative bonus).
+   * Derive the stats specific to this actor type. Runs after the Attribute modifiers and before the shared stats,
+   * which may depend on it (`encumbrance.level` for movement, the initiative bonus).
    * @protected
    */
   _prepareTypeData() {}
@@ -39,6 +44,37 @@ export default class ActorBaseData extends BaseDataModel {
    */
   get _initiativeBonus() {
     return 0;
+  }
+
+  /**
+   * Modifier granted by an Attribute score (STR, INT, WIL, DEX, CON, CHA).
+   * @param {number} score  Attribute score value
+   * @return {number} Modifier from {@link ATTRIBUTE_MODIFIERS}; -3 below the table, +10 above it
+   */
+  static getAttributeModifier(score) {
+    let modifier = ATTRIBUTE_MODIFIERS[3];
+    for (const [threshold, value] of Object.entries(ATTRIBUTE_MODIFIERS)) {
+      if (score >= Number(threshold)) {
+        modifier = value;
+      }
+    }
+    return modifier;
+  }
+
+  /**
+   * A labelled Attribute modifier line for an attack throw or damage roll breakdown.
+   * @param {"str"|"int"|"wis"|"dex"|"con"|"cha"} key  Attribute key
+   * @param {number} [value]  Modifier to show; the Attribute's own modifier by default
+   * @return {TNumValueWithLabel}
+   * @protected
+   */
+  _attributeModifierLine(key, value = this.scores[key].mod) {
+    return {
+      label: game.i18n.format("ACKS.throw.modifier.ability", {
+        ability: game.i18n.localize(`ACKS.scores.${key}.short`),
+      }),
+      value,
+    };
   }
 
   /**

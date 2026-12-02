@@ -1,21 +1,15 @@
-/* global foundry, game, CONST */
+/* global foundry, CONST */
 import ActorCommonTemplate from "./templates/actor-common-template.mjs";
 import actorSpellcasterSchema from "./templates/actor-spellcaster-schema.mjs";
 import ActorBaseData from "./actor-base-data.mjs";
 import SavingThrowsTemplate from "./templates/saving-throws.mjs";
 import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
+import { attributesField } from "./templates/attributes.mjs";
 import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
-import {
-  ATTACK_TYPE,
-  ATTRIBUTE_MODIFIERS,
-  CREATURE_TYPE,
-  ENCUMBRANCE_LEVEL,
-  ITEM_TYPE,
-  PHYSICAL_ITEM_TYPES,
-} from "../../constants.mjs";
+import { ATTACK_TYPE, CREATURE_TYPE, ENCUMBRANCE_LEVEL, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../../constants.mjs";
 
 /**
  * Multiples of its Normal Load at which a character leaves Unencumbered, Low and Medium Encumbrance. Low Encumbrance
@@ -146,33 +140,8 @@ export default class CharacterData extends ActorBaseData {
         // number of cleaves
         cleaves: new NumberField({ initial: 0 }),
       }),
-      // CHARACTER ATTRIBUTES
-      scores: new SchemaField({
-        // Strength (STR)
-        str: new SchemaField({
-          value: new NumberField({ required: true, initial: 10 }),
-        }),
-        // Intellect (INT)
-        int: new SchemaField({
-          value: new NumberField({ required: true, initial: 10 }),
-        }),
-        // Will (WIL)
-        wis: new SchemaField({
-          value: new NumberField({ required: true, initial: 10 }),
-        }),
-        // Dexterity (DEX)
-        dex: new SchemaField({
-          value: new NumberField({ required: true, initial: 10 }),
-        }),
-        // Constitution (CON)
-        con: new SchemaField({
-          value: new NumberField({ required: true, initial: 10 }),
-        }),
-        // Charisma (CHA)
-        cha: new SchemaField({
-          value: new NumberField({ required: true, initial: 10 }),
-        }),
-      }),
+      // Strength, Intellect, Will, Dexterity, Constitution, Charisma
+      ...attributesField(),
       // Normal Load: always 5 stone, never stored; house rules change it with Active Effects
       ...ActorCommonTemplate.encumbrance({ persisted: false }),
     };
@@ -183,15 +152,12 @@ export default class CharacterData extends ActorBaseData {
   //region DERIVED DATA
 
   /**
-   * Derive the character's stats, after Active Effects are applied. Order matters: AC and initiative need the
-   * score modifiers, movement needs encumbrance.
+   * Derive the character's stats, after Active Effects are applied and the Attribute modifiers are derived.
+   * Order matters: movement needs encumbrance.
    * @override
    * @protected
    */
   _prepareTypeData() {
-    for (const score of Object.values(this.scores)) {
-      score.mod = CharacterData.getAttributeModifier(score.value);
-    }
     this.#prepareAC();
     this.#prepareEncumbrance();
     this.#prepareBHR();
@@ -309,28 +275,13 @@ export default class CharacterData extends ActorBaseData {
   //endregion DERIVED DATA
 
   /**
-   * Modifier granted by an attribute score (STR, INT, WIL, DEX, CON, CHA).
-   * @param {number} score  Attribute score value
-   * @return {number} Modifier from {@link ATTRIBUTE_MODIFIERS}; -3 below the table, +10 above it
-   */
-  static getAttributeModifier(score) {
-    let modifier = ATTRIBUTE_MODIFIERS[3];
-    for (const [threshold, value] of Object.entries(ATTRIBUTE_MODIFIERS)) {
-      if (score >= Number(threshold)) {
-        modifier = value;
-      }
-    }
-    return modifier;
-  }
-
-  /**
    * Attack throw modifiers from this character: STR for melee, DEX for missile and thrown, plus Actor Tweaks and Active Effects.
    * @param {ATTACK_TYPE} attackType
    * @return {TNumValueWithLabel[]}
    */
   getAttackThrowModifiers(attackType) {
     const ability = attackType === ATTACK_TYPE.MELEE ? "str" : "dex";
-    return [this.#getAbilityModifier(ability), ...AttackModifiers.getAttackThrowModifiers(this, attackType)];
+    return [this._attributeModifierLine(ability), ...AttackModifiers.getAttackThrowModifiers(this, attackType)];
   }
 
   /**
@@ -341,23 +292,10 @@ export default class CharacterData extends ActorBaseData {
   getDamageModifiers(attackType) {
     const modifiers = [];
     if (attackType === ATTACK_TYPE.MELEE || attackType === ATTACK_TYPE.THROWN) {
-      modifiers.push(this.#getAbilityModifier("str"));
+      modifiers.push(this._attributeModifierLine("str"));
     }
     modifiers.push(...AttackModifiers.getDamageModifiers(this, attackType));
     return modifiers;
-  }
-
-  /**
-   * @param {"str"|"dex"} ability
-   * @return {TNumValueWithLabel}
-   */
-  #getAbilityModifier(ability) {
-    return {
-      label: game.i18n.format("ACKS.throw.modifier.ability", {
-        ability: game.i18n.localize(`ACKS.scores.${ability}.short`),
-      }),
-      value: this.scores[ability].mod,
-    };
   }
 
   //endregion ATTACKS

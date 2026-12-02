@@ -1,3 +1,4 @@
+/* global Roll */
 import ModifiedFormula from "./modified-formula.mjs";
 
 /**
@@ -20,6 +21,24 @@ export default class AcksDamageRoll extends ModifiedFormula {
     super(base);
     this.types = Array.from(types);
     this.extraordinary = extraordinary;
+  }
+
+  /**
+   * Average damage of a formula: halfway between its smallest and largest result, rounded to the nearest whole
+   * number, halves up.
+   * @param {string} formula - damage formula, e.g. "1d6*10"
+   * @param {object} [data={}] - roll data for `@` references
+   * @return {?number} null for an empty formula or one that cannot be evaluated
+   */
+  static averageDamage(formula, data = {}) {
+    if (!formula?.trim()) return null;
+    try {
+      const min = new Roll(formula, data).evaluateSync({ minimize: true }).total;
+      const max = new Roll(formula, data).evaluateSync({ maximize: true }).total;
+      return Math.round((min + max) / 2);
+    } catch {
+      return null;
+    }
   }
 
   /**

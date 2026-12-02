@@ -187,17 +187,17 @@ export default class AcksActor extends Actor {
     return this.system.hp.value;
   }
 
+  /**
+   * @return {number} CON modifier, for Mortal Wounds
+   */
   getConModifier() {
-    if (this.type !== ACTOR_TYPE.PC) {
-      return 0;
-    }
     return this.system.scores.con.mod;
   }
 
+  /**
+   * @return {number} WIL modifier, for Tampering with Mortality
+   */
   getWillModifier() {
-    if (this.type !== ACTOR_TYPE.PC) {
-      return 0;
-    }
     return this.system.scores.wis.mod;
   }
 
@@ -478,6 +478,8 @@ export default class AcksActor extends Actor {
     const rollParts = ["1d20"];
     if (this.type === ACTOR_TYPE.PC) {
       rollParts.push(this.system.save.mod);
+    }
+    if (this.system.scores.wis.mod) {
       rollParts.push(this.system.scores.wis.mod);
     }
 

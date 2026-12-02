@@ -15,7 +15,6 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
     classes: ["character-v2"],
     actions: {
       rollBaseHealingRate: ACKSCharacterSheetV2.#rollBaseHealingRate,
-      rollAttribute: ACKSCharacterSheetV2.#rollAttribute,
       rollAdventuring: ACKSCharacterSheetV2.#rollAdventuring,
       itemToggleFavorite: ACKSCharacterSheetV2.#itemToggleFavorite,
       itemToggleEquipped: ACKSCharacterSheetV2.#itemToggleEquipped,
@@ -178,16 +177,6 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
    */
   static #rollBaseHealingRate(event, _target) {
     this.actor.rollBHR({ event });
-  }
-
-  /**
-   *
-   * @param {PointerEvent} event
-   * @param {HTMLElement} target
-   */
-  static #rollAttribute(event, target) {
-    const attribute = target.dataset.attribute;
-    this.actor.rollCheck(attribute, { event });
   }
 
   /**
