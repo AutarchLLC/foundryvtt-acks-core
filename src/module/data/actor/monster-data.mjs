@@ -5,34 +5,46 @@ import ActorBaseData from "./actor-base-data.mjs";
 import SavingThrowsTemplate from "./templates/saving-throws.mjs";
 import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
+import { attributesField } from "./templates/attributes.mjs";
 import { secondaryCharacteristicsFields } from "./templates/secondary-characteristics.mjs";
 import { encounterField } from "./templates/encounter.mjs";
 import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
-import { ENCUMBRANCE_LEVEL } from "../../constants.mjs";
+import AcksDamageRoll from "../../roll/damage-roll.mjs";
+import {
+  ATTACK_TYPE,
+  ENCUMBRANCE_LEVEL,
+  MONSTER_STRENGTH_DAMAGE_COLUMNS,
+  MONSTER_STRENGTH_MODIFIERS,
+} from "../../constants.mjs";
 
 /**
  * Monster Data Model
  *
- * Derived properties (not part of the stored schema):
+ * Derived properties (not part of the stored schema, or overwritten in memory):
+ * @property {number} ac.value  Armor Class: the stat block AC as stored, plus the DEX modifier
  * @property {ENCUMBRANCE_LEVEL} encumbrance.level  Always Unencumbered: monsters carry nothing yet (#288)
  */
 export default class MonsterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
+   * @return {{scores, showAttributes, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
    */
   static defineSchema() {
-    const { ArrayField, DocumentUUIDField, NumberField, SchemaField, StringField } = foundry.data.fields;
+    const { ArrayField, BooleanField, DocumentUUIDField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
     return {
       ...super.defineSchema(),
       // common actor template
       // Creature Types, set on the sheet
       ...creatureTypesField(),
+      // Strength, Intellect, Will, Dexterity, Constitution, Charisma: 10 assumes the stat block's average (docs/adr/0007)
+      ...attributesField(),
+      // Show the Attributes on the sheet, set in Actor Tweaks. Display only: the modifiers apply either way
+      showAttributes: new BooleanField({ initial: false }),
       ...ActorCommonTemplate.size,
       ...ActorCommonTemplate.bodyWeight6,
       ...ActorCommonTemplate.encumbrance(),
@@ -84,32 +96,74 @@ export default class MonsterData extends ActorBaseData {
   }
 
   /**
-   * Monsters carry nothing yet, so they are always Unencumbered.
+   * The DEX modifier adds to the stat block AC. Monsters carry nothing yet, so they are always Unencumbered.
    * @override
    * @protected
    */
   _prepareTypeData() {
+    this.ac.value += this.scores.dex.mod;
     this.encumbrance.level = ENCUMBRANCE_LEVEL.UNENCUMBERED;
+  }
+
+  /**
+   * The DEX modifier adds to initiative.
+   * @override
+   * @protected
+   */
+  get _initiativeBonus() {
+    return this.scores.dex.mod;
   }
 
   //region ATTACKS
 
   /**
-   * Attack throw modifiers from this monster. Monsters do not store Attributes yet (#302), so only Actor Tweaks apply.
+   * Attack throw modifiers from this monster: STR for melee, from the monster Strength table; DEX for missile and
+   * thrown, as for characters; plus Actor Tweaks and Active Effects.
    * @param {ATTACK_TYPE} attackType
+   * @param {object} [options]
+   * @param {string} [options.damageFormula]  Damage formula of the attack; without one, melee gets no STR modifier
    * @return {TNumValueWithLabel[]}
    */
-  getAttackThrowModifiers(attackType) {
-    return AttackModifiers.getAttackThrowModifiers(this, attackType);
+  getAttackThrowModifiers(attackType, { damageFormula } = {}) {
+    const modifiers = [];
+    if (attackType === ATTACK_TYPE.MELEE) {
+      modifiers.push(...this.#strengthModifier(damageFormula));
+    } else {
+      modifiers.push(this._attributeModifierLine("dex"));
+    }
+    modifiers.push(...AttackModifiers.getAttackThrowModifiers(this, attackType));
+    return modifiers;
   }
 
   /**
-   * Damage modifiers from this monster. Monsters do not store Attributes yet (#302), so only Actor Tweaks apply.
+   * Damage modifiers from this monster: STR for melee and thrown (not missile), from the monster Strength table, plus
+   * Actor Tweaks and Active Effects.
    * @param {ATTACK_TYPE} attackType
+   * @param {object} [options]
+   * @param {string} [options.damageFormula]  Damage formula of the attack
    * @return {TNumValueWithLabel[]}
    */
-  getDamageModifiers(attackType) {
-    return AttackModifiers.getDamageModifiers(this, attackType);
+  getDamageModifiers(attackType, { damageFormula } = {}) {
+    const modifiers = [];
+    if (attackType === ATTACK_TYPE.MELEE || attackType === ATTACK_TYPE.THROWN) {
+      modifiers.push(...this.#strengthModifier(damageFormula));
+    }
+    modifiers.push(...AttackModifiers.getDamageModifiers(this, attackType));
+    return modifiers;
+  }
+
+  /**
+   * STR modifier for an attack, from the monster Strength table: the row of the STR score (clamped to 3–18) and the
+   * column of the attack's average damage.
+   * @param {string} [damageFormula]
+   * @return {TNumValueWithLabel[]} one line, or none when the formula is empty or cannot be evaluated
+   */
+  #strengthModifier(damageFormula) {
+    const average = AcksDamageRoll.averageDamage(damageFormula, this.parent.getRollData());
+    if (average === null) return [];
+    const row = MONSTER_STRENGTH_MODIFIERS[Math.clamp(Math.floor(this.scores.str.value), 3, 18)];
+    const column = MONSTER_STRENGTH_DAMAGE_COLUMNS.findIndex((maxAverage) => average <= maxAverage);
+    return [this._attributeModifierLine("str", row.at(column))];
   }
 
   //endregion ATTACKS

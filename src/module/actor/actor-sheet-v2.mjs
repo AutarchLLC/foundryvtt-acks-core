@@ -44,6 +44,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       rollMorale: ACKSActorSheetV2.#rollMorale,
       rollLoyalty: ACKSActorSheetV2.#rollLoyalty,
       rollSave: ACKSActorSheetV2.#rollSave,
+      rollAttribute: ACKSActorSheetV2.#rollAttribute,
       rollAttack: ACKSActorSheetV2.#rollAttack,
       toggleSummary: ACKSActorSheetV2.#toggleSummary,
       itemShow: ACKSActorSheetV2.#itemShow,
@@ -130,6 +131,15 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   static #rollSave(event, target) {
     const save = target.dataset.save;
     this.actor.rollSave(save, { event });
+  }
+
+  /**
+   * Roll an Attribute check against the clicked Attribute's score.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static #rollAttribute(event, target) {
+    this.actor.rollCheck(target.dataset.attribute, { event });
   }
 
   /**

@@ -216,10 +216,13 @@ export const MONSTER_SAVING_THROW_LUT = Object.freeze({
   [MSS_KEY.E10]: { p: 6, d: 8, b: 9, i: 10, s: 10 },
 });
 
+/** Keys of the six Attributes, in sheet order (docs/adr/0006: WIL keeps the key `wis`). */
+export const ATTRIBUTE_KEYS = Object.freeze(["str", "int", "wis", "dex", "con", "cha"]);
+
 /**
  * Attribute score modifiers, keyed by the lowest score that grants each modifier.
  * Scores below 3 get -3; scores above 25 get +10.
- * Use {@link CharacterData.getAttributeModifier} to look a score up.
+ * Use {@link ActorBaseData.getAttributeModifier} to look a score up.
  */
 export const ATTRIBUTE_MODIFIERS = Object.freeze({
   3: -3,
@@ -236,6 +239,36 @@ export const ATTRIBUTE_MODIFIERS = Object.freeze({
   23: +8,
   24: +9,
   25: +10,
+});
+
+/**
+ * Highest average damage of each column of the monster Strength table; attacks averaging more use the last column
+ * (2 or less, 3–6, 7–12, 13–24, 25 or more).
+ */
+export const MONSTER_STRENGTH_DAMAGE_COLUMNS = Object.freeze([2, 6, 12, 24]);
+
+/**
+ * Monster Strength table: attack throw and damage modifier by STR score (rows 3 to 18) and the average damage of the
+ * attack (columns, see {@link MONSTER_STRENGTH_DAMAGE_COLUMNS}). The 3–6 column equals {@link ATTRIBUTE_MODIFIERS}.
+ * Scores outside the table use the 3 or 18 row (docs/adr/0007).
+ */
+export const MONSTER_STRENGTH_MODIFIERS = Object.freeze({
+  3: [-2, -3, -6, -8, -12],
+  4: [-1, -2, -5, -7, -10],
+  5: [-1, -2, -4, -6, -8],
+  6: [0, -1, -3, -4, -6],
+  7: [0, -1, -2, -3, -4],
+  8: [0, -1, -1, -2, -3],
+  9: [0, 0, 0, -1, -2],
+  10: [0, 0, 0, 0, 0],
+  11: [0, 0, 0, 0, 0],
+  12: [0, 0, 0, +1, +2],
+  13: [0, +1, +1, +2, +3],
+  14: [0, +1, +2, +3, +4],
+  15: [0, +1, +3, +4, +6],
+  16: [+1, +2, +4, +6, +8],
+  17: [+1, +2, +5, +7, +10],
+  18: [+2, +3, +6, +8, +12],
 });
 
 export const INTERNAL_TABLES_PATH = "systems/acks/ruledata/internal_tables.json";

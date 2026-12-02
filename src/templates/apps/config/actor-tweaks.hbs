@@ -8,6 +8,11 @@
   {{formGroup docFields.initiative.fields.mod label="ACKS.InitiativeBonus"
               value=system.initiative.mod rootId=@root.partId localize=true}}
 
+  {{#unless isCharacter}}
+    {{formGroup docFields.showAttributes label="ACKS.monster.showAttributes" hint="ACKS.monster.showAttributesHint"
+                value=system.showAttributes rootId=@root.partId localize=true}}
+  {{/unless}}
+
   {{#if isCharacter}}
 
     {{formGroup docFields.details.fields.xp.fields.next label="ACKS.details.experience.next"

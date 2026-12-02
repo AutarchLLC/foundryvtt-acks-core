@@ -88,9 +88,10 @@
         </div>
       </div>
 
-      <!-- AC -->
-      {{formGroup actorFields.ac.fields.value label="ACKS.AscArmorClassShort" value=system.ac.value
-                  rootId=@root.partId localize=true}}
+      <!-- AC: edits the stat block AC; the DEX modifier is added on top (MonsterData) -->
+      {{formGroup actorFields.ac.fields.value label="ACKS.AscArmorClassShort" value=source.system.ac.value
+                  rootId=@root.partId localize=true
+                  dataset=(object tooltip=(localize "ACKS.monster.acTotal" total=system.ac.value))}}
 
       <!-- Attack Throw -->
       <div class="form-group flex-1">

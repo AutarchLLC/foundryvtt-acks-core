@@ -138,9 +138,12 @@ export function buildAttackThrow(actor, item, choices, target = null) {
   const weapon = asWeapon(item);
   const rollData = actor.getRollData();
 
+  const damageFormula = weapon?.system.getDamageFormula(damageMode)?.trim();
+
   const targetAC = target?.actor?.system?.ac?.value ?? 0;
   const attackThrow = new AcksAttackThrow(actor.system.attack.throw + targetAC);
-  attackThrow.addModifiers(actor.system.getAttackThrowModifiers(attackType));
+  // a monster's STR modifier depends on the damage of the attack it makes
+  attackThrow.addModifiers(actor.system.getAttackThrowModifiers(attackType, { damageFormula }));
   if (weapon) {
     attackThrow.addModifiers(weapon.system.getAttackThrowModifiers());
   }
@@ -163,12 +166,11 @@ export function buildAttackThrow(actor, item, choices, target = null) {
   }
 
   let damage = null;
-  const damageFormula = weapon?.system.getDamageFormula(damageMode)?.trim();
   if (damageFormula) {
     // damage types are only defined on the base damage; they apply to the alternate formula too
     const { types, extraordinary } = weapon.system.damage.base;
     damage = new AcksDamageRoll(damageFormula, { types, extraordinary })
-      .addModifiers(actor.system.getDamageModifiers(attackType))
+      .addModifiers(actor.system.getDamageModifiers(attackType, { damageFormula }))
       .addModifiers(weapon.system.getDamageModifiers())
       .toRollSpec(rollData);
   }
