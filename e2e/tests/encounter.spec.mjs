@@ -417,6 +417,59 @@ test.describe("encounter tab", () => {
     await expect((await latestChatMessage(page)).locator("[data-encounter-entry]")).toHaveText("Gang (3)");
   });
 
+  test("a roll button is disabled while its roll would fail, with the reason as its tooltip", async ({ page }) => {
+    const encounter = orcEncounter();
+    encounter.dungeon.lair = { ...EMPTY_ENTRY };
+    const id = await createActor(page, { name: "Orc", type: "monster", system: { encounter } });
+    const tab = await openActorSheetTab(page, id, "encounter");
+
+    const entryButton = (key) => tab.locator(`[data-entry="${key}"] .rollable-header`);
+    const settingButton = (setting) => tab.locator(`table[data-setting="${setting}"] thead .rollable-header`);
+    const allButtons = [
+      entryButton("dungeon.outside"),
+      entryButton("wilderness.outside"),
+      entryButton("wilderness.lair"),
+      settingButton("dungeon"),
+      settingButton("wilderness"),
+    ];
+
+    // an absent entry cannot be rolled, but the Dungeon roll never picks it without a Lair Chance
+    await expect(entryButton("dungeon.lair")).toHaveAttribute("aria-disabled", "true");
+    await expect(entryButton("dungeon.lair")).not.toHaveAttribute("data-action");
+    await expect(entryButton("dungeon.lair")).toHaveAttribute(
+      "data-tooltip",
+      "Dungeon Lair has no Number Encountered.",
+    );
+    for (const button of allButtons) await expect(button).not.toHaveAttribute("aria-disabled");
+
+    // a broken Gang breaks every entry that counts it, and both settings
+    await enter(page, id, tab.locator('[name="system.encounter.dungeon.outside.number"]'), "2d4 +");
+    for (const button of allButtons) {
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(button).toHaveAttribute("data-tooltip", "Gang has an invalid Number Encountered: 2d4 +");
+    }
+
+    await enter(page, id, tab.locator('[name="system.encounter.dungeon.outside.number"]'), "3");
+    for (const button of allButtons) await expect(button).toHaveAttribute("data-action");
+  });
+
+  test("a whole-encounter roll is disabled only when the Lair Chance can pick a broken entry", async ({ page }) => {
+    const encounter = orcEncounter();
+    encounter.wilderness.outside = { ...EMPTY_ENTRY };
+    encounter.wilderness.lair = { collectiveNoun: "Village", number: "2", entryRef: "" };
+    encounter.lairChance = 100;
+    const id = await createActor(page, { name: "Orc", type: "monster", system: { encounter } });
+    const tab = await openActorSheetTab(page, id, "encounter");
+    const wilderness = tab.locator('table[data-setting="wilderness"] thead .rollable-header');
+
+    // always in the Lair: the absent outside entry is never picked
+    await expect(wilderness).toHaveAttribute("data-action", "rollEncounter");
+
+    await enter(page, id, tab.locator('[name="system.encounter.lairChance"]'), "50");
+    await expect(wilderness).toHaveAttribute("aria-disabled", "true");
+    await expect(wilderness).toHaveAttribute("data-tooltip", "Wilderness has no Number Encountered.");
+  });
+
   test("Treasure Types are added, edited, linked to a dropped table, unlinked and deleted", async ({ page }) => {
     const id = await createActor(page, { name: "Orc", type: "monster" });
     const tableId = await page.evaluate(async () => (await RollTable.implementation.create({ name: "Type J" })).id);

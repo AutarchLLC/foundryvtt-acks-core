@@ -6,7 +6,12 @@ import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { ENCOUNTER_PLACE, ENCOUNTER_SETTING, ITEM_TYPE, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
 import { encounterEntryExists, referenceableEntries } from "../data/actor/templates/encounter.mjs";
-import { describeEncounterEntry, encounterEntryName } from "../encounter-roll.mjs";
+import {
+  describeEncounterEntry,
+  encounterEntryName,
+  encounterEntryProblem,
+  encounterSettingProblem,
+} from "../encounter-roll.mjs";
 
 export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   /** @override */
@@ -157,6 +162,8 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     const settings = Object.values(ENCOUNTER_SETTING).map((setting) => ({
       setting,
       label: game.i18n.localize(`ACKS.encounter.${setting}`),
+      // a roll button is disabled when its roll would fail; the reason is its tooltip
+      problem: encounterSettingProblem(encounter, setting),
       entries: Object.values(ENCOUNTER_PLACE).map((place) => {
         const key = `${setting}.${place}`;
         const entry = foundry.utils.getProperty(encounter, key);
@@ -181,6 +188,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
           name: `system.encounter.${key}`,
           entry,
           summary: exists ? describeEncounterEntry(encounter, key) : game.i18n.localize("ACKS.encounter.none"),
+          problem: encounterEntryProblem(encounter, key),
           options,
         };
       }),

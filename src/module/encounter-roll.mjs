@@ -36,30 +36,61 @@ export function describeEncounterEntry(encounter, key) {
 }
 
 /**
- * Check that the entry at `key`, and every entry it counts, exists, has a valid formula, and that the references
- * form no loop.
+ * Why the entry at `key` cannot be rolled: it, or an entry it counts, is absent or has an invalid formula, or the
+ * references form a loop.
+ * @param {TEncounter} encounter
+ * @param {string} key  Entry key, such as "wilderness.lair"
+ * @return {?string}  The localised reason, or null when the entry can be rolled
+ */
+export function encounterEntryProblem(encounter, key) {
+  const seen = [];
+  for (let current = key; current; current = foundry.utils.getProperty(encounter, current).entryRef) {
+    const name = encounterEntryName(encounter, current);
+    if (seen.includes(current)) return game.i18n.format("ACKS.encounter.error.loop", { name });
+    seen.push(current);
+    const entry = foundry.utils.getProperty(encounter, current);
+    if (!encounterEntryExists(entry)) return game.i18n.format("ACKS.encounter.error.absent", { name });
+    const formula = entry.number.trim();
+    if (!Roll.validate(formula)) return game.i18n.format("ACKS.encounter.error.formula", { name, formula });
+  }
+  return null;
+}
+
+/**
+ * Why a whole Dungeon or Wilderness Encounter cannot be rolled, or cannot always be: neither entry exists, or an
+ * entry the Lair Chance can pick has a problem. Picks the same entries as {@link rollEncounter}.
+ * @param {TEncounter} encounter
+ * @param {ENCOUNTER_SETTING} setting
+ * @return {?string}  The localised reason, or null when every roll will succeed
+ */
+export function encounterSettingProblem(encounter, setting) {
+  const outsideKey = `${setting}.${ENCOUNTER_PLACE.OUTSIDE}`;
+  const lairKey = `${setting}.${ENCOUNTER_PLACE.LAIR}`;
+  const hasLair = encounterEntryExists(foundry.utils.getProperty(encounter, lairKey));
+  if (!hasLair && !encounterEntryExists(foundry.utils.getProperty(encounter, outsideKey))) {
+    const settingLabel = game.i18n.localize(`ACKS.encounter.${setting}`);
+    return game.i18n.format("ACKS.encounter.error.none", { setting: settingLabel });
+  }
+  const chance = encounter.lairChance ?? 0;
+  const keys = [];
+  if (!hasLair || chance < 100) keys.push(outsideKey);
+  if (hasLair && chance > 0) keys.push(lairKey);
+  for (const key of keys) {
+    const problem = encounterEntryProblem(encounter, key);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+/**
+ * Throw when the entry at `key` cannot be rolled.
  * @param {TEncounter} encounter
  * @param {string} key
  * @throws {EncounterRollError}
  */
 function checkEntry(encounter, key) {
-  const seen = [];
-  for (let current = key; current; current = foundry.utils.getProperty(encounter, current).entryRef) {
-    const name = encounterEntryName(encounter, current);
-    if (seen.includes(current)) {
-      throw new EncounterRollError(game.i18n.format("ACKS.encounter.error.loop", { name }));
-    }
-    seen.push(current);
-    const entry = foundry.utils.getProperty(encounter, current);
-    if (!encounterEntryExists(entry)) {
-      throw new EncounterRollError(game.i18n.format("ACKS.encounter.error.absent", { name }));
-    }
-    if (!Roll.validate(entry.number.trim())) {
-      throw new EncounterRollError(
-        game.i18n.format("ACKS.encounter.error.formula", { name, formula: entry.number.trim() }),
-      );
-    }
-  }
+  const problem = encounterEntryProblem(encounter, key);
+  if (problem) throw new EncounterRollError(problem);
 }
 
 /**

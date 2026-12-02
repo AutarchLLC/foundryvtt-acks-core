@@ -31,8 +31,11 @@
         <thead>
           <tr>
             <th class="encounter__place">
-              <a class="rollable-header" data-action="rollEncounter" data-setting="{{setting.setting}}"
-                 data-tooltip="{{localize 'ACKS.encounter.rollSetting'}}">
+              {{!-- a roll that would fail is disabled, with the reason as its tooltip --}}
+              <a class="rollable-header{{#if setting.problem}} rollable-header--disabled{{/if}}"
+                 data-setting="{{setting.setting}}"
+                 {{#if setting.problem}}aria-disabled="true" data-tooltip="{{setting.problem}}"
+                 {{else}}data-action="rollEncounter" data-tooltip="{{localize 'ACKS.encounter.rollSetting'}}"{{/if}}>
                 <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
                 <span class="rollable-header__label">{{setting.label}}</span>
               </a>
@@ -47,8 +50,9 @@
           {{#each setting.entries as |row|}}
             <tr class="encounter__entry" data-entry="{{row.key}}">
               <th class="encounter__place" scope="row">
-                <a class="rollable-header" data-action="rollEncounterEntry"
-                   data-tooltip="{{localize 'ACKS.encounter.rollEntry'}}">
+                <a class="rollable-header{{#if row.problem}} rollable-header--disabled{{/if}}"
+                   {{#if row.problem}}aria-disabled="true" data-tooltip="{{row.problem}}"
+                   {{else}}data-action="rollEncounterEntry" data-tooltip="{{localize 'ACKS.encounter.rollEntry'}}"{{/if}}>
                   <i class="fa-solid fa-dice-d6 rollable-header__icon"></i>
                   <span class="rollable-header__label">{{row.label}}</span>
                 </a>

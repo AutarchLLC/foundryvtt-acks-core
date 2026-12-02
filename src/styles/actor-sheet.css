@@ -78,6 +78,12 @@
     pointer-events: none;
   }
 
+  /* a roll that would fail (Encounter tab); the tooltip says why */
+  .rollable-header--disabled {
+    cursor: var(--cursor-default);
+    opacity: 0.5;
+  }
+
   .health-box {
     flex: unset;
   }
