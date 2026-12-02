@@ -262,6 +262,13 @@
  */
 
 /**
+ * Attribute modifiers that adjust a creature's speeds; both 0 for a Humanoid.
+ * @typedef {Object} TMovementModifiers
+ * @property {number} speed - The DEX modifier, which adjusts the Speed in every Movement Mode
+ * @property {number} expedition - The lower of the DEX and CON modifiers, which adjusts Expedition Speed
+ */
+
+/**
  * One Encounter Entry of a monster (`system.encounter.<setting>.<place>`). It exists only when `number` is filled in.
  * @typedef {Object} TEncounterEntry
  * @property {string} collectiveNoun - What the entry's creatures are called together, such as "Warband"; may be blank
