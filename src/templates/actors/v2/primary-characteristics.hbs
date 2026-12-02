@@ -46,7 +46,7 @@
                      value="{{row.storedSpeed}}" data-dtype="Number"/>
               {{#if row.changed}}
                 <span class="movement__effective"
-                      data-tooltip="{{localize 'ACKS.movement.effective'}}">{{row.exploration}}</span>
+                      data-tooltip="{{row.effectiveHint}}">{{row.exploration}}</span>
               {{/if}}
             </td>
             <td class="movement__combat">{{row.combat}}</td>

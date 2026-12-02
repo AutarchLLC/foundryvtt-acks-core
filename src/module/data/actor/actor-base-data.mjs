@@ -1,6 +1,6 @@
 /* global game */
 import BaseDataModel from "../common/base-data-model.mjs";
-import { ATTRIBUTE_MODIFIERS, ITEM_TYPE } from "../../constants.mjs";
+import { ATTRIBUTE_MODIFIERS, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
 
 /**
  * Base Data Model for every actor type. Derives the stats all actors share; each actor type adds its own
@@ -11,7 +11,8 @@ import { ATTRIBUTE_MODIFIERS, ITEM_TYPE } from "../../constants.mjs";
  * Derived properties (not part of the stored schema):
  * @property {number} scores.<key>.mod  Each Attribute's modifier, from {@link ATTRIBUTE_MODIFIERS}
  * @property {number} initiative.value  Initiative bonus rolled as `1d6 + @initiative.value`
- * @property {MovementData} movement  Every speed, derived from the stored Speeds and the Encumbrance Level
+ * @property {MovementData} movement  Every speed, derived from the stored Speeds, the DEX and CON modifiers of
+ *   a non-Humanoid and the Encumbrance Level
  */
 export default class ActorBaseData extends BaseDataModel {
   /**
@@ -27,7 +28,21 @@ export default class ActorBaseData extends BaseDataModel {
     }
     this._prepareTypeData();
     this.initiative.value = (this.initiative.mod || 0) + this._initiativeBonus;
-    this.movement.prepareDerivedData(this.encumbrance.level);
+    this.movement.prepareDerivedData(this.encumbrance.level, this._movementModifiers);
+  }
+
+  /**
+   * Attribute modifiers that adjust this creature's speeds: none for a Humanoid; otherwise DEX for its Speed and the
+   * lower of DEX and CON for its Expedition Speed.
+   * @type {TMovementModifiers}
+   * @protected
+   */
+  get _movementModifiers() {
+    if (this.creatureTypes.some(({ type }) => type === CREATURE_TYPE.HUMANOID)) {
+      return { speed: 0, expedition: 0 };
+    }
+    const { dex, con } = this.scores;
+    return { speed: dex.mod, expedition: Math.min(dex.mod, con.mod) };
   }
 
   /**

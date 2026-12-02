@@ -153,7 +153,7 @@ A way a creature can move: Walking, Burrowing, Climbing, Flying, Flying (Hover),
 _Avoid_: Movement category, movement action (Foundry's token term), movement type
 
 **Speed**:
-How far a creature moves in one Movement Mode in a turn of exploration, in feet. It is the one movement figure entered for a creature; every other speed follows from it. Encumbrance slows it. Shown on sheets as Exploration Speed.
+How far a creature moves in one Movement Mode in a turn of exploration, in feet. It is the one movement figure entered for a creature, as its stat block gives it; every other speed follows from it. A creature that is not Humanoid moves faster or slower by its DEX modifier: 10 feet per point for every 120 feet of its Speed in that Movement Mode, rounded down and never below 0. A stat block assumes average Dexterity, so its Speed is the one before this adjustment. Encumbrance then slows it. Shown on sheets as Exploration Speed.
 _Avoid_: Movement rate, base movement, move, encounter speed
 
 **Combat Speed**:
@@ -165,7 +165,7 @@ How far a creature moves in one Movement Mode in a combat round when it runs or 
 _Avoid_: Charge speed, sprint
 
 **Expedition Speed**:
-How far a creature travels in one Movement Mode in a day, in miles: a fifth of its Speed.
+How far a creature travels in one Movement Mode in a day, in miles: a fifth of its Speed before the DEX adjustment. A creature that is not Humanoid is limited by stamina as well as agility, so it travels farther or less far by the lower of its DEX and CON modifiers: 2 miles per point for every 120 feet of that Speed. Encumbrance then slows the result. A light horse with Speed 240, DEX +3 and CON +1 thus travels 48 + 4 = 52 miles a day.
 _Avoid_: Overland speed, travel speed
 
 **Spelunking Speed**:

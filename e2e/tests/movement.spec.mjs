@@ -108,6 +108,122 @@ test.describe("movement", () => {
   });
 });
 
+test.describe("movement by DEX and CON", () => {
+  test("a non-Humanoid's DEX adjusts its Speed, and the lower of DEX and CON its Expedition Speed", async ({
+    page,
+  }) => {
+    // Light horse: Speed 240, DEX 18 (+3), CON 14 (+1)
+    const id = await createActor(page, {
+      name: "Light Horse",
+      type: "monster",
+      system: { scores: { dex: { value: 18 }, con: { value: 14 } }, movement: { walking: { speed: 240 } } },
+    });
+    const movement = await readMovement(page, id);
+
+    // Speed 240 + 10 × 3 × 2 = 300; Expedition 48 + 1 × 2 × 2 = 52
+    expect(movement.walking).toEqual({ speed: 240, exploration: 300, combat: 100, running: 300, expedition: 52 });
+    expect(movement.spelunking).toBe(33);
+    expect(movement.sneaking).toBe(50);
+    expect((await readStored(page, "Actor", id)).system.movement.walking.speed).toBe(240);
+  });
+
+  test("the sheet shows the stat-block Speed and the Speed adjusted by DEX", async ({ page }) => {
+    const id = await createActor(page, {
+      name: "Light Horse",
+      type: "monster",
+      system: { scores: { dex: { value: 18 }, con: { value: 14 } }, movement: { walking: { speed: 240 } } },
+    });
+    const tab = await openActorSheetTab(page, id, "primaryCharacteristics");
+    const walking = tab.locator('.movement__row[data-mode="walking"]');
+
+    await expect(walking.locator("input")).toHaveValue("240");
+    await expect(walking.locator(".movement__effective")).toHaveText("300");
+    await expect(walking.locator(".movement__effective")).toHaveAttribute("data-tooltip", /DEX \+60/);
+    await expect(walking.locator(".movement__expedition")).toHaveText("52");
+    await expect((await openActorSheet(page, id)).locator(".header-movement__value")).toHaveValue("100' / 300'");
+  });
+
+  test("a Humanoid's speeds are not adjusted, even among other Creature Types", async ({ page }) => {
+    const scores = { dex: { value: 18 }, con: { value: 18 } };
+    const monster = await createActor(page, {
+      name: "Demon Lord",
+      type: "monster",
+      system: { scores, creatureTypes: [{ type: "humanoid" }, { type: "incarnation", subtype: "Demon" }] },
+    });
+    const character = await createActor(page, { name: "Acrobat", type: "character", system: { scores } });
+
+    for (const id of [monster, character]) {
+      expect((await readMovement(page, id)).walking).toEqual({
+        speed: 120,
+        exploration: 120,
+        combat: 40,
+        running: 120,
+        expedition: 24,
+      });
+    }
+  });
+
+  test("every Movement Mode scales by its own Speed, rounded down", async ({ page }) => {
+    // DEX 16 (+2), CON 3 (−3)
+    const id = await createActor(page, {
+      name: "Sickly Hawk",
+      type: "monster",
+      system: {
+        creatureTypes: [{ type: "animal" }],
+        scores: { dex: { value: 16 }, con: { value: 3 } },
+        movement: { walking: { speed: 30 }, flying: { speed: 480 } },
+      },
+    });
+    const movement = await readMovement(page, id);
+
+    // Walking 30 + 10 × 2 × 0.25 = 35; Expedition 6 − 3 × 2 × 0.25 = 4.5 → 4
+    expect(movement.walking).toEqual({ speed: 30, exploration: 35, combat: 11, running: 35, expedition: 4 });
+    // Flying 480 + 10 × 2 × 4 = 560; Expedition 96 − 3 × 2 × 4 = 72
+    expect(movement.flying).toEqual({ speed: 480, exploration: 560, combat: 186, running: 560, expedition: 72 });
+    expect(movement.swimming).toEqual({ speed: 0, exploration: 0, combat: 0, running: 0, expedition: 0 });
+  });
+
+  test("a slow creature's DEX penalty is rounded down", async ({ page }) => {
+    // DEX 3 (−3): 90 − 10 × 3 × 0.75 = 67.5 → 67
+    const id = await createActor(page, {
+      name: "Clumsy Ox",
+      type: "monster",
+      system: { scores: { dex: { value: 3 } }, movement: { walking: { speed: 90 } } },
+    });
+    // Expedition 18 − 3 × 2 × 0.75 = 13.5 → 13
+    expect((await readMovement(page, id)).walking).toEqual({
+      speed: 90,
+      exploration: 67,
+      combat: 22,
+      running: 67,
+      expedition: 13,
+    });
+  });
+
+  test("DEX adjusts the Speed an Active Effect has changed", async ({ page }) => {
+    const id = await createActor(page, {
+      name: "Hasted Horse",
+      type: "monster",
+      system: { scores: { dex: { value: 18 }, con: { value: 18 } } },
+      effects: [
+        {
+          name: "Haste",
+          system: { changes: [{ key: "system.movement.walking.speed", type: "multiply", value: "2" }] },
+        },
+      ],
+    });
+
+    // 240 + 10 × 3 × 2 = 300; Expedition 48 + 3 × 2 × 2 = 60
+    expect((await readMovement(page, id)).walking).toEqual({
+      speed: 240,
+      exploration: 300,
+      combat: 100,
+      running: 300,
+      expedition: 60,
+    });
+  });
+});
+
 test.describe("movement migration", () => {
   /**
    * A raw actor at schema version 10.

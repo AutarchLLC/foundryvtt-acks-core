@@ -901,6 +901,12 @@ export const MOVEMENT_MODE_CHOICES = Object.freeze(
 /** A new creature's Walking Speed, in feet per turn. */
 export const DEFAULT_WALKING_SPEED = 120;
 
+/**
+ * How Attribute modifiers adjust a non-Humanoid's speeds: per point, the Speed changes by `speedFeet` and the
+ * Expedition Speed by `expeditionMiles`, for every `perSpeed` feet of Speed.
+ */
+export const MOVEMENT_ADJUSTMENT = Object.freeze({ perSpeed: 120, speedFeet: 10, expeditionMiles: 2 });
+
 // Handlebars partial names.
 export const HB_PARTIAL_NAME = Object.freeze({
   ITEM_WEAPON_DESC: "descriptionWeapon",

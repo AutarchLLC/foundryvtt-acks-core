@@ -202,6 +202,7 @@
   "ACKS.movement.running": "Running",
   "ACKS.movement.expedition": "Expedition",
   "ACKS.movement.effective": "After Active Effects and encumbrance",
+  "ACKS.movement.effectiveDex": "After Active Effects, DEX {adjustment}′ and encumbrance",
   "ACKS.movement.unit.turn": "Feet per turn",
   "ACKS.movement.unit.round": "Feet per round",
   "ACKS.movement.unit.day": "Miles per day",

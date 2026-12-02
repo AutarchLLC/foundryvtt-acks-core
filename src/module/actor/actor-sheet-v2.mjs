@@ -461,7 +461,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
 
   /**
    * Prepare the Movement table of the Primary Characteristics tab: a row per Movement Mode with the stored Speed
-   * (what the input edits) and the speeds derived after Active Effects and encumbrance.
+   * (what the input edits) and the speeds derived after Active Effects, the DEX adjustment and encumbrance.
    * @return {{modes: object[], spelunking: number, sneaking: number}}
    * @protected
    */
@@ -475,7 +475,10 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
           ...row,
           name: `system.movement.${row.mode}.speed`,
           storedSpeed,
-          changed: row.exploration !== storedSpeed,
+          changed: row.exploration !== storedSpeed || row.dexAdjustment !== 0,
+          effectiveHint: row.dexAdjustment
+            ? game.i18n.format("ACKS.movement.effectiveDex", { adjustment: row.dexAdjustment.signedString() })
+            : game.i18n.localize("ACKS.movement.effective"),
           unused: row.speed === 0,
         };
       }),

@@ -3,6 +3,7 @@ import {
   DEFAULT_WALKING_SPEED,
   ENCUMBRANCE_LEVEL,
   ENCUMBRANCE_LEVEL_SPEED,
+  MOVEMENT_ADJUSTMENT,
   MOVEMENT_MODE,
   MOVEMENT_MODE_CHOICES,
 } from "../../../constants.mjs";
@@ -22,16 +23,17 @@ export default class MovementField extends EmbeddedDataField {
  * Speeds of one Movement Mode (`system.movement.<mode>`).
  *
  * Derived properties (not part of the stored schema):
- * @property {number} exploration  Speed after encumbrance, in feet per turn
+ * @property {number} dexAdjustment  Feet the DEX modifier adds to the Speed (negative when it slows it)
+ * @property {number} exploration  Speed after the DEX adjustment and encumbrance, in feet per turn
  * @property {number} combat  Combat Speed in feet per round, a third of `exploration`
  * @property {number} running  Running Speed in feet per round, the same number as `exploration`
- * @property {number} expedition  Expedition Speed in miles per day, a fifth of `exploration`
+ * @property {number} expedition  Expedition Speed in miles per day, see {@link MovementData#prepareDerivedData}
  */
 
 /**
  * Movement of an actor. It stores one Speed (exploration, feet per turn) for each {@link MOVEMENT_MODE} and derives
- * every other speed from it. Active Effects change a stored Speed (`system.movement.walking.speed`) before
- * encumbrance slows it.
+ * every other speed from it. Active Effects change a stored Speed (`system.movement.walking.speed`); a non-Humanoid's
+ * DEX then adjusts it, and encumbrance slows it last.
  *
  * Derived properties (not part of the stored schema):
  * @property {number} spelunking  Spelunking Speed in feet per round, a third of the Walking Combat Speed
@@ -58,21 +60,32 @@ export class MovementData extends foundry.abstract.DataModel {
   }
 
   /**
-   * Derive every speed from the stored Speeds (after Active Effects) and the Encumbrance Level. Encumbrance slows the
-   * Speed first, rounded down; each derived speed is then rounded down from that.
-   * Called by the owning actor's data model once its Encumbrance Level is known.
-   * @param {ENCUMBRANCE_LEVEL} encumbranceLevel
+   * Derive every speed from the stored Speeds (after Active Effects), the Attribute modifiers that adjust them and the
+   * Encumbrance Level. In each Movement Mode:
+   * - the DEX modifier adjusts the Speed by 10' per point for every 120' of that Speed, rounded down, at least 0;
+   * - Encumbrance then slows the adjusted Speed, rounded down; Combat and Running Speed follow from that;
+   * - Expedition Speed is a fifth of the Speed before the DEX adjustment, plus 2 miles per point of the lower of the
+   *   DEX and CON modifiers for every 120' of that Speed, then slowed by Encumbrance, rounded down, at least 0.
+   * See {@link MOVEMENT_ADJUSTMENT}. Called by the owning actor's data model once its Encumbrance Level is known.
+   * @param {ENCUMBRANCE_LEVEL} [encumbranceLevel]
+   * @param {TMovementModifiers} [modifiers]  None by default, as for a Humanoid
    */
-  prepareDerivedData(encumbranceLevel = ENCUMBRANCE_LEVEL.UNENCUMBERED) {
+  prepareDerivedData(encumbranceLevel = ENCUMBRANCE_LEVEL.UNENCUMBERED, modifiers = { speed: 0, expedition: 0 }) {
     const share = ENCUMBRANCE_LEVEL_SPEED[encumbranceLevel] ?? 1;
+    const { perSpeed, speedFeet, expeditionMiles } = MOVEMENT_ADJUSTMENT;
+    const roundDown = (value) => Math.max(0, Math.floor(value));
     for (const mode of Object.values(MOVEMENT_MODE)) {
       const speeds = this[mode];
-      const exploration = Math.max(0, Math.floor((Number(speeds.speed) || 0) * share));
+      const speed = Math.max(0, Number(speeds.speed) || 0);
+      const steps = speed / perSpeed;
+      const adjusted = roundDown(speed + speedFeet * modifiers.speed * steps);
+      const exploration = roundDown(adjusted * share);
       Object.assign(speeds, {
+        dexAdjustment: adjusted - speed,
         exploration,
         combat: Math.floor(exploration / 3),
         running: exploration,
-        expedition: Math.floor(exploration / 5),
+        expedition: roundDown((speed / 5 + expeditionMiles * modifiers.expedition * steps) * share),
       });
     }
     const walkingCombat = this[MOVEMENT_MODE.WALKING].combat;
