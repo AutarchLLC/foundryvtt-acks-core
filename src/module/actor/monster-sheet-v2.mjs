@@ -4,21 +4,30 @@ import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACKS } from "../config.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
-import { ITEM_TYPE, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
+import { ENCOUNTER_PLACE, ENCOUNTER_SETTING, ITEM_TYPE, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
+import { encounterEntryExists, referenceableEntries } from "../data/actor/templates/encounter.mjs";
+import {
+  describeEncounterEntry,
+  encounterEntryName,
+  encounterEntryProblem,
+  encounterSettingProblem,
+} from "../encounter-roll.mjs";
 
 export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   /** @override */
   static DEFAULT_OPTIONS = {
     classes: ["monster-v2"],
     actions: {
-      rollDungeonEncounter: ACKSMonsterSheetV2.#rollDungeonEncounter,
-      rollWildernessEncounter: ACKSMonsterSheetV2.#rollWildernessEncounter,
+      rollEncounter: ACKSMonsterSheetV2.#rollEncounter,
+      rollEncounterEntry: ACKSMonsterSheetV2.#rollEncounterEntry,
       rollHP: ACKSMonsterSheetV2.#rollHP,
       resetAttacks: ACKSMonsterSheetV2.#resetAttacks,
       changePattern: ACKSMonsterSheetV2.#changePattern,
       rollReaction: ACKSMonsterSheetV2.#rollReaction,
       generateSaves: ACKSMonsterSheetV2.#generateSaves,
-      treasureLinkDelete: ACKSMonsterSheetV2.#treasureLinkDelete,
+      addTreasureType: ACKSMonsterSheetV2.#addTreasureType,
+      deleteTreasureType: ACKSMonsterSheetV2.#deleteTreasureType,
+      unlinkTreasureTable: ACKSMonsterSheetV2.#unlinkTreasureTable,
       addCreatureType: ACKSMonsterSheetV2.#addCreatureType,
       editCreatureType: ACKSMonsterSheetV2.#editCreatureType,
       deleteCreatureType: ACKSMonsterSheetV2.#deleteCreatureType,
@@ -31,6 +40,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       tabs: [
         { id: "attributes", label: "ACKS.category.attributes" },
         { id: "primaryCharacteristics", label: "ACKS.category.primaryCharacteristics" },
+        { id: "encounter", label: "ACKS.category.encounter" },
         { id: "spells", label: "ACKS.category.spells" },
         { id: "notes", label: "ACKS.category.notes" },
         { id: "effects", label: "ACKS.category.effects" },
@@ -73,6 +83,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     primaryCharacteristics: {
       template: "systems/acks/templates/actors/v2/primary-characteristics.hbs",
     },
+    encounter: {
+      template: "systems/acks/templates/actors/v2/encounter-monster.hbs",
+    },
     spells: {
       template: "systems/acks/templates/actors/v2/spells.hbs",
     },
@@ -93,16 +106,6 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   /** @override */
   get _canEditNormalLoad() {
     return this.isEditable;
-  }
-
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
-
-    context.treasureLink = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      this.actor.system.details.treasure.table,
-    );
-
-    return context;
   }
 
   /**
@@ -127,6 +130,10 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       case "effects":
         context = await this._prepareEffectsContext(context);
         break;
+      case "encounter":
+        context.encounter = this.#prepareEncounterContext();
+        context.treasureTypes = await this.#prepareTreasureTypesContext();
+        break;
       default:
         break;
     }
@@ -147,21 +154,79 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   }
 
   /**
-   *
-   * @param {PointerEvent} event
-   * @param {HTMLElement} _target
+   * Context for the Encounter tab: one section per setting, each with its two Encounter Entries.
+   * @return {object}
    */
-  static #rollDungeonEncounter(event, _target) {
-    void this.actor.rollAppearing({ event, check: "dungeon" });
+  #prepareEncounterContext() {
+    const encounter = this.actor.system.encounter;
+    const settings = Object.values(ENCOUNTER_SETTING).map((setting) => ({
+      setting,
+      label: game.i18n.localize(`ACKS.encounter.${setting}`),
+      // a roll button is disabled when its roll would fail; the reason is its tooltip
+      problem: encounterSettingProblem(encounter, setting),
+      entries: Object.values(ENCOUNTER_PLACE).map((place) => {
+        const key = `${setting}.${place}`;
+        const entry = foundry.utils.getProperty(encounter, key);
+        const exists = encounterEntryExists(entry);
+        const allowed = referenceableEntries(encounter, key);
+        const options = [
+          { value: "", label: game.i18n.localize("ACKS.encounter.creatures") },
+          ...allowed.map((other) => ({ value: other, label: encounterEntryName(encounter, other) })),
+        ];
+        // keep a stored reference the picker would hide, so a submit does not drop it silently
+        if (entry.entryRef && !allowed.includes(entry.entryRef)) {
+          options.push({
+            value: entry.entryRef,
+            label: game.i18n.format("ACKS.encounter.invalidRef", {
+              name: encounterEntryName(encounter, entry.entryRef),
+            }),
+          });
+        }
+        return {
+          key,
+          label: game.i18n.localize(`ACKS.encounter.${place}`),
+          name: `system.encounter.${key}`,
+          entry,
+          summary: exists ? describeEncounterEntry(encounter, key) : game.i18n.localize("ACKS.encounter.none"),
+          problem: encounterEntryProblem(encounter, key),
+          options,
+        };
+      }),
+    }));
+    return { lairChance: encounter.lairChance, settings };
   }
 
   /**
-   *
-   * @param {PointerEvent} event
-   * @param {HTMLElement} _target
+   * Context for the Treasure Types rows, with each linked table as an enriched link.
+   * @return {Promise<object[]>}
    */
-  static #rollWildernessEncounter(event, _target) {
-    void this.actor.rollAppearing({ event, check: "wilderness" });
+  async #prepareTreasureTypesContext() {
+    const { TextEditor } = foundry.applications.ux;
+    return Promise.all(
+      this.actor.system.details.treasureTypes.map(async (treasureType, index) => ({
+        ...treasureType,
+        index,
+        link: treasureType.table ? await TextEditor.implementation.enrichHTML(`@UUID[${treasureType.table}]`) : "",
+      })),
+    );
+  }
+
+  /**
+   * Roll the whole Dungeon or Wilderness Encounter named by the button's `data-setting`.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #rollEncounter(_event, target) {
+    void this.actor.rollEncounter(target.dataset.setting);
+  }
+
+  /**
+   * Roll the Encounter Entry of the clicked row.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #rollEncounterEntry(_event, target) {
+    void this.actor.rollEncounterEntry(target.closest("[data-entry]").dataset.entry);
   }
 
   /**
@@ -228,18 +293,55 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   }
 
   /**
-   *
+   * Current Treasure Types as plain objects, safe to change and write back.
+   * @return {object[]}
+   */
+  #treasureTypesSource() {
+    return this.actor.system.toObject().details.treasureTypes;
+  }
+
+  /**
+   * Index of the Treasure Type row that was clicked.
+   * @param {HTMLElement} target
+   * @return {number}
+   */
+  static #treasureTypeIndex(target) {
+    return Number(target.closest(".treasure-type[data-index]").dataset.index);
+  }
+
+  /**
+   * Add an empty Treasure Type row.
    * @param {PointerEvent} _event
    * @param {HTMLElement} _target
    */
-  static async #treasureLinkDelete(_event, _target) {
-    if (game.settings.get("acks", "confirmDeletion") && !(await ACKSDialog.confirmDeletion())) {
-      return;
-    }
-    await this.actor.update({
-      "system.details.treasure.table": "",
-      "system.details.treasure.type": "",
-    });
+  static async #addTreasureType(_event, _target) {
+    const treasureTypes = this.#treasureTypesSource();
+    treasureTypes.push({ name: "", note: "", table: null });
+    await this.actor.update({ "system.details.treasureTypes": treasureTypes });
+  }
+
+  /**
+   * Remove the clicked Treasure Type.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #deleteTreasureType(_event, target) {
+    const treasureTypes = this.#treasureTypesSource();
+    treasureTypes.splice(ACKSMonsterSheetV2.#treasureTypeIndex(target), 1);
+    await this.actor.update({ "system.details.treasureTypes": treasureTypes });
+  }
+
+  /**
+   * Remove the table link of the clicked Treasure Type, keeping its name and note.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #unlinkTreasureTable(_event, target) {
+    const treasureTypes = this.#treasureTypesSource();
+    const treasureType = treasureTypes[ACKSMonsterSheetV2.#treasureTypeIndex(target)];
+    if (!treasureType) return;
+    treasureType.table = null;
+    await this.actor.update({ "system.details.treasureTypes": treasureTypes });
   }
 
   /**
@@ -301,20 +403,21 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   }
 
   /**
-   * Handle a dropped RollTable on the Actor Sheet. By default, dropping a RollTable does nothing,
-   * but this can be overridden in subclasses.
-   * @param {DragEvent} event The initiating drop event
+   * A dropped RollTable adds a Treasure Type named after it and linked to it. Nothing is rolled.
+   * @param {DragEvent} _event The initiating drop event
    * @param {RollTable} rollTable The dropped RollTable document
-   * @return {Promise<RollTable|null|undefined>} A Promise resolving to an RollTable identical or related to the dropped RollTable
-   * to indicate success, or a nullish value to indicate failure or no action being taken
+   * @return {Promise<RollTable|null>} the dropped RollTable, or null if nothing was added
    * @protected
    * @override
    */
-  async _onDropRollTable(event, rollTable) {
+  async _onDropRollTable(_event, rollTable) {
     if (!this.actor.isOwner) {
       return null;
     }
 
-    await this.actor.update({ "system.details.treasure.table": rollTable.link });
+    const treasureTypes = this.#treasureTypesSource();
+    treasureTypes.push({ name: rollTable.name, note: "", table: rollTable.uuid });
+    await this.actor.update({ "system.details.treasureTypes": treasureTypes });
+    return rollTable;
   }
 }

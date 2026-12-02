@@ -6,6 +6,9 @@ import SavingThrowsTemplate from "./templates/saving-throws.mjs";
 import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
 import { secondaryCharacteristicsFields } from "./templates/secondary-characteristics.mjs";
+import { encounterField } from "./templates/encounter.mjs";
+import { alignmentField } from "./templates/alignment.mjs";
+import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import { ENCUMBRANCE_LEVEL } from "../../constants.mjs";
@@ -20,10 +23,10 @@ export default class MonsterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
+   * @return {{size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
    */
   static defineSchema() {
-    const { NumberField, SchemaField, StringField } = foundry.data.fields;
+    const { ArrayField, DocumentUUIDField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
     return {
       ...super.defineSchema(),
@@ -48,6 +51,9 @@ export default class MonsterData extends ActorBaseData {
       // Secondary characteristics: Intelligence, Lifespan, Training, values…
       ...secondaryCharacteristicsFields(),
 
+      // Lair Chance, Dungeon and Wilderness Encounters
+      ...encounterField(),
+
       // spellcaster actor template
       ...actorSpellcasterSchema(),
       // monster details
@@ -55,21 +61,20 @@ export default class MonsterData extends ActorBaseData {
         // biography rich text - notes tab for monster
         // TODO: maybe use HTMLField? rename?
         biography: new StringField({ blank: true, initial: "" }),
-        // monster alignment
-        alignment: new StringField({ blank: true, initial: "Neutral" }),
-        // monster xp value
-        xp: new NumberField({ initial: 0 }),
-        treasure: new SchemaField({
-          table: new StringField({ blank: true, initial: "" }),
-          type: new StringField({ blank: true, initial: "" }), // TODO: remove treasure.type?
-        }),
-        // monster appearing formula?
-        appearing: new SchemaField({
-          // in dungeon
-          d: new StringField({ blank: true, initial: "" }),
-          // in wilderness
-          w: new StringField({ blank: true, initial: "" }),
-        }),
+        alignment: alignmentField(),
+        // XP Value of one such creature; null = "—", worth none
+        xp: new NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
+        // Treasure Types, as the stat block prints them; nothing is rolled from them automatically
+        treasureTypes: new ArrayField(
+          new SchemaField({
+            // free text, usually a letter such as "J"
+            name: new StringField({ required: true, blank: true, initial: "" }),
+            note: new StringField({ required: true, blank: true, initial: "" }),
+            // RollTable to roll it on
+            table: new DocumentUUIDField({ type: "RollTable" }),
+          }),
+          { required: true, initial: [] },
+        ),
         // monster morale score, ranges from -6 to +4 (MM 12)
         morale: new NumberField({ integer: true, min: -6, max: 4, initial: 0 }),
       }),
@@ -114,11 +119,6 @@ export default class MonsterData extends ActorBaseData {
    * @inheritDoc
    */
   static migrateData(source) {
-    // TODO: write migration
-    if (source?.details?.xp && foundry.utils.getType(source.details.xp) === "string") {
-      source.details.xp = Number(source.details.xp) || 0;
-    }
-
     if (source?.details?.morale && foundry.utils.getType(source.details.morale) === "string") {
       source.details.morale = Number(source.details.morale) || 0;
     }
@@ -133,6 +133,10 @@ export default class MonsterData extends ActorBaseData {
     ActorCommonTemplate.migrateAacToAc(source);
     // Migration 11: old movement fields → Speeds by Movement Mode
     MovementData.migrateInMemory(source, MovementData.migrateMonsterMovement);
+    // Migration 12: Number Appearing, treasure link and free-text Alignment → encounter characteristics
+    MonsterDetailsMigration.migrateEncounterCharacteristics(source);
+    delete source.details?.appearing;
+    delete source.details?.treasure;
 
     return super.migrateData(source);
   }

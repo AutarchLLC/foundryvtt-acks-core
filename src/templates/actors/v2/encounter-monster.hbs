@@ -1,0 +1,117 @@
+{{!--
+  Encounter tab of the monster sheet: Lair Chance, Dungeon and Wilderness Encounters, Alignment, XP Value and
+  Treasure Types.
+  Context: encounter (see ACKSMonsterSheetV2#prepareEncounterContext), treasureTypes (rows with index and link)
+--}}
+<section class="tab {{ tab.cssClass }} sheet-encounter" data-group="primary" data-tab="encounter">
+  <div class="content encounter">
+
+    <div class="encounter__details">
+      <!-- Alignment -->
+      {{formGroup actorFields.details.fields.alignment label="ACKS.details.alignment" value=system.details.alignment
+                  rootId=@root.partId localize=true}}
+
+      <!-- XP Value: empty means none -->
+      {{formGroup actorFields.details.fields.xp label="ACKS.details.xpValue" value=system.details.xp
+                  rootId=@root.partId localize=true placeholder="—"}}
+
+      <!-- Lair Chance: empty means None -->
+      <div class="form-group" data-tooltip="{{localize 'ACKS.encounter.lairChanceHint'}}">
+        <label for="{{@root.partId}}-lairChance">{{localize "ACKS.encounter.lairChance"}}</label>
+        <div class="form-fields">
+          <input type="number" name="system.encounter.lairChance" id="{{@root.partId}}-lairChance" min="0" max="100"
+                 step="1" value="{{encounter.lairChance}}" placeholder="{{localize 'ACKS.encounter.none'}}"/>
+          <span class="encounter__unit">%</span>
+        </div>
+      </div>
+    </div>
+
+    {{#each encounter.settings as |setting|}}
+      <table class="encounter__table" data-setting="{{setting.setting}}">
+        <thead>
+          <tr>
+            <th class="encounter__place">
+              {{!-- a roll that would fail is disabled, with the reason as its tooltip --}}
+              <a class="rollable-header{{#if setting.problem}} rollable-header--disabled{{/if}}"
+                 data-setting="{{setting.setting}}"
+                 {{#if setting.problem}}aria-disabled="true" data-tooltip="{{setting.problem}}"
+                 {{else}}data-action="rollEncounter" data-tooltip="{{localize 'ACKS.encounter.rollSetting'}}"{{/if}}>
+                <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
+                <span class="rollable-header__label">{{setting.label}}</span>
+              </a>
+            </th>
+            <th>{{localize "ACKS.encounter.collectiveNoun"}}</th>
+            <th>{{localize "ACKS.encounter.number"}}</th>
+            <th>{{localize "ACKS.encounter.entryRef"}}</th>
+            <th class="encounter__summary-heading"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each setting.entries as |row|}}
+            <tr class="encounter__entry" data-entry="{{row.key}}">
+              <th class="encounter__place" scope="row">
+                <a class="rollable-header{{#if row.problem}} rollable-header--disabled{{/if}}"
+                   {{#if row.problem}}aria-disabled="true" data-tooltip="{{row.problem}}"
+                   {{else}}data-action="rollEncounterEntry" data-tooltip="{{localize 'ACKS.encounter.rollEntry'}}"{{/if}}>
+                  <i class="fa-solid fa-dice-d6 rollable-header__icon"></i>
+                  <span class="rollable-header__label">{{row.label}}</span>
+                </a>
+              </th>
+              <td>
+                <input type="text" name="{{row.name}}.collectiveNoun" value="{{row.entry.collectiveNoun}}"
+                       aria-label="{{localize 'ACKS.encounter.collectiveNoun'}}"/>
+              </td>
+              <td>
+                <input type="text" name="{{row.name}}.number" value="{{row.entry.number}}" placeholder="1d6"
+                       aria-label="{{localize 'ACKS.encounter.number'}}"/>
+              </td>
+              <td>
+                <select name="{{row.name}}.entryRef" aria-label="{{localize 'ACKS.encounter.entryRef'}}">
+                  {{selectOptions row.options selected=row.entry.entryRef valueAttr="value" labelAttr="label"}}
+                </select>
+              </td>
+              <td class="encounter__summary" data-entry-summary>{{row.summary}}</td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    {{/each}}
+
+    <!-- Treasure Types; dropping a RollTable on the sheet adds one -->
+    <div class="treasure-types" data-tooltip="{{localize 'ACKS.details.treasureTypes.hint'}}">
+      <div class="treasure-types__header">
+        <span class="treasure-types__label">{{localize "ACKS.details.treasureTypes.label"}}</span>
+        <button type="button" class="plain icon fa-solid fa-plus" data-action="addTreasureType"
+                data-tooltip="{{localize 'ACKS.details.treasureTypes.add'}}"
+                aria-label="{{localize 'ACKS.details.treasureTypes.add'}}"></button>
+      </div>
+      <ol class="treasure-types__list">
+        {{#each treasureTypes as |row|}}
+          <li class="treasure-type" data-index="{{row.index}}">
+            {{#with (concat "system.details.treasureTypes." row.index) as |name|}}
+              <input type="text" class="treasure-type__name" name="{{name}}.name" value="{{row.name}}"
+                     aria-label="{{localize 'ACKS.details.treasureTypes.name'}}"
+                     placeholder="{{localize 'ACKS.details.treasureTypes.name'}}"/>
+              <input type="text" class="treasure-type__note" name="{{name}}.note" value="{{row.note}}"
+                     aria-label="{{localize 'ACKS.details.treasureTypes.note'}}"
+                     placeholder="{{localize 'ACKS.details.treasureTypes.note'}}"/>
+              <span class="treasure-type__table">
+                {{#if row.table}}
+                  {{!-- submitted with the row, so editing the name or note keeps the link --}}
+                  <input type="hidden" name="{{name}}.table" value="{{row.table}}"/>
+                  {{{row.link}}}
+                  <a class="treasure-type__unlink" data-action="unlinkTreasureTable"
+                     data-tooltip="{{localize 'ACKS.details.treasureTypes.unlink'}}"
+                     aria-label="{{localize 'ACKS.details.treasureTypes.unlink'}}"><i class="fa-solid fa-link-slash"></i></a>
+                {{/if}}
+              </span>
+              <a class="treasure-type__delete" data-action="deleteTreasureType" data-tooltip="{{localize 'ACKS.Delete'}}"
+                 aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+            {{/with}}
+          </li>
+        {{/each}}
+      </ol>
+    </div>
+
+  </div>
+</section>

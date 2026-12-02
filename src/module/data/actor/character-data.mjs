@@ -5,6 +5,7 @@ import ActorBaseData from "./actor-base-data.mjs";
 import SavingThrowsTemplate from "./templates/saving-throws.mjs";
 import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
+import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import {
@@ -107,9 +108,7 @@ export default class CharacterData extends ActorBaseData {
         class: new StringField({ blank: true, initial: "" }),
         // title
         title: new StringField({ blank: true, initial: "" }),
-        // Alignment.
-        // TODO: system expects lawful / chaotic / neutral. maybe convert to choice?
-        alignment: new StringField({ blank: true, initial: "Neutral" }),
+        alignment: alignmentField(),
         // level. should it be required?
         level: new NumberField({ initial: 1 }),
         // TODO: not used. remove?
@@ -382,6 +381,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 11: old movement fields → Speeds by Movement Mode
     MovementData.migrateInMemory(source, MovementData.migrateCharacterMovement);
+
+    // Migration 12: free-text Alignment → Lawful / Neutral / Chaotic
+    migrateAlignment(source.details, "notes");
 
     return super.migrateData(source);
   }

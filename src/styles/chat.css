@@ -248,3 +248,27 @@
     font-style: italic;
   }
 }
+
+/* Encounter roll card (templates/chat/encounter-card.hbs) */
+.acksii.encounter-card {
+  :is(.encounter-card__lair, .encounter-card__entry, .encounter-card__total) {
+    margin: 4px 0;
+  }
+
+  .encounter-card__entry {
+    font-weight: bold;
+  }
+
+  .encounter-card__total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 16px;
+  }
+
+  .encounter-card__nodes {
+    margin: 2px 0 0;
+    padding-left: 12px;
+    list-style: none;
+    font-family: "RobotoCondensed", sans-serif;
+  }
+}

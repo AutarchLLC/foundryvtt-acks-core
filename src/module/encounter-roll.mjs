@@ -1,0 +1,214 @@
+/* global foundry, game, ChatMessage, Roll */
+import { ENCOUNTER_PLACE } from "./constants.mjs";
+import { encounterEntryExists } from "./data/actor/templates/encounter.mjs";
+
+const TEMPLATE = "systems/acks/templates/chat/encounter-card.hbs";
+
+/**
+ * A roll that cannot be made from the stored Encounter: an absent entry, a loop of references, an invalid formula.
+ * Its message is localised and meant for the user.
+ */
+export class EncounterRollError extends Error {}
+
+/**
+ * Name of an Encounter Entry: its Collective Noun, or the name of the entry itself ("Wilderness Lair").
+ * @param {TEncounter} encounter
+ * @param {string} key  Entry key, such as "wilderness.lair"
+ * @return {string}
+ */
+export function encounterEntryName(encounter, key) {
+  const noun = foundry.utils.getProperty(encounter, key)?.collectiveNoun?.trim();
+  return noun || game.i18n.localize(`ACKS.encounter.entry.${key}`);
+}
+
+/**
+ * An Encounter Entry as the sheet and chat show it: `Gang (2d4)`, or `Village (1d10 × Warband)` when it counts
+ * another entry.
+ * @param {TEncounter} encounter
+ * @param {string} key
+ * @return {string}
+ */
+export function describeEncounterEntry(encounter, key) {
+  const entry = foundry.utils.getProperty(encounter, key);
+  const number = entry.number.trim();
+  const count = entry.entryRef ? `${number} × ${encounterEntryName(encounter, entry.entryRef)}` : number;
+  return `${encounterEntryName(encounter, key)} (${count})`;
+}
+
+/**
+ * Why the entry at `key` cannot be rolled: it, or an entry it counts, is absent or has an invalid formula, or the
+ * references form a loop.
+ * @param {TEncounter} encounter
+ * @param {string} key  Entry key, such as "wilderness.lair"
+ * @return {?string}  The localised reason, or null when the entry can be rolled
+ */
+export function encounterEntryProblem(encounter, key) {
+  const seen = [];
+  for (let current = key; current; current = foundry.utils.getProperty(encounter, current).entryRef) {
+    const name = encounterEntryName(encounter, current);
+    if (seen.includes(current)) return game.i18n.format("ACKS.encounter.error.loop", { name });
+    seen.push(current);
+    const entry = foundry.utils.getProperty(encounter, current);
+    if (!encounterEntryExists(entry)) return game.i18n.format("ACKS.encounter.error.absent", { name });
+    const formula = entry.number.trim();
+    if (!Roll.validate(formula)) return game.i18n.format("ACKS.encounter.error.formula", { name, formula });
+  }
+  return null;
+}
+
+/**
+ * Why a whole Dungeon or Wilderness Encounter cannot be rolled, or cannot always be: neither entry exists, or an
+ * entry the Lair Chance can pick has a problem. Picks the same entries as {@link rollEncounter}.
+ * @param {TEncounter} encounter
+ * @param {ENCOUNTER_SETTING} setting
+ * @return {?string}  The localised reason, or null when every roll will succeed
+ */
+export function encounterSettingProblem(encounter, setting) {
+  const outsideKey = `${setting}.${ENCOUNTER_PLACE.OUTSIDE}`;
+  const lairKey = `${setting}.${ENCOUNTER_PLACE.LAIR}`;
+  const hasLair = encounterEntryExists(foundry.utils.getProperty(encounter, lairKey));
+  if (!hasLair && !encounterEntryExists(foundry.utils.getProperty(encounter, outsideKey))) {
+    const settingLabel = game.i18n.localize(`ACKS.encounter.${setting}`);
+    return game.i18n.format("ACKS.encounter.error.none", { setting: settingLabel });
+  }
+  const chance = encounter.lairChance ?? 0;
+  const keys = [];
+  if (!hasLair || chance < 100) keys.push(outsideKey);
+  if (hasLair && chance > 0) keys.push(lairKey);
+  for (const key of keys) {
+    const problem = encounterEntryProblem(encounter, key);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+/**
+ * Throw when the entry at `key` cannot be rolled.
+ * @param {TEncounter} encounter
+ * @param {string} key
+ * @throws {EncounterRollError}
+ */
+function checkEntry(encounter, key) {
+  const problem = encounterEntryProblem(encounter, key);
+  if (problem) throw new EncounterRollError(problem);
+}
+
+/**
+ * Roll an Encounter Entry that {@link checkEntry} accepted, then every copy of the entry it counts.
+ * @param {TEncounter} encounter
+ * @param {string} key
+ * @param {object} rollData
+ * @return {Promise<TEncounterRollNode>}
+ */
+async function rollCheckedEntry(encounter, key, rollData) {
+  const entry = foundry.utils.getProperty(encounter, key);
+  const roll = await new Roll(entry.number.trim(), rollData).evaluate();
+  const node = {
+    key,
+    name: encounterEntryName(encounter, key),
+    formula: roll.formula,
+    total: roll.total,
+    countsEntry: !!entry.entryRef,
+    countedName: entry.entryRef ? encounterEntryName(encounter, entry.entryRef) : "",
+    creatures: 0,
+    children: [],
+    rolls: [roll],
+  };
+  if (!entry.entryRef) {
+    node.creatures = Math.max(0, roll.total);
+    return node;
+  }
+  const copies = Math.max(0, Math.floor(roll.total));
+  for (let i = 0; i < copies; i++) {
+    const child = await rollCheckedEntry(encounter, entry.entryRef, rollData);
+    node.children.push(child);
+    node.creatures += child.creatures;
+    node.rolls.push(...child.rolls);
+  }
+  return node;
+}
+
+/**
+ * Message mode for an encounter roll: a Public (or In Character) roll is whispered to the GM, so players do not
+ * learn what is coming; Blind and Self stay as chosen. The GM can reveal the message afterwards.
+ * @return {string}
+ */
+function encounterMessageMode() {
+  const mode = game.settings.get("core", "messageMode");
+  return mode === "public" || mode === "ic" ? "gm" : mode;
+}
+
+/**
+ * Post an encounter roll to chat.
+ * @param {AcksActor} actor
+ * @param {object} context
+ * @param {string} context.title
+ * @param {TEncounterRollNode} context.node      The rolled entry
+ * @param {?{roll: Roll, chance: number, inLair: boolean}} [context.lair]  The Lair Chance roll, if one was made
+ * @return {Promise<ChatMessage>}
+ */
+async function createEncounterMessage(actor, { title, node, lair = null }) {
+  const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, {
+    actor,
+    title,
+    entry: describeEncounterEntry(actor.system.encounter, node.key),
+    node,
+    lair: lair && {
+      total: lair.roll.total,
+      chance: lair.chance,
+      result: game.i18n.localize(lair.inLair ? "ACKS.encounter.lair" : "ACKS.encounter.outside"),
+    },
+  });
+  const rolls = [lair?.roll, ...node.rolls].filter(Boolean);
+  return ChatMessage.implementation.create(
+    { content, rolls, speaker: ChatMessage.getSpeaker({ actor, token: actor.token }) },
+    { messageMode: encounterMessageMode() },
+  );
+}
+
+/**
+ * Roll one Encounter Entry of a monster, following its references, and post the result to chat.
+ * @param {AcksActor} actor
+ * @param {string} key  Entry key, such as "wilderness.lair"
+ * @return {Promise<ChatMessage>}
+ * @throws {EncounterRollError}
+ */
+export async function rollEncounterEntry(actor, key) {
+  const encounter = actor.system.encounter;
+  checkEntry(encounter, key);
+  const node = await rollCheckedEntry(encounter, key, actor.getRollData());
+  // the entry's own name ("Wilderness Lair"), so the card says which setting it is in; the Collective Noun is in the
+  // entry line below it
+  return createEncounterMessage(actor, { title: game.i18n.localize(`ACKS.encounter.entry.${key}`), node });
+}
+
+/**
+ * Roll a monster's whole Dungeon or Wilderness Encounter and post the result to chat. With an in-Lair entry and a
+ * Lair Chance above 0%, a d100 at or below the chance picks the in-Lair entry; otherwise the outside entry is rolled.
+ * @param {AcksActor} actor
+ * @param {ENCOUNTER_SETTING} setting
+ * @return {Promise<ChatMessage>}
+ * @throws {EncounterRollError}
+ */
+export async function rollEncounter(actor, setting) {
+  const encounter = actor.system.encounter;
+  const settingLabel = game.i18n.localize(`ACKS.encounter.${setting}`);
+  const outsideKey = `${setting}.${ENCOUNTER_PLACE.OUTSIDE}`;
+  const lairKey = `${setting}.${ENCOUNTER_PLACE.LAIR}`;
+  const hasLair = encounterEntryExists(foundry.utils.getProperty(encounter, lairKey));
+  if (!hasLair && !encounterEntryExists(foundry.utils.getProperty(encounter, outsideKey))) {
+    throw new EncounterRollError(game.i18n.format("ACKS.encounter.error.none", { setting: settingLabel }));
+  }
+
+  let lair = null;
+  const chance = encounter.lairChance ?? 0;
+  if (hasLair && chance > 0) {
+    const roll = await new Roll("1d100").evaluate();
+    lair = { roll, chance, inLair: roll.total <= chance };
+  }
+
+  const key = lair?.inLair ? lairKey : outsideKey;
+  checkEntry(encounter, key);
+  const node = await rollCheckedEntry(encounter, key, actor.getRollData());
+  return createEncounterMessage(actor, { title: settingLabel, node, lair });
+}
