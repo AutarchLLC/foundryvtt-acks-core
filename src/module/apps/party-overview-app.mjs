@@ -144,3 +144,11 @@ export default class AcksPartyOverviewApp extends HandlebarsApplicationMixin(App
     }
   }
 }
+
+/**
+ * Open the Party Overview.
+ */
+export const showPartySheet = () => {
+  //TODO: make it so it does not open second instance if it is already open
+  new AcksPartyOverviewApp().render(true);
+};

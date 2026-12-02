@@ -1,6 +1,6 @@
 /* global foundry, game, ChatMessage, Roll */
-import { ENCOUNTER_PLACE } from "./constants.mjs";
-import { encounterEntryExists } from "./data/actor/templates/encounter.mjs";
+import { ENCOUNTER_PLACE } from "../constants.mjs";
+import { encounterEntryExists } from "../data/actor/templates/encounter.mjs";
 
 const TEMPLATE = "systems/acks/templates/chat/encounter-card.hbs";
 

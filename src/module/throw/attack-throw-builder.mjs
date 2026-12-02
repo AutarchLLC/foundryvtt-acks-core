@@ -9,8 +9,8 @@ import {
   SUBJACENT_TARGET_MODIFIER,
 } from "../constants.mjs";
 import AcksAttackThrow from "./attack-throw.mjs";
-import AcksDamageRoll from "./damage-roll.mjs";
-import ModifiedFormula from "./modified-formula.mjs";
+import AcksDamageRoll from "../roll/damage-roll.mjs";
+import ModifiedFormula from "../roll/modified-formula.mjs";
 
 /**
  * Builds attack throws and damage rolls from an attacker, an optional item and the player's choices.

@@ -1,6 +1,6 @@
 /* global game */
 import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
-import ModifiedFormula from "../throw/modified-formula.mjs";
+import ModifiedFormula from "../roll/modified-formula.mjs";
 import { ATTACK_TYPE } from "../constants.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";

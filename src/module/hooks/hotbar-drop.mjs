@@ -1,4 +1,4 @@
-import { createACKSMacro } from "../macros.mjs";
+import { createACKSMacro } from "../macros/macros.mjs";
 
 /**
  * A hook event that fires whenever data is dropped into a Hotbar slot.

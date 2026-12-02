@@ -1,8 +1,8 @@
 /* global Combat, game, Roll, foundry, canvas, CONFIG, ui, Hooks, CONST, ChatMessage */
-import { AcksUtility } from "./util/acks-utility.mjs";
-import SurpriseMatrix from "./apps/surprise-matrix.mjs";
+import { AcksUtility } from "../util/acks-utility.mjs";
+import SurpriseMatrix from "../apps/surprise-matrix.mjs";
 import AcksCombatHelper from "./combat-helper.mjs";
-import * as ACKSDialog from "./dialog/index.mjs";
+import * as ACKSDialog from "../dialog/index.mjs";
 
 export default class AcksCombat extends Combat {
   /*******************************************************/

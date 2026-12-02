@@ -11,7 +11,7 @@ import {
   encounterEntryName,
   encounterEntryProblem,
   encounterSettingProblem,
-} from "../encounter-roll.mjs";
+} from "../roll/encounter-roll.mjs";
 
 export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   /** @override */

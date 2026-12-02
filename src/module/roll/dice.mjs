@@ -1,6 +1,6 @@
 /* global Roll, game, ChatMessage, foundry, CONFIG */
-import * as ACKSDialog from "./dialog/index.mjs";
-import { ROLL_TYPE } from "./constants.mjs";
+import * as ACKSDialog from "../dialog/index.mjs";
+import { ROLL_TYPE } from "../constants.mjs";
 
 export default class AcksDice {
   /**
