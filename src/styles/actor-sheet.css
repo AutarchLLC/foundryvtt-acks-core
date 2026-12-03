@@ -112,6 +112,22 @@
     width: 3rem;
   }
 
+  .hit-dice {
+    flex: unset;
+  }
+
+  .hit-dice__fields {
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  .health__temp,
+  .hit-dice__count,
+  .hit-dice__die,
+  .hit-dice__modifier {
+    width: 2.5rem;
+  }
+
   .form-group {
     display: flex;
     flex-direction: column;

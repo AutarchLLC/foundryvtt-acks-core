@@ -81,17 +81,18 @@ export default class ActorCommonTemplate {
   }
 
   /**
-   * Hit Points
+   * Hit Points, current and maximum, and Temporary Hit Points. The Hit Dice they are rolled from are `hitDice`.
+   * @return {{hp: SchemaField}}
    */
   static get hp() {
     return {
       hp: new SchemaField({
-        // Hit Die formula
-        hd: new StringField({ required: true, initial: "1d8", blank: false }),
-        // Current HP value
+        // Current HP value: falls to 0 or below without a limit
         value: new NumberField({ required: true, initial: 4 }),
         // Max HP value
         max: new NumberField({ required: true, initial: 4 }),
+        // Temporary Hit Points: lost first when taking damage, never healed, no maximum
+        temp: new NumberField({ required: true, nullable: false, min: 0, initial: 0 }),
         // Base Healing Rate I guess? RR 301 and JJ 401
         bhr: new StringField({ required: true, initial: "1d3", blank: false }),
       }),

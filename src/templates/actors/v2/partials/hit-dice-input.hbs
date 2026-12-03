@@ -1,0 +1,24 @@
+{{!--
+  Hit Dice of an actor sheet header: the label shows them in rules notation and rolls them; the inputs edit the count
+  (a whole number or 1/N), the Hit Die and the modifier. Context: hitDice (from ACKSActorSheetV2#_prepareHitDice).
+--}}
+<div class="form-group hit-dice">
+  <a class="rollable-header" data-tooltip="{{localize 'ACKS.HitDice'}}" data-action="rollHitDice">
+    <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
+    <label class="rollable-header__label hit-dice__notation" for="{{@root.partId}}-hitDiceCount">
+      {{hitDice.notation}}
+    </label>
+  </a>
+  <div class="form-fields hit-dice__fields">
+    <input type="text" name="system.hitDice.count" value="{{hitDice.count}}" id="{{@root.partId}}-hitDiceCount"
+           data-dtype="String" placeholder="1" class="hit-dice__count"
+           data-tooltip="{{localize 'ACKS.hitDice.count'}}" aria-label="{{localize 'ACKS.hitDice.count'}}"/>
+    <span class="hit-dice__d">d</span>
+    <input type="number" name="system.hitDice.die" value="{{hitDice.die}}" min="2" step="1" data-dtype="Number"
+           placeholder="8" class="hit-dice__die"
+           data-tooltip="{{localize 'ACKS.hitDice.die'}}" aria-label="{{localize 'ACKS.hitDice.die'}}"/>
+    <input type="number" name="system.hitDice.modifier" value="{{hitDice.modifier}}" step="1" data-dtype="Number"
+           placeholder="0" class="hit-dice__modifier"
+           data-tooltip="{{localize 'ACKS.hitDice.modifier'}}" aria-label="{{localize 'ACKS.hitDice.modifier'}}"/>
+  </div>
+</div>

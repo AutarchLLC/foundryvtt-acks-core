@@ -298,3 +298,11 @@
  * @property {TEncounterRollNode[]} children - One node per rolled copy of the counted entry
  * @property {Roll[]} rolls - This roll and every roll below it
  */
+
+/**
+ * A creature's Hit Dice (`system.hitDice`).
+ * @typedef {Object} THitDice
+ * @property {number} count - A whole number of at least 1, or 1/N stored as 1 ÷ N (0.5, 0.25, …)
+ * @property {number} die - Sides of the Hit Die, at least 2; 8 by default
+ * @property {number} modifier - Added once to the rolled total
+ */

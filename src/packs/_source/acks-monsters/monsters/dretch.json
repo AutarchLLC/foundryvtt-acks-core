@@ -349,10 +349,15 @@
       "quantity": 1
     },
     "hp": {
-      "hd": "4d8",
       "value": 18,
       "max": 18,
+      "temp": 0,
       "bhr": "1d3"
+    },
+    "hitDice": {
+      "count": 4,
+      "die": 8,
+      "modifier": 0
     },
     "damage": {
       "mod": {
