@@ -36,7 +36,8 @@ This is the change history for the FoundryVTT ACKS II core system module (search
   Centipedes, Giant Rats and Sapient Rats HD 1/2.
 
 > ⚠️ **Breaking change for macros and modules:** `system.hp.hd` is gone. Read `system.hitDice.count`,
-> `system.hitDice.die` and `system.hitDice.modifier` instead. The count is a plain number: HD 1/2 is stored as `0.5`.
+> `system.hitDice.divisor`, `system.hitDice.die` and `system.hitDice.modifier` instead. HD 1/2 is stored as count 1,
+> divisor 2; `system.hitDice.countText` gives the count as the book writes it, "3" or "1/2".
 > `system.hp.temp` holds Temporary Hit Points.
 
 ## Release 14.2.0

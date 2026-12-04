@@ -150,21 +150,21 @@ test.describe("Hit Dice roll rules", () => {
   });
 
   test("a fractional count divides one Hit Die, rounded up", async ({ page }) => {
-    expect(await rolledMax(page, { count: 0.5, die: 8, modifier: 0 }, HIGHEST)).toBe(4);
-    expect(await rolledMax(page, { count: 0.5, die: 8, modifier: 0 }, LOWEST)).toBe(1);
+    expect(await rolledMax(page, { count: 1, divisor: 2, die: 8, modifier: 0 }, HIGHEST)).toBe(4);
+    expect(await rolledMax(page, { count: 1, divisor: 2, die: 8, modifier: 0 }, LOWEST)).toBe(1);
     // d6 at 1/4: 6 / 4 = 1.5, rounded up to 2
-    expect(await rolledMax(page, { count: 0.25, die: 6, modifier: 0 }, HIGHEST)).toBe(2);
+    expect(await rolledMax(page, { count: 1, divisor: 4, die: 6, modifier: 0 }, HIGHEST)).toBe(2);
   });
 
   test("the CON modifier adds to a fractional Hit Die after dividing", async ({ page }) => {
     // HD 1/2 on a d8 rolling 8: 4, + 2 for CON 16
-    expect(await rolledMax(page, { count: 0.5, die: 8, modifier: 0 }, HIGHEST, 16)).toBe(6);
+    expect(await rolledMax(page, { count: 1, divisor: 2, die: 8, modifier: 0 }, HIGHEST, 16)).toBe(6);
   });
 
   test("a fractional Hit Die counts as at least 1 with a negative CON modifier", async ({ page }) => {
     // HD 1/2 on a d8 rolling 8: 4, − 3 for CON 3; rolling 1: 1 − 3 counts as 1
-    expect(await rolledMax(page, { count: 0.5, die: 8, modifier: 0 }, HIGHEST, 3)).toBe(1);
-    expect(await rolledMax(page, { count: 0.5, die: 8, modifier: 0 }, LOWEST, 3)).toBe(1);
+    expect(await rolledMax(page, { count: 1, divisor: 2, die: 8, modifier: 0 }, HIGHEST, 3)).toBe(1);
+    expect(await rolledMax(page, { count: 1, divisor: 2, die: 8, modifier: 0 }, LOWEST, 3)).toBe(1);
   });
 
   test("a character's Hit Dice roll adds CON to each Hit Die and posts to chat", async ({ page }) => {

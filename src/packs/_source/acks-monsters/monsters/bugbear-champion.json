@@ -318,6 +318,7 @@
     },
     "hitDice": {
       "count": 4,
+      "divisor": 1,
       "die": 8,
       "modifier": 1
     },

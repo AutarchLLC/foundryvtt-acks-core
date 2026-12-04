@@ -1,4 +1,4 @@
-/* global game */
+/* global Actor, game */
 import { createActor, expect, openActorSheet, test } from "../support/foundry.mjs";
 import { migrateWorldFrom, readStored, reloadWorld, storeRaw } from "../support/stored-data.mjs";
 
@@ -6,7 +6,7 @@ import { migrateWorldFrom, readStored, reloadWorld, storeRaw } from "../support/
  * The stored Hit Dice of an actor.
  * @param {import("@playwright/test").Page} page
  * @param {string} id
- * @returns {Promise<{count: number, die: number, modifier: number}>}
+ * @returns {Promise<THitDice>}
  */
 function storedHitDice(page, id) {
   return page.evaluate((id) => game.actors.get(id)._source.system.hitDice, id);
@@ -17,34 +17,55 @@ test.describe("Hit Dice data", () => {
     for (const type of ["character", "monster"]) {
       const id = await createActor(page, { name: `New ${type}`, type });
       const system = await page.evaluate((id) => game.actors.get(id)._source.system, id);
-      expect(system.hitDice).toEqual({ count: 1, die: 8, modifier: 0 });
+      expect(system.hitDice).toEqual({ count: 1, divisor: 1, die: 8, modifier: 0 });
       expect(system.hp).toMatchObject({ value: 4, max: 4, temp: 0 });
       expect(system.hp).not.toHaveProperty("hd");
     }
   });
 
-  test("a count of 1/N is accepted, any other count is rejected", async ({ page }) => {
+  test("a divisor is accepted only with a count of 1", async ({ page }) => {
     const id = await createActor(page, { name: "Counted Beast", type: "monster" });
-    const tryCount = (count) =>
+    /**
+     * Update the Hit Dice and return what is stored and the derived count text.
+     * @param {object} changes  Changes to `system.hitDice`
+     */
+    const tryUpdate = (changes) =>
       page.evaluate(
-        async ({ id, count }) => {
+        async ({ id, changes }) => {
           const actor = game.actors.get(id);
           try {
-            await actor.update({ "system.hitDice.count": count });
+            await actor.update({ system: { hitDice: changes } });
           } catch {
             // rejected by validation
           }
-          return actor._source.system.hitDice.count;
+          const { count, divisor } = actor._source.system.hitDice;
+          return { count, divisor, countText: actor.system.hitDice.countText };
         },
-        { id, count },
+        { id, changes },
       );
 
-    expect(await tryCount("1/2")).toBe(0.5);
-    expect(await tryCount(0.25)).toBe(0.25);
-    expect(await tryCount(3)).toBe(3);
-    for (const invalid of [0, 1.5, 0.4, -1, "abc", "2/3"]) {
-      expect(await tryCount(invalid)).toBe(3);
-    }
+    expect(await tryUpdate({ count: 1, divisor: 2 })).toEqual({ count: 1, divisor: 2, countText: "1/2" });
+    // HD 3 with a divisor means nothing in the rules
+    expect(await tryUpdate({ count: 3 })).toEqual({ count: 1, divisor: 2, countText: "1/2" });
+    expect(await tryUpdate({ count: 2, divisor: 4 })).toEqual({ count: 1, divisor: 2, countText: "1/2" });
+    expect(await tryUpdate({ count: 3, divisor: 1 })).toEqual({ count: 3, divisor: 1, countText: "3" });
+    expect(await tryUpdate({ divisor: 2 })).toEqual({ count: 3, divisor: 1, countText: "3" });
+  });
+
+  test("a creature cannot be created with a divisor and a count above 1", async ({ page }) => {
+    const created = await page.evaluate(async () => {
+      try {
+        await Actor.implementation.create({
+          name: "Impossible Beast",
+          type: "monster",
+          system: { hitDice: { count: 3, divisor: 2 } },
+        });
+      } catch {
+        // rejected by validation
+      }
+      return game.actors.getName("Impossible Beast")?.id ?? null;
+    });
+    expect(created).toBeNull();
   });
 });
 
@@ -66,22 +87,27 @@ test.describe("Hit Dice on the sheet", () => {
       };
 
       await enter(count, "2", { count: 2 });
-      await enter(modifier, "2", { count: 2, die: 8, modifier: 2 });
+      await enter(modifier, "2", { count: 2, divisor: 1, die: 8, modifier: 2 });
       await expect(notation).toHaveText("HD 2+2");
 
       await enter(count, "3", { count: 3 });
       await enter(die, "12", { die: 12 });
-      await enter(modifier, "0", { count: 3, die: 12, modifier: 0 });
+      await enter(modifier, "0", { count: 3, divisor: 1, die: 12, modifier: 0 });
       await expect(notation).toHaveText("HD 3 (d12)");
 
-      await enter(count, "1/2", { count: 0.5 });
+      await enter(count, "1/2", { count: 1, divisor: 2 });
       await expect(count).toHaveValue("1/2");
       await expect(notation).toHaveText("HD 1/2 (d12)");
 
-      await count.fill("1.5");
-      await count.press("Enter");
-      await expect(page.locator("#notifications .notification.error").last()).toBeVisible();
-      expect((await storedHitDice(page, id)).count).toBe(0.5);
+      await enter(count, "4", { count: 4, divisor: 1 });
+      await expect(count).toHaveValue("4");
+
+      for (const invalid of ["1.5", "2/3", "0", "abc"]) {
+        await count.fill(invalid);
+        await count.press("Enter");
+        await expect(page.locator("#notifications .notification.error").last()).toBeVisible();
+        expect(await storedHitDice(page, id)).toMatchObject({ count: 4, divisor: 1 });
+      }
     });
   }
 
@@ -98,11 +124,11 @@ test.describe("Hit Dice on the sheet", () => {
 test.describe("Hit Dice migration", () => {
   /** Old Hit Dice formulas and the Hit Dice migration 13 makes of them */
   const CASES = [
-    ["2d8+2", { count: 2, die: 8, modifier: 2 }],
-    ["1d8-1", { count: 1, die: 8, modifier: -1 }],
-    ["3d12", { count: 3, die: 12, modifier: 0 }],
-    ["1d4", { count: 1, die: 4, modifier: 0 }],
-    ["1", { count: 1, die: 8, modifier: 0 }],
+    ["2d8+2", { count: 2, divisor: 1, die: 8, modifier: 2 }],
+    ["1d8-1", { count: 1, divisor: 1, die: 8, modifier: -1 }],
+    ["3d12", { count: 3, divisor: 1, die: 12, modifier: 0 }],
+    ["1d4", { count: 1, divisor: 1, die: 4, modifier: 0 }],
+    ["1", { count: 1, divisor: 1, die: 8, modifier: 0 }],
   ];
   const actorId = (index) => `hitDiceActor${String(index).padStart(4, "0")}`;
 

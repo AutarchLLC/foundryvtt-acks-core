@@ -302,7 +302,9 @@
 /**
  * A creature's Hit Dice (`system.hitDice`).
  * @typedef {Object} THitDice
- * @property {number} count - A whole number of at least 1, or 1/N stored as 1 ÷ N (0.5, 0.25, …)
+ * @property {number} count - How many Hit Dice, at least 1; 1 for a fractional count
+ * @property {number} divisor - N of a fractional count 1/N; 1 for a whole count. Above 1 only with a count of 1
+ * @property {string} [countText] - Derived: the count as the rules write it, "3" or "1/2"
  * @property {number} die - Sides of the Hit Die, at least 2; 8 by default
  * @property {number} modifier - Added once to the rolled total
  */

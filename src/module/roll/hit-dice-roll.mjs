@@ -1,9 +1,8 @@
-import HitDiceCountField from "../data/actor/fields/hit-dice-count-field.mjs";
-
 /**
  * The dice formula that rolls a creature's Hit Points from its Hit Dice, by the ACKS II rules:
  * - each Hit Die adds the CON modifier and counts as at least 1;
- * - a fractional count 1/N rolls one Hit Die and divides the result by N, rounded up, before adding CON;
+ * - a fractional count (a divisor N above 1) rolls one Hit Die and divides the result by N, rounded up, before adding
+ *   CON;
  * - the modifier is added once, and the total is at least 1.
  *
  * Where a floor cannot matter (CON modifier and Hit Dice modifier of 0 or more) the formula leaves it out, so the
@@ -12,10 +11,10 @@ import HitDiceCountField from "../data/actor/fields/hit-dice-count-field.mjs";
  * @param {number} conModifier
  * @return {string}
  */
-export function hitDiceFormula({ count, die, modifier }, conModifier) {
-  const isFraction = count < 1;
+export function hitDiceFormula({ count, divisor, die, modifier }, conModifier) {
+  const isFraction = divisor > 1;
   const dieCount = isFraction ? 1 : count;
-  const perDieTerm = isFraction ? `ceil(1d${die} / ${HitDiceCountField.denominator(count)})` : `1d${die}`;
+  const perDieTerm = isFraction ? `ceil(1d${die} / ${divisor})` : `1d${die}`;
 
   let diceTerm;
   if (conModifier < 0) {

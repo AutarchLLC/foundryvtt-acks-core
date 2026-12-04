@@ -155,6 +155,7 @@
     },
     "hitDice": {
       "count": 2,
+      "divisor": 1,
       "die": 8,
       "modifier": 0
     },
