@@ -150,10 +150,16 @@
       "quantity": 1
     },
     "hp": {
-      "hd": "5d8",
       "value": 22,
       "max": 22,
+      "temp": 0,
       "bhr": "1d3"
+    },
+    "hitDice": {
+      "count": 5,
+      "divisor": 1,
+      "die": 8,
+      "modifier": 0
     },
     "damage": {
       "mod": {

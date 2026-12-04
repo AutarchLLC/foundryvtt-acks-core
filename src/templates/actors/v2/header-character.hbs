@@ -112,6 +112,9 @@
           <span>/</span>
           <input name="system.hp.max" type="number" value="{{system.hp.max}}" data-dtype="Number" placeholder="0"
                  data-tooltip="{{localize 'ACKS.HealthMax'}}" class="health__max"/>
+          <input name="system.hp.temp" type="number" value="{{system.hp.temp}}" data-dtype="Number" min="0" step="1"
+                 placeholder="0" data-tooltip="{{localize 'ACKS.HealthTemp'}}"
+                 aria-label="{{localize 'ACKS.HealthTemp'}}" class="health__temp"/>
         </div>
       </div>
 
@@ -127,18 +130,7 @@
       {{/if}}
 
       <!-- Hit Dice -->
-      <div class="form-group">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.HitDice'}}" data-action="rollHitDice">
-          <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-          <label class="rollable-header__label" for="{{@root.partId}}-hitDice">
-            {{ localize "ACKS.HitDiceShort" }}
-          </label>
-        </a>
-        <div class="form-fields">
-          <input type="text" name="system.hp.hd" value="{{system.hp.hd}}" id="{{@root.partId}}-hitDice"
-                 data-dtype="String" placeholder="1d8"/>
-        </div>
-      </div>
+      {{>hitDiceInput}}
 
       <!-- Healing rate -->
       <div class="form-group">

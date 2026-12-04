@@ -28,6 +28,24 @@ _Avoid_: Penalty, debuff, condition bonus
 One of six innate scores every creature has: Strength (STR), Intellect (INT), Will (WIL), Dexterity (DEX), Constitution (CON) and Charisma (CHA). Each has a value and a modifier that it adds to certain rolls. A monster's numbers as written assume average Attributes, so its Attributes start at 10, with a modifier of 0, and only a stronger or weaker monster than usual differs.
 _Avoid_: Ability score, ability, stat; Wisdom (now Will); Intelligence (now Intellect; Intelligence is a monster characteristic)
 
+### Hit Dice and Hit Points
+
+**Hit Dice**:
+How many hit points a creature can have, written as a count, a Hit Die and an optional modifier, such as "HD 2+2" (two d8s plus 2) or "HD 1-1". The count goes with the creature's level but is kept on its own. It can be a fraction such as 1/2 or 1/4, which means a single Hit Die whose result is divided by the fraction's denominator, rounded up: HD 1/2 gives 1 to 4 on a d8. Each Hit Die rolled adds the creature's CON modifier and counts as at least 1. The modifier is added once to the total.
+_Avoid_: HD amount, level (as a synonym), hit dice formula
+
+**Hit Die**:
+The die rolled for each of a creature's Hit Dice, d8 unless something says otherwise. It can have any number of sides.
+_Avoid_: HD value, HD size
+
+**Hit Points**:
+How much harm a creature can take, as a current and a maximum. The maximum is rolled from its Hit Dice and is never less than 1. Current hit points can fall to 0 or below with no limit; a creature there is incapacitated and possibly dead, which the Judge decides.
+_Avoid_: HP (abbreviation only on the sheet), health, life
+
+**Temporary Hit Points**:
+Extra hit points some spells grant, lost before a creature's own Hit Points when it takes damage. Healing never restores them. They have no maximum.
+_Avoid_: Temp HP, bonus hit points
+
 ### Creatures
 
 **Creature Type**:

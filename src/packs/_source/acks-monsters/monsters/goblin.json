@@ -310,10 +310,16 @@
       "quantity": 1
     },
     "hp": {
-      "hd": "1d8-1",
       "value": 3,
       "max": 3,
+      "temp": 0,
       "bhr": "1d3"
+    },
+    "hitDice": {
+      "count": 1,
+      "divisor": 1,
+      "die": 8,
+      "modifier": -1
     },
     "damage": {
       "mod": {

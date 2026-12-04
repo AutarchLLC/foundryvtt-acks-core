@@ -1,6 +1,7 @@
 /* global foundry, game, ui, Item */
 import { CREATURE_TYPE_CHOICES, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../constants.mjs";
 import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
+import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import ActorTweaksConfig from "../apps/actor-tweaks-config.mjs";
@@ -429,6 +430,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       editable: this._canEditNormalLoad,
     };
     context.movement = this._prepareMovement();
+    context.hitDice = this._prepareHitDice();
 
     context.enriched = {
       biography: await foundry.applications.ux.TextEditor.implementation.enrichHTML(
@@ -484,6 +486,43 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       }),
       spelunking: movement.spelunking,
       sneaking: movement.sneaking,
+    };
+  }
+
+  /**
+   * Split the header's Hit Dice count box ("3", "1/2") into the stored count and divisor.
+   * @param {SubmitEvent|null} event
+   * @param {HTMLFormElement} form
+   * @param {FormDataExtended} formData
+   * @return {object}
+   * @throws {Error} when the count box holds neither a whole number of at least 1 nor 1/N
+   * @override
+   * @protected
+   */
+  _processFormData(event, form, formData) {
+    const submitData = super._processFormData(event, form, formData);
+    const hitDice = submitData.system?.hitDice;
+    if (hitDice?.count !== undefined) {
+      const parsed = parseHitDiceCount(hitDice.count);
+      if (!parsed) throw new Error(game.i18n.localize("ACKS.hitDice.invalidCount"));
+      Object.assign(hitDice, parsed);
+    }
+    return submitData;
+  }
+
+  /**
+   * Prepare the Hit Dice inputs of the header: the count as the rules write it ("1/2"), and the whole Hit Dice in
+   * rules notation for the label.
+   * @return {{count: string, die: number, modifier: number, notation: string}}
+   * @protected
+   */
+  _prepareHitDice() {
+    const hitDice = this.actor.system.hitDice;
+    return {
+      count: hitDice.countText,
+      die: hitDice.die,
+      modifier: hitDice.modifier,
+      notation: formatHitDice(hitDice, game.i18n.localize("ACKS.HitDiceShort")),
     };
   }
 

@@ -20,6 +20,26 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 > is no longer stored. `system.encumbrance.level` holds the Encumbrance Level as a number from 0 (Unencumbered) to
 > 4 (Overburdened).
 
+### Structured Hit Dice and Temporary Hit Points
+- Every creature's **Hit Dice** are now a count, a Hit Die and a modifier, each edited in its own input in the sheet
+  header, instead of one dice formula. The count can be a fraction such as `1/2` or `1/4`; the Hit Die can have any
+  number of sides (d8 by default). The header shows them as the book does: "HD 2+2", "HD 1/2", "HD 3 (d12)".
+- Rolling Hit Dice follows the ACKS II rules for characters and monsters alike: each Hit Die adds the CON modifier and
+  counts as at least 1, a fractional count rolls one Hit Die and divides the result (rounded up), the modifier is added
+  once, and the total is at least 1. A character no longer adds CON × level. A monster with average CON rolls exactly
+  its stat block.
+- New **Temporary Hit Points** next to Hit Points. Damage takes them first, from the sheet and from the attack card's
+  apply damage button alike; healing never restores them.
+- Damage can take Hit Points below −99: there is no lower limit.
+- Each creature's old Hit Dice formula is converted when your world is updated: "2d8+2" becomes HD 2+2, "1d4" HD 1 on
+  a d4. A formula that can't be read becomes HD 1 on a d8. The system's monster compendium now gives Kobolds, Giant
+  Centipedes, Giant Rats and Sapient Rats HD 1/2.
+
+> ⚠️ **Breaking change for macros and modules:** `system.hp.hd` is gone. Read `system.hitDice.count`,
+> `system.hitDice.divisor`, `system.hitDice.die` and `system.hitDice.modifier` instead. HD 1/2 is stored as count 1,
+> divisor 2; `system.hitDice.countText` gives the count as the book writes it, "3" or "1/2".
+> `system.hp.temp` holds Temporary Hit Points.
+
 ## Release 14.2.0
 
 > Your world's data is updated automatically the first time a GM loads it. **Back up your world before upgrading.**

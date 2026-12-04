@@ -226,10 +226,16 @@
       "quantity": 1
     },
     "hp": {
-      "hd": "5d8+5",
       "value": 27,
       "max": 27,
+      "temp": 0,
       "bhr": "1d3"
+    },
+    "hitDice": {
+      "count": 5,
+      "divisor": 1,
+      "die": 8,
+      "modifier": 5
     },
     "damage": {
       "mod": {

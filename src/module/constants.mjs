@@ -912,6 +912,7 @@ export const HB_PARTIAL_NAME = Object.freeze({
   ITEM_WEAPON_DESC: "descriptionWeapon",
   CREATURE_TYPES: "creatureTypes",
   STONE_WEIGHT_INPUT: "stoneWeightInput",
+  HIT_DICE_INPUT: "hitDiceInput",
   ENCOUNTER_NODE: "encounterNode",
 });
 

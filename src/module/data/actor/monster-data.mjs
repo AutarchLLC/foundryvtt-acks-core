@@ -10,6 +10,7 @@ import { secondaryCharacteristicsFields } from "./templates/secondary-characteri
 import { encounterField } from "./templates/encounter.mjs";
 import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
+import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import AcksDamageRoll from "../../roll/damage-roll.mjs";
@@ -50,6 +51,7 @@ export default class MonsterData extends ActorBaseData {
       ...ActorCommonTemplate.encumbrance(),
       ...ActorCommonTemplate.retainer,
       ...ActorCommonTemplate.hp,
+      ...hitDiceField(),
       ...ActorCommonTemplate.ac,
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
@@ -191,6 +193,8 @@ export default class MonsterData extends ActorBaseData {
     MonsterDetailsMigration.migrateEncounterCharacteristics(source);
     delete source.details?.appearing;
     delete source.details?.treasure;
+    // Migration 13: Hit Dice formula `hp.hd` → `hitDice`
+    if (migrateHitDiceFormula(source)) delete source.hp.hd;
 
     return super.migrateData(source);
   }

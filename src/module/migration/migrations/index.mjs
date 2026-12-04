@@ -10,3 +10,4 @@ export { Migration9NewActorFlag } from "./m9-new-actor-flag.mjs";
 export { Migration10DropForcedMaxEncumbrance } from "./m10-drop-forced-max-encumbrance.mjs";
 export { Migration11MovementModes } from "./m11-movement-modes.mjs";
 export { Migration12EncounterCharacteristics } from "./m12-encounter-characteristics.mjs";
+export { Migration13StructuredHitDice } from "./m13-structured-hit-dice.mjs";

@@ -1,6 +1,7 @@
 /* global game */
 import BaseDataModel from "../common/base-data-model.mjs";
 import { ATTRIBUTE_MODIFIERS, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
+import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
 
 /**
  * Base Data Model for every actor type. Derives the stats all actors share; each actor type adds its own
@@ -10,6 +11,7 @@ import { ATTRIBUTE_MODIFIERS, CREATURE_TYPE, ITEM_TYPE } from "../../constants.m
  *
  * Derived properties (not part of the stored schema):
  * @property {number} scores.<key>.mod  Each Attribute's modifier, from {@link ATTRIBUTE_MODIFIERS}
+ * @property {string} hitDice.countText  The Hit Dice count as the rules write it: "3", "1/2"
  * @property {number} initiative.value  Initiative bonus rolled as `1d6 + @initiative.value`
  * @property {MovementData} movement  Every speed, derived from the stored Speeds, the DEX and CON modifiers of
  *   a non-Humanoid and the Encumbrance Level
@@ -26,9 +28,40 @@ export default class ActorBaseData extends BaseDataModel {
     for (const score of Object.values(this.scores)) {
       score.mod = ActorBaseData.getAttributeModifier(score.value);
     }
+    prepareHitDice(this.hitDice);
     this._prepareTypeData();
     this.initiative.value = (this.initiative.mod || 0) + this._initiativeBonus;
     this.movement.prepareDerivedData(this.encumbrance.level, this._movementModifiers);
+  }
+
+  /**
+   * Reject Hit Dice with a divisor and a count above 1. Foundry runs this on whole data (creation, a full validation);
+   * {@link ActorBaseData#_preUpdate} covers updates, which only carry the changed fields.
+   * @param {object} data  Source data of the model
+   * @override
+   */
+  static validateJoint(data) {
+    super.validateJoint(data);
+    validateHitDice(data.hitDice);
+  }
+
+  /**
+   * Reject an update that would leave the Hit Dice with a divisor and a count above 1, checking the changed Hit Dice
+   * merged over the stored ones.
+   * @param {object} changes  The candidate changes to the Document
+   * @param {object} options  Additional options which modify the update request
+   * @param {BaseUser} user  The User requesting the document update
+   * @return {Promise<boolean|void>}
+   * @override
+   * @protected
+   */
+  async _preUpdate(changes, options, user) {
+    const allowed = await super._preUpdate(changes, options, user);
+    if (allowed === false) return false;
+    const hitDiceChanges = changes.system?.hitDice;
+    if (hitDiceChanges) {
+      validateHitDice({ ...this._source.hitDice, ...hitDiceChanges });
+    }
   }
 
   /**

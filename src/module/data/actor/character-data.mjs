@@ -7,6 +7,7 @@ import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
 import { attributesField } from "./templates/attributes.mjs";
 import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
+import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import { ATTACK_TYPE, CREATURE_TYPE, ENCUMBRANCE_LEVEL, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../../constants.mjs";
@@ -72,6 +73,7 @@ export default class CharacterData extends ActorBaseData {
       ...ActorCommonTemplate.bodyWeight6,
       ...ActorCommonTemplate.retainer,
       ...ActorCommonTemplate.hp,
+      ...hitDiceField(),
       ...ActorCommonTemplate.ac,
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
@@ -322,6 +324,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 12: free-text Alignment → Lawful / Neutral / Chaotic
     migrateAlignment(source.details, "notes");
+
+    // Migration 13: Hit Dice formula `hp.hd` → `hitDice`
+    if (migrateHitDiceFormula(source)) delete source.hp.hd;
 
     return super.migrateData(source);
   }

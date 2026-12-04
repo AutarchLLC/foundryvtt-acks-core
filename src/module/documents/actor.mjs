@@ -1,5 +1,6 @@
 /* global Actor, game, ChatMessage, foundry, ui, Roll */
 import AcksDice from "../roll/dice.mjs";
+import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
@@ -173,10 +174,11 @@ export default class AcksActor extends Actor {
     return hasHeavyHelm;
   }
 
+  /**
+   * @return {string} The Hit Die, such as "d8", for Mortal Wounds
+   */
   getHitDie() {
-    const hdParts = this.system.hp.hd.toLowerCase().trim().split("d");
-    const hdValue = hdParts.length > 1 ? parseInt(hdParts[1]) : parseInt(hdParts[0]);
-    return `d${hdValue}`;
+    return `d${this.system.hitDice.die}`;
   }
 
   getMaxHitPoints() {
@@ -419,12 +421,20 @@ export default class AcksActor extends Actor {
   }
 
   /**
-   *
-   * @param autoUpdate
+   * The dice formula that rolls this creature's Hit Points from its Hit Dice and CON modifier.
+   * @return {string}
+   */
+  getHitDiceFormula() {
+    return hitDiceFormula(this.system.hitDice, this.system.scores.con.mod);
+  }
+
+  /**
+   * Roll this creature's Hit Points from its Hit Dice, without a chat card.
+   * @param {boolean} [autoUpdate=true]  Set max and current HP to the result
    * @return {Promise<Roll>}
    */
   async rollHP(autoUpdate = true) {
-    const roll = new Roll(this.system.hp.hd);
+    const roll = new Roll(this.getHitDiceFormula());
     await roll.evaluate();
 
     if (autoUpdate) {
@@ -648,10 +658,7 @@ export default class AcksActor extends Actor {
 
   rollHitDice(options = {}) {
     const label = game.i18n.localize(`ACKS.roll.hd`);
-    const rollParts = [this.system.hp.hd];
-    if (this.type === ACTOR_TYPE.PC) {
-      rollParts.push(this.system.scores.con.mod * this.system.details.level);
-    }
+    const rollParts = [this.getHitDiceFormula()];
 
     const data = {
       actor: this,
@@ -821,17 +828,25 @@ export default class AcksActor extends Actor {
     return outcome;
   }
 
+  /**
+   * Apply damage, or healing when negative. Damage drains Temporary Hit Points first and takes the rest from Hit
+   * Points, which have no lower limit. Healing raises Hit Points up to their maximum and never restores Temporary Hit
+   * Points.
+   * @param {number} [amount=0]  Damage; negative heals
+   * @param {number} [multiplier=1]
+   * @return {Promise<void>}
+   */
   async applyDamage(amount = 0, multiplier = 1) {
     amount = Math.ceil(parseInt(amount) * multiplier);
-    const hp = this.system.hp;
+    if (!amount) return;
+    const { value, max, temp } = this.system.hp;
 
-    // Remaining goes to health
-    const dh = Math.clamp(hp.value - amount, -99, hp.max);
-
-    // Update the Actor
-    await this.update({
-      "system.hp.value": dh,
-    });
+    if (amount < 0) {
+      await this.update({ "system.hp.value": Math.max(value, Math.min(value - amount, max)) });
+      return;
+    }
+    const fromTemp = Math.min(temp, amount);
+    await this.update({ "system.hp.temp": temp - fromTemp, "system.hp.value": value - (amount - fromTemp) });
   }
 
   getFavorites() {

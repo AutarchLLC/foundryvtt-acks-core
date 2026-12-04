@@ -134,7 +134,8 @@ export default class ACKSChatMessage extends ChatMessage {
   }
 
   /**
-   * Subtract damage from the HP of the attack's target token. HP may become negative.
+   * Apply damage to the attack's target token through its actor's damage method, which drains Temporary Hit Points
+   * first. HP may become negative.
    * The token's actor is used, so an unlinked token loses its own HP rather than its base actor's.
    * @param {string} targetUuid - UUID of the target TokenDocument
    * @param {number} damage
@@ -147,7 +148,7 @@ export default class ACKSChatMessage extends ChatMessage {
       ui.notifications.warn(game.i18n.localize("ACKS.throw.damage.targetMissing"));
       return;
     }
-    await actor.update({ "system.hp.value": actor.system.hp.value - damage });
+    await actor.applyDamage(damage);
   }
 
   async #getChatCardActor(card) {
