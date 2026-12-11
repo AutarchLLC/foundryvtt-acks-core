@@ -17,6 +17,7 @@ import AcksDamageRoll from "../../roll/damage-roll.mjs";
 import {
   ATTACK_TYPE,
   ENCUMBRANCE_LEVEL,
+  INTELLIGENCE,
   MONSTER_STRENGTH_DAMAGE_COLUMNS,
   MONSTER_STRENGTH_MODIFIERS,
 } from "../../constants.mjs";
@@ -26,6 +27,8 @@ import {
  *
  * Derived properties (not part of the stored schema, or overwritten in memory):
  * @property {number} ac.value  Armor Class: the stat block AC as stored, plus the DEX modifier
+ * @property {number} details.morale  Morale total: the stored morale plus the CHA modifier (none for Mindless
+ *   monsters), clamped to −6…+4
  * @property {ENCUMBRANCE_LEVEL} encumbrance.level  Always Unencumbered: monsters carry nothing yet (#288)
  */
 export default class MonsterData extends ActorBaseData {
@@ -98,12 +101,16 @@ export default class MonsterData extends ActorBaseData {
   }
 
   /**
-   * The DEX modifier adds to the stat block AC. Monsters carry nothing yet, so they are always Unencumbered.
+   * The DEX modifier adds to the stat block AC and the CHA modifier to the morale (not for Mindless monsters).
+   * Monsters carry nothing yet, so they are always Unencumbered.
    * @override
    * @protected
    */
   _prepareTypeData() {
     this.ac.value += this.scores.dex.mod;
+    const chaMod = this.intelligence === INTELLIGENCE.MINDLESS ? 0 : this.scores.cha.mod;
+    const { min, max } = this.schema.getField("details.morale");
+    this.details.morale = Math.clamp(this.details.morale + chaMod, min, max);
     this.encumbrance.level = ENCUMBRANCE_LEVEL.UNENCUMBERED;
   }
 

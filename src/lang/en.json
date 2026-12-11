@@ -236,6 +236,7 @@
   "ACKS.ArmorClassShort": "AC",
   "ACKS.AscArmorClassShort": "AC",
   "ACKS.monster.acTotal": "Stat block AC. With the DEX modifier: {total}",
+  "ACKS.monster.moraleTotal": "Stat block morale. With the CHA modifier: {total}",
   "ACKS.monster.showAttributes": "Show Attributes",
   "ACKS.monster.showAttributesHint": "Show the six Attributes on the sheet. Their modifiers apply whether or not they are shown.",
   "ACKS.ArmorClassBonus": "Armor Class Bonus",
