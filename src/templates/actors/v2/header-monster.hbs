@@ -19,7 +19,7 @@
                 data-tooltip="{{localize 'ACKS.roll.reaction'}}"></button>
       </div>
 
-      <!-- Morale -->
+      <!-- Morale: edits the stored morale; the CHA modifier is added on top (MonsterData) -->
       <div class="form-group flex-1">
         <a class="rollable-header" data-action="rollMorale">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
@@ -28,8 +28,9 @@
           </label>
         </a>
         <div class="form-fields">
-          <input type="number" name="system.details.morale" value="{{system.details.morale}}"
-                 id="{{@root.partId}}-morale" data-dtype="Number" placeholder="0"/>
+          <input type="number" name="system.details.morale" value="{{source.system.details.morale}}"
+                 id="{{@root.partId}}-morale" data-dtype="Number" placeholder="0"
+                 data-tooltip="{{localize 'ACKS.monster.moraleTotal' total=system.details.morale}}"/>
         </div>
       </div>
 
