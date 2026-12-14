@@ -240,18 +240,21 @@
  */
 
 /**
- * A character's encumbrance (`system.encumbrance`): the Normal Load plus the values derived from it.
+ * An actor's encumbrance (`system.encumbrance`): the Normal Load plus the values derived from it.
  * @typedef {Object} TEncumbrance
- * @property {number} normalLoad6 - Normal Load in 1/6 stone: 5 stone unless an Active Effect changes it
- * @property {ENCUMBRANCE_LEVEL} level - Encumbrance Level reached by the carried weight
- * @property {number} value - Carried weight in stone, rounded
- * @property {number} value6 - Carried weight in 1/6 stone
- * @property {number} max - Maximum Load in stone: 4 × Normal Load + STR modifier
+ * @property {number} normalLoad6 - Normal Load in 1/6 stone: a character's is 5 stone unless an Active Effect
+ *   changes it; a monster's is stored
+ * @property {ENCUMBRANCE_LEVEL} level - Encumbrance Level reached by the Encumbrance
+ * @property {number} value - Encumbrance in stone, rounded
+ * @property {number} value6 - Encumbrance in 1/6 stone
+ * @property {number} max - Maximum Load in stone: for a character 4 × Normal Load + STR modifier; for a monster
+ *   4 × (Humanoid) or 2 × Normal Load, adjusted by STR
  * @property {number} max6 - Maximum Load in 1/6 stone
- * @property {number} pct - Carried weight as a percentage of the Maximum Load, 0–100
- * @property {boolean} encumbered - Whether the character is Overburdened (above the Maximum Load)
- * @property {{low: number, mid: number, high: number}} breakpoints - Where Low, Medium and High Encumbrance begin,
- *   as percentages of the Maximum Load
+ * @property {number} pct - Encumbrance as a percentage of the Maximum Load, 0–100
+ * @property {boolean} encumbered - Whether the actor is Overburdened (above the Maximum Load)
+ * @property {{low: number|null, mid: number|null, high: number|null}} breakpoints - Where Low, Medium and High
+ *   Encumbrance begin, as percentages of the Maximum Load; null for a level the actor skips (a non-Humanoid
+ *   monster has no Low or High Encumbrance) or that begins at or above its Maximum Load
  */
 
 /**

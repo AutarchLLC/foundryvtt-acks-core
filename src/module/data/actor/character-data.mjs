@@ -10,7 +10,7 @@ import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
-import { ATTACK_TYPE, CREATURE_TYPE, ENCUMBRANCE_LEVEL, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../../constants.mjs";
+import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
 
 /**
  * Multiples of its Normal Load at which a character leaves Unencumbered, Low and Medium Encumbrance. Low Encumbrance
@@ -197,42 +197,10 @@ export default class CharacterData extends ActorBaseData {
    * its Maximum Load is four times its Normal Load plus its STR modifier in stone.
    */
   #prepareEncumbrance() {
-    let value6 = 0;
-    for (const item of this.parent.items) {
-      const isClothing = item.type === ITEM_TYPE.ITEM && item.system.subtype === "clothing";
-      if (PHYSICAL_ITEM_TYPES.includes(item.type) && !isClothing) {
-        value6 += item.system.weight6 * item.system.quantity;
-      }
-    }
-    value6 += this.getTotalMoneyEncumbrance().stone * 6;
-
     const normalLoad6 = this.encumbrance.normalLoad6;
     const max6 = Math.max(0, CHARACTER_MAX_LOAD_FACTOR * normalLoad6 + this.scores.str.mod * 6);
-    const breakpoints6 = CHARACTER_LOAD_FACTORS.map((factor) => factor * normalLoad6);
-    const percentOfMax = (weight6) => (max6 > 0 ? Math.clamp((weight6 / max6) * 100, 0, 100) : 100);
-
-    let level;
-    if (value6 > max6) {
-      level = ENCUMBRANCE_LEVEL.OVERBURDENED;
-    } else {
-      const index = breakpoints6.findIndex((breakpoint6) => value6 <= breakpoint6);
-      level = index === -1 ? ENCUMBRANCE_LEVEL.HIGH : index;
-    }
-
-    Object.assign(this.encumbrance, {
-      level,
-      value6,
-      max6,
-      value: Math.round(value6 / 6),
-      max: max6 / 6,
-      pct: percentOfMax(value6),
-      encumbered: level === ENCUMBRANCE_LEVEL.OVERBURDENED,
-      breakpoints: {
-        low: percentOfMax(breakpoints6[0]),
-        mid: percentOfMax(breakpoints6[1]),
-        high: percentOfMax(breakpoints6[2]),
-      },
-    });
+    const scale = ActorBaseData._everyLevelScale(normalLoad6, CHARACTER_LOAD_FACTORS, max6);
+    this._applyEncumbrance(this._encumbrance6(), max6, scale);
   }
 
   /**

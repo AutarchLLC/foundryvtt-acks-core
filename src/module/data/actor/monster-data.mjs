@@ -23,13 +23,25 @@ import {
 } from "../../constants.mjs";
 
 /**
+ * Maximum Load as a multiple of Normal Load, and the fraction of Normal Load (1 / strDivisor) each STR modifier point
+ * adds to it.
+ */
+const MONSTER_MAX_LOAD = Object.freeze({
+  humanoid: Object.freeze({ factor: 4, strDivisor: 5 }),
+  other: Object.freeze({ factor: 2, strDivisor: 10 }),
+});
+
+/** Multiples of its Normal Load at which a Humanoid monster leaves Unencumbered, Low and Medium Encumbrance. */
+const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
+
+/**
  * Monster Data Model
  *
  * Derived properties (not part of the stored schema, or overwritten in memory):
  * @property {number} ac.value  Armor Class: the stat block AC as stored, plus the DEX modifier
  * @property {number} details.morale  Morale total: the stored morale plus the CHA modifier (none for Mindless
  *   monsters), clamped to −6…+4
- * @property {ENCUMBRANCE_LEVEL} encumbrance.level  Always Unencumbered: monsters carry nothing yet (#288)
+ * @property {TEncumbrance} encumbrance  Encumbrance, Maximum Load and Encumbrance Level, on the monster scales
  */
 export default class MonsterData extends ActorBaseData {
   /**
@@ -102,7 +114,7 @@ export default class MonsterData extends ActorBaseData {
 
   /**
    * The DEX modifier adds to the stat block AC and the CHA modifier to the morale (not for Mindless monsters).
-   * Monsters carry nothing yet, so they are always Unencumbered.
+   * Encumbrance follows the monster scales.
    * @override
    * @protected
    */
@@ -111,7 +123,32 @@ export default class MonsterData extends ActorBaseData {
     const chaMod = this.intelligence === INTELLIGENCE.MINDLESS ? 0 : this.scores.cha.mod;
     const { min, max } = this.schema.getField("details.morale");
     this.details.morale = Math.clamp(this.details.morale + chaMod, min, max);
-    this.encumbrance.level = ENCUMBRANCE_LEVEL.UNENCUMBERED;
+    this.#prepareEncumbrance();
+  }
+
+  /**
+   * Encumbrance on the monster scales. A Humanoid can carry 4 × its Normal Load and passes through every level:
+   * Unencumbered up to 1 ×, Low up to 1.5 ×, Medium up to 2 ×, then High. Any other monster can carry 2 × its Normal
+   * Load and goes from Unencumbered (up to 1 ×) straight to Medium. STR moves the Maximum Load only, by the STR
+   * modifier times a fifth (Humanoid) or a tenth of the Normal Load, rounded to the nearest stone with halves rounded
+   * towards zero.
+   */
+  #prepareEncumbrance() {
+    const normalLoad6 = this.encumbrance.normalLoad6;
+    const humanoid = this._isHumanoid;
+    const { factor, strDivisor } = humanoid ? MONSTER_MAX_LOAD.humanoid : MONSTER_MAX_LOAD.other;
+    // one division, so an exact half stays exact
+    const unroundedStrStones = (this.scores.str.mod * normalLoad6) / (strDivisor * 6);
+    const strAdjustment6 = Math.sign(unroundedStrStones) * Math.ceil(Math.abs(unroundedStrStones) - 0.5) * 6;
+    const max6 = Math.max(0, factor * normalLoad6 + strAdjustment6);
+
+    const scale = humanoid
+      ? ActorBaseData._everyLevelScale(normalLoad6, HUMANOID_LOAD_FACTORS, max6)
+      : [
+          { level: ENCUMBRANCE_LEVEL.UNENCUMBERED, upTo6: normalLoad6 },
+          { level: ENCUMBRANCE_LEVEL.MEDIUM, upTo6: max6 },
+        ];
+    this._applyEncumbrance(this._encumbrance6(), max6, scale);
   }
 
   /**

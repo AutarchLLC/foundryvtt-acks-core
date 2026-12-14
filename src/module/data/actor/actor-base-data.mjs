@@ -1,6 +1,12 @@
 /* global game */
 import BaseDataModel from "../common/base-data-model.mjs";
-import { ATTRIBUTE_MODIFIERS, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
+import {
+  ATTRIBUTE_MODIFIERS,
+  CREATURE_TYPE,
+  ENCUMBRANCE_LEVEL,
+  ITEM_TYPE,
+  PHYSICAL_ITEM_TYPES,
+} from "../../constants.mjs";
 import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
 
 /**
@@ -65,13 +71,22 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
+   * Whether Humanoid is among this creature's Creature Types.
+   * @type {boolean}
+   * @protected
+   */
+  get _isHumanoid() {
+    return this.creatureTypes.some(({ type }) => type === CREATURE_TYPE.HUMANOID);
+  }
+
+  /**
    * Attribute modifiers that adjust this creature's speeds: none for a Humanoid; otherwise DEX for its Speed and the
    * lower of DEX and CON for its Expedition Speed.
    * @type {TMovementModifiers}
    * @protected
    */
   get _movementModifiers() {
-    if (this.creatureTypes.some(({ type }) => type === CREATURE_TYPE.HUMANOID)) {
+    if (this._isHumanoid) {
       return { speed: 0, expedition: 0 };
     }
     const { dex, con } = this.scores;
@@ -123,6 +138,81 @@ export default class ActorBaseData extends BaseDataModel {
       }),
       value,
     };
+  }
+
+  /**
+   * Encumbrance in sixths of a stone: the weight of every Physical Item times its Quantity, clothing excluded, plus
+   * the stones of Carried Money.
+   * @return {number}
+   * @protected
+   */
+  _encumbrance6() {
+    let value6 = 0;
+    for (const item of this.parent.items) {
+      const isClothing = item.type === ITEM_TYPE.ITEM && item.system.subtype === "clothing";
+      if (PHYSICAL_ITEM_TYPES.includes(item.type) && !isClothing) {
+        value6 += item.system.weight6 * item.system.quantity;
+      }
+    }
+    return value6 + this.getTotalMoneyEncumbrance().stone * 6;
+  }
+
+  /**
+   * Fill the derived fields of `encumbrance` ({@link TEncumbrance}) from the Encumbrance, the Maximum Load and the
+   * creature's scale of Encumbrance Levels. Above the Maximum Load the creature is Overburdened, whatever its scale.
+   * @param {number} value6  Encumbrance in sixths of a stone
+   * @param {number} max6  Maximum Load in sixths of a stone
+   * @param {{level: ENCUMBRANCE_LEVEL, upTo6: number}[]} scale  The levels below Overburdened the creature passes
+   *   through, in order, each with the most weight it covers; the last one covers up to the Maximum Load
+   * @protected
+   */
+  _applyEncumbrance(value6, max6, scale) {
+    const percentOfMax = (weight6) => (max6 > 0 ? Math.clamp((weight6 / max6) * 100, 0, 100) : 100);
+    const level =
+      value6 > max6
+        ? ENCUMBRANCE_LEVEL.OVERBURDENED
+        : (scale.find(({ upTo6 }) => value6 <= upTo6) ?? scale.at(-1)).level;
+    // where a level begins: where the level before it on the scale ends; null when the scale skips it, or when a low
+    // Maximum Load cuts the level off
+    const beginsAt = (target) => {
+      const index = scale.findIndex((step) => step.level === target);
+      const begins6 = index > 0 ? scale[index - 1].upTo6 : null;
+      return begins6 !== null && begins6 < max6 ? percentOfMax(begins6) : null;
+    };
+
+    Object.assign(this.encumbrance, {
+      level,
+      value6,
+      max6,
+      value: Math.round(value6 / 6),
+      max: max6 / 6,
+      pct: percentOfMax(value6),
+      encumbered: level === ENCUMBRANCE_LEVEL.OVERBURDENED,
+      breakpoints: {
+        low: beginsAt(ENCUMBRANCE_LEVEL.LOW),
+        mid: beginsAt(ENCUMBRANCE_LEVEL.MEDIUM),
+        high: beginsAt(ENCUMBRANCE_LEVEL.HIGH),
+      },
+    });
+  }
+
+  /**
+   * The scale of a creature that passes through every Encumbrance Level: Unencumbered, Low and Medium up to the given
+   * multiples of its Normal Load, then High up to its Maximum Load.
+   * @param {number} normalLoad6  Normal Load in sixths of a stone
+   * @param {readonly number[]} factors  Multiples of Normal Load at which Unencumbered, Low and Medium end
+   * @param {number} max6  Maximum Load in sixths of a stone
+   * @return {{level: ENCUMBRANCE_LEVEL, upTo6: number}[]}
+   * @protected
+   */
+  static _everyLevelScale(normalLoad6, factors, max6) {
+    const [unencumbered, low, medium] = factors.map((factor) => factor * normalLoad6);
+    return [
+      { level: ENCUMBRANCE_LEVEL.UNENCUMBERED, upTo6: unencumbered },
+      { level: ENCUMBRANCE_LEVEL.LOW, upTo6: low },
+      { level: ENCUMBRANCE_LEVEL.MEDIUM, upTo6: medium },
+      { level: ENCUMBRANCE_LEVEL.HIGH, upTo6: max6 },
+    ];
   }
 
   /**
