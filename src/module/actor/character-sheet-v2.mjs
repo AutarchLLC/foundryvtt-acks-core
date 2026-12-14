@@ -3,7 +3,6 @@ import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { ATTACK_TYPE } from "../constants.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
-import { AcksHtmlUtil } from "../util/html-util.mjs";
 import CharacterModifiersInfo from "../apps/character-modifiers-info.mjs";
 import CharacterStatGenerator from "../apps/character-stat-generator.mjs";
 import CharacterMortalWoundsApp from "../apps/character-mortal-wounds-app.mjs";
@@ -16,8 +15,6 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
     actions: {
       rollBaseHealingRate: ACKSCharacterSheetV2.#rollBaseHealingRate,
       rollAdventuring: ACKSCharacterSheetV2.#rollAdventuring,
-      itemToggleFavorite: ACKSCharacterSheetV2.#itemToggleFavorite,
-      itemToggleEquipped: ACKSCharacterSheetV2.#itemToggleEquipped,
       payWages: ACKSCharacterSheetV2.#payWages,
       rollMortalWounds: ACKSCharacterSheetV2.#rollMortalWounds,
       rollTamperingWithMortality: ACKSCharacterSheetV2.#rollTamperingWithMortality,
@@ -187,28 +184,6 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
   static #rollAdventuring(event, target) {
     const skill = target.dataset.skill;
     this.actor.rollAdventuring(skill, { event });
-  }
-
-  /**
-   *
-   * @param {PointerEvent} event
-   * @param {HTMLElement} target
-   */
-  static #itemToggleFavorite(event, target) {
-    const item = AcksHtmlUtil.getActorItemFromDOM(target, this.actor);
-
-    item.update({ "system.favorite": !item.system.favorite });
-  }
-
-  /**
-   *
-   * @param {PointerEvent} event
-   * @param {HTMLElement} target
-   */
-  static #itemToggleEquipped(event, target) {
-    const item = AcksHtmlUtil.getActorItemFromDOM(target, this.actor);
-
-    item.update({ "system.equipped": !item.system.equipped });
   }
 
   /**

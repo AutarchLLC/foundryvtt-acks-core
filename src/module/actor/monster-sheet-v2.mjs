@@ -41,6 +41,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
         { id: "attributes", label: "ACKS.category.attributes" },
         { id: "primaryCharacteristics", label: "ACKS.category.primaryCharacteristics" },
         { id: "encounter", label: "ACKS.category.encounter" },
+        { id: "inventory", label: "ACKS.category.inventory" },
         { id: "spells", label: "ACKS.category.spells" },
         { id: "notes", label: "ACKS.category.notes" },
         { id: "effects", label: "ACKS.category.effects" },
@@ -86,6 +87,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     encounter: {
       template: "systems/acks/templates/actors/v2/encounter-monster.hbs",
     },
+    inventory: {
+      template: "systems/acks/templates/actors/v2/inventory.hbs",
+    },
     spells: {
       template: "systems/acks/templates/actors/v2/spells.hbs",
     },
@@ -106,6 +110,11 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   /** @override */
   get _canEditNormalLoad() {
     return this.isEditable;
+  }
+
+  /** @override */
+  get _alwaysShowCoins() {
+    return false;
   }
 
   /**

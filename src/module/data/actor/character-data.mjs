@@ -1,7 +1,7 @@
 /* global foundry, CONST */
 import ActorCommonTemplate from "./templates/actor-common-template.mjs";
 import actorSpellcasterSchema from "./templates/actor-spellcaster-schema.mjs";
-import ActorBaseData from "./actor-base-data.mjs";
+import ActorBaseData, { CHARACTER_LOAD_FACTORS } from "./actor-base-data.mjs";
 import SavingThrowsTemplate from "./templates/saving-throws.mjs";
 import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
@@ -10,16 +10,7 @@ import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
-import { ATTACK_TYPE, CREATURE_TYPE, ENCUMBRANCE_LEVEL, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../../constants.mjs";
-
-/**
- * Multiples of its Normal Load at which a character leaves Unencumbered, Low and Medium Encumbrance. Low Encumbrance
- * ends at 1.4 times rather than the Humanoid 1.5 times, to keep the 7-stone breakpoint (docs/adr/0004).
- */
-const CHARACTER_LOAD_FACTORS = Object.freeze([1, 1.4, 2]);
-
-/** Maximum Load as a multiple of Normal Load, before the STR modifier. */
-const CHARACTER_MAX_LOAD_FACTOR = 4;
+import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
 
 /**
  * Base Healing Rate by maximum hit points (RR 301): the entry with the highest threshold not above max HP applies.
@@ -49,8 +40,7 @@ const BHR_TABLE = Object.freeze({
  * @property {number} ac.value  Armor Class: equipped armor and shields, DEX modifier and `ac.mod`
  * @property {number} ac.naked  Armor Class without armor or shield (the DEX modifier)
  * @property {number} ac.shield  Armor Class from equipped shields
- * @property {TEncumbrance} encumbrance  Carried weight, Maximum Load and Encumbrance Level; the Normal Load is
- *   never stored, but Active Effects can change it
+ * @property {number} encumbrance.normalLoad6  Normal Load: never stored, but Active Effects can change it
  * @property {string} hp.bhr  Base Healing Rate formula, from max HP
  * @property {string} fight.healingrate  Same as `hp.bhr`, shown on the sheet
  * @property {TCreatureType[]} creatureTypes  Always Humanoid; not stored, but Active Effects can change it
@@ -155,14 +145,21 @@ export default class CharacterData extends ActorBaseData {
 
   /**
    * Derive the character's stats, after Active Effects are applied and the Attribute modifiers are derived.
-   * Order matters: movement needs encumbrance.
    * @override
    * @protected
    */
   _prepareTypeData() {
     this.#prepareAC();
-    this.#prepareEncumbrance();
     this.#prepareBHR();
+  }
+
+  /**
+   * A character always reaches its levels at the character factors, whatever its Creature Types.
+   * @override
+   * @protected
+   */
+  get _humanoidLoadFactors() {
+    return CHARACTER_LOAD_FACTORS;
   }
 
   /**
@@ -189,50 +186,6 @@ export default class CharacterData extends ActorBaseData {
     }
     this.ac.value = baseAC + this.scores.dex.mod + shieldAC + this.ac.mod;
     this.ac.shield = shieldAC;
-  }
-
-  /**
-   * Encumbrance: carried weight of physical items (clothing excluded) and coins, and the Encumbrance Level it
-   * reaches. A character reaches each level at a multiple of its Normal Load, see {@link CHARACTER_LOAD_FACTORS};
-   * its Maximum Load is four times its Normal Load plus its STR modifier in stone.
-   */
-  #prepareEncumbrance() {
-    let value6 = 0;
-    for (const item of this.parent.items) {
-      const isClothing = item.type === ITEM_TYPE.ITEM && item.system.subtype === "clothing";
-      if (PHYSICAL_ITEM_TYPES.includes(item.type) && !isClothing) {
-        value6 += item.system.weight6 * item.system.quantity;
-      }
-    }
-    value6 += this.getTotalMoneyEncumbrance().stone * 6;
-
-    const normalLoad6 = this.encumbrance.normalLoad6;
-    const max6 = Math.max(0, CHARACTER_MAX_LOAD_FACTOR * normalLoad6 + this.scores.str.mod * 6);
-    const breakpoints6 = CHARACTER_LOAD_FACTORS.map((factor) => factor * normalLoad6);
-    const percentOfMax = (weight6) => (max6 > 0 ? Math.clamp((weight6 / max6) * 100, 0, 100) : 100);
-
-    let level;
-    if (value6 > max6) {
-      level = ENCUMBRANCE_LEVEL.OVERBURDENED;
-    } else {
-      const index = breakpoints6.findIndex((breakpoint6) => value6 <= breakpoint6);
-      level = index === -1 ? ENCUMBRANCE_LEVEL.HIGH : index;
-    }
-
-    Object.assign(this.encumbrance, {
-      level,
-      value6,
-      max6,
-      value: Math.round(value6 / 6),
-      max: max6 / 6,
-      pct: percentOfMax(value6),
-      encumbered: level === ENCUMBRANCE_LEVEL.OVERBURDENED,
-      breakpoints: {
-        low: percentOfMax(breakpoints6[0]),
-        mid: percentOfMax(breakpoints6[1]),
-        high: percentOfMax(breakpoints6[2]),
-      },
-    });
   }
 
   /**

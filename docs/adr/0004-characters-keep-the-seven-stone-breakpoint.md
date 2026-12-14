@@ -12,5 +12,5 @@ The game designer confirmed that characters are a special case. The 7-stone brea
 
 ## Consequences
 
-- Encumbrance Levels are worked out three ways: for characters, for Humanoid monsters, and for other monsters.
+- Encumbrance Levels are worked out three ways: for characters, for Humanoid monsters, and for other monsters. ADR 0009 later applies the character rule to monsters whose only Creature Type is Humanoid.
 - 1.4 is a factor chosen for the 5-stone case only. A character with another Normal Load gets a breakpoint the book never states.

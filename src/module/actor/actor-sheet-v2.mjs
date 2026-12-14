@@ -53,6 +53,8 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       itemDelete: ACKSActorSheetV2.#itemDelete,
       itemCreate: ACKSActorSheetV2.#itemCreate,
       itemUse: ACKSActorSheetV2.#itemUse,
+      itemToggleFavorite: ACKSActorSheetV2.#itemToggleFavorite,
+      itemToggleEquipped: ACKSActorSheetV2.#itemToggleEquipped,
       hirelingShow: ACKSActorSheetV2.#hirelingShow,
       hirelingLoyalty: ACKSActorSheetV2.#hirelingLoyalty,
       hirelingMorale: ACKSActorSheetV2.#hirelingMorale,
@@ -274,6 +276,28 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   }
 
   /**
+   * Add the clicked item to the favorites, or remove it.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static #itemToggleFavorite(event, target) {
+    const item = AcksHtmlUtil.getActorItemFromDOM(target, this.actor);
+
+    item.update({ "system.favorite": !item.system.favorite });
+  }
+
+  /**
+   * Equip or unequip the clicked item.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static #itemToggleEquipped(event, target) {
+    const item = AcksHtmlUtil.getActorItemFromDOM(target, this.actor);
+
+    item.update({ "system.equipped": !item.system.equipped });
+  }
+
+  /**
    *
    * @param {PointerEvent} event
    * @param {HTMLElement} target
@@ -421,6 +445,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
 
     context.totalMoneyGC = this.actor.getTotalMoneyGC();
     context.moneyEncumbrance = this.actor.system.getTotalMoneyEncumbrance();
+    context.showCoins = this._alwaysShowCoins || context.owned.money.length > 0;
 
     context.isNew = this.actor.isNew();
     context.creatureTypes = this._prepareCreatureTypes();
@@ -449,6 +474,16 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    */
   get _canEditCreatureTypes() {
     return false;
+  }
+
+  /**
+   * Does the Inventory tab show the Coins section even when the actor has no Money? Otherwise it shows only once a
+   * Money item is added (e.g. dropped on the sheet).
+   * @return {boolean}
+   * @protected
+   */
+  get _alwaysShowCoins() {
+    return true;
   }
 
   /**

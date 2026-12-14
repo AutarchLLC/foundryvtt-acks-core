@@ -4,14 +4,23 @@
 
       <!-- Encumbrance Bar -->
       <section class="encumbrance-panel">
-        <div class="encumbrance-bar">
+        <div class="encumbrance-bar" data-encumbrance-level="{{system.encumbrance.level}}">
           <div class="encumbrance-fill" style="--enc-percent: {{system.encumbrance.pct}}%"></div>
           <div class="encumbrance-label">
             {{encumbranceLevelLabel system.encumbrance.level}}
           </div>
-          <div class="encumbrance-breakpoint" style="--left-offset:{{system.encumbrance.breakpoints.low}}%"></div>
-          <div class="encumbrance-breakpoint" style="--left-offset:{{system.encumbrance.breakpoints.mid}}%"></div>
-          <div class="encumbrance-breakpoint" style="--left-offset:{{system.encumbrance.breakpoints.high}}%"></div>
+          {{#if system.encumbrance.breakpoints.low includeZero=true}}
+            <div class="encumbrance-breakpoint" data-breakpoint="low"
+                 style="--left-offset:{{system.encumbrance.breakpoints.low}}%"></div>
+          {{/if}}
+          {{#if system.encumbrance.breakpoints.mid includeZero=true}}
+            <div class="encumbrance-breakpoint" data-breakpoint="mid"
+                 style="--left-offset:{{system.encumbrance.breakpoints.mid}}%"></div>
+          {{/if}}
+          {{#if system.encumbrance.breakpoints.high includeZero=true}}
+            <div class="encumbrance-breakpoint" data-breakpoint="high"
+                 style="--left-offset:{{system.encumbrance.breakpoints.high}}%"></div>
+          {{/if}}
         </div>
       </section>
 
@@ -401,90 +410,92 @@
 
       </section>
 
-      <!-- Coins -->
-      <section class="item-list-section">
+      <!-- Coins: a monster shows them only once it has Money -->
+      {{#if showCoins}}
+        <section class="item-list-section" data-section="coins">
 
-        <div class="list-header">
+          <div class="list-header">
 
-          <div class="list-header__controls left-side">
-            <a class="item-control toggle" data-action="toggleListSection">
-              <i class="fas fa-caret-down"></i>
-            </a>
-          </div>
-
-          <div class="item__name">{{localize "ACKS.moneytitle"}}</div>
-
-          <div>Total: {{totalMoneyGC}} gp ({{moneyEncumbrance.stone}} stones)</div>
-
-          <div class="money__count">{{localize "ACKS.money.quantity"}}</div>
-
-          <div class="money__count-bank">{{localize "ACKS.money.quantitybank"}}</div>
-
-          <div class="money__value">{{localize "ACKS.money.valuegold"}}</div>
-
-          {{#if owner}}
-            <div class="list-header__controls controls__money">
-              <a class="item-control" data-tooltip='{{localize "ACKS.Add"}}' data-action="itemCreate" data-type="money">
-                <i class="fas fa-plus"></i>
+            <div class="list-header__controls left-side">
+              <a class="item-control toggle" data-action="toggleListSection">
+                <i class="fas fa-caret-down"></i>
               </a>
             </div>
-          {{/if}}
 
-        </div>
+            <div class="item__name">{{localize "ACKS.moneytitle"}}</div>
 
-        <div class="item-list-wrapper expanded">
-          <ul class="item-list unlist">
-            {{#each owned.money as |item|}}
-              <li class="item" data-item-id="{{item._id}}">
+            <div>Total: {{totalMoneyGC}} gp ({{moneyEncumbrance.stone}} stones)</div>
 
-                <div class="item-row">
+            <div class="money__count">{{localize "ACKS.money.quantity"}}</div>
 
-                  <!-- Item Icon -->
-                  <div class="item__icon">
-                    <img src="{{item.img}}" alt="{{item.name}}" class="item__image"/>
-                  </div>
+            <div class="money__count-bank">{{localize "ACKS.money.quantitybank"}}</div>
 
-                  <!-- Item Name -->
-                  <div class="item__name">
-                    <a data-action="toggleSummary">{{item.name}}</a>
-                  </div>
+            <div class="money__value">{{localize "ACKS.money.valuegold"}}</div>
 
-                  <!-- Item Count -->
-                  <div class="money__count">
-                    <input class="item-input small" type="number" data-name="system.quantity" data-kind="item"
-                           value="{{item.system.quantity}}" data-dtype="Number"/>
-                  </div>
-                  <div class="money__count-bank">
-                    <input class="item-input small" type="number" data-name="system.quantitybank" data-kind="item"
-                           value="{{item.system.quantitybank}}" data-dtype="Number"/>
-                  </div>
+            {{#if owner}}
+              <div class="list-header__controls controls__money">
+                <a class="item-control" data-tooltip='{{localize "ACKS.Add"}}' data-action="itemCreate" data-type="money">
+                  <i class="fas fa-plus"></i>
+                </a>
+              </div>
+            {{/if}}
 
-                  <div class="money__value">{{item.system.totalvalue}}</div>
+          </div>
 
-                  <!-- Item Controls -->
-                  {{#if ../owner}}
-                    <div class="list-header__controls controls__money">
+          <div class="item-list-wrapper expanded">
+            <ul class="item-list unlist">
+              {{#each owned.money as |item|}}
+                <li class="item" data-item-id="{{item._id}}">
 
-                      <a class="item-control" data-tooltip='{{localize "ACKS.Edit"}}' data-action="itemEdit">
-                        <i class="fas fa-edit"></i>
-                      </a>
-                      <a class="item-control" data-tooltip='{{localize "ACKS.Delete"}}' data-action="itemDelete">
-                        <i class="fas fa-trash"></i>
-                      </a>
+                  <div class="item-row">
 
+                    <!-- Item Icon -->
+                    <div class="item__icon">
+                      <img src="{{item.img}}" alt="{{item.name}}" class="item__image"/>
                     </div>
-                  {{/if}}
 
-                </div>
+                    <!-- Item Name -->
+                    <div class="item__name">
+                      <a data-action="toggleSummary">{{item.name}}</a>
+                    </div>
 
-                <div class="item-summary"></div>
+                    <!-- Item Count -->
+                    <div class="money__count">
+                      <input class="item-input small" type="number" data-name="system.quantity" data-kind="item"
+                             value="{{item.system.quantity}}" data-dtype="Number"/>
+                    </div>
+                    <div class="money__count-bank">
+                      <input class="item-input small" type="number" data-name="system.quantitybank" data-kind="item"
+                             value="{{item.system.quantitybank}}" data-dtype="Number"/>
+                    </div>
 
-              </li>
-            {{/each}}
-          </ul>
-        </div>
+                    <div class="money__value">{{item.system.totalvalue}}</div>
 
-      </section>
+                    <!-- Item Controls -->
+                    {{#if ../owner}}
+                      <div class="list-header__controls controls__money">
+
+                        <a class="item-control" data-tooltip='{{localize "ACKS.Edit"}}' data-action="itemEdit">
+                          <i class="fas fa-edit"></i>
+                        </a>
+                        <a class="item-control" data-tooltip='{{localize "ACKS.Delete"}}' data-action="itemDelete">
+                          <i class="fas fa-trash"></i>
+                        </a>
+
+                      </div>
+                    {{/if}}
+
+                  </div>
+
+                  <div class="item-summary"></div>
+
+                </li>
+              {{/each}}
+            </ul>
+          </div>
+
+        </section>
+      {{/if}}
 
     </div>
   </div>

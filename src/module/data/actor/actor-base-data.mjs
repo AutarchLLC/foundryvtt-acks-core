@@ -1,7 +1,33 @@
 /* global game */
 import BaseDataModel from "../common/base-data-model.mjs";
-import { ATTRIBUTE_MODIFIERS, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
+import {
+  ATTRIBUTE_MODIFIERS,
+  CREATURE_TYPE,
+  ENCUMBRANCE_LEVEL,
+  ITEM_TYPE,
+  PHYSICAL_ITEM_TYPES,
+} from "../../constants.mjs";
 import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
+
+/**
+ * Maximum Load as a multiple of Normal Load, and the fraction of Normal Load (1 / strDivisor) each STR modifier point
+ * adds to it. With the usual 5-stone Normal Load a character adds its STR modifier in stone. Only a Humanoid's STR
+ * adjustment is rounded to the nearest stone.
+ */
+const MAX_LOAD = Object.freeze({
+  humanoid: Object.freeze({ factor: 4, strDivisor: 5 }),
+  other: Object.freeze({ factor: 2, strDivisor: 10 }),
+});
+
+/**
+ * Multiples of its Normal Load at which a character, or a monster that is only Humanoid, leaves Unencumbered, Low and
+ * Medium Encumbrance. Low ends at 1.4 times rather than the book's 1.5 times, to keep the 7-stone character breakpoint
+ * (docs/adr/0004, docs/adr/0009).
+ */
+export const CHARACTER_LOAD_FACTORS = Object.freeze([1, 1.4, 2]);
+
+/** The book's multiples for a Humanoid monster that has other Creature Types as well (docs/adr/0009). */
+const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
 
 /**
  * Base Data Model for every actor type. Derives the stats all actors share; each actor type adds its own
@@ -13,6 +39,8 @@ import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
  * @property {number} scores.<key>.mod  Each Attribute's modifier, from {@link ATTRIBUTE_MODIFIERS}
  * @property {string} hitDice.countText  The Hit Dice count as the rules write it: "3", "1/2"
  * @property {number} initiative.value  Initiative bonus rolled as `1d6 + @initiative.value`
+ * @property {TEncumbrance} encumbrance  Encumbrance, Maximum Load and Encumbrance Level, see
+ *   {@link ActorBaseData#_prepareEncumbrance}
  * @property {MovementData} movement  Every speed, derived from the stored Speeds, the DEX and CON modifiers of
  *   a non-Humanoid and the Encumbrance Level
  */
@@ -30,6 +58,7 @@ export default class ActorBaseData extends BaseDataModel {
     }
     prepareHitDice(this.hitDice);
     this._prepareTypeData();
+    this._prepareEncumbrance();
     this.initiative.value = (this.initiative.mod || 0) + this._initiativeBonus;
     this.movement.prepareDerivedData(this.encumbrance.level, this._movementModifiers);
   }
@@ -65,13 +94,33 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
+   * Whether Humanoid is among this creature's Creature Types.
+   * @type {boolean}
+   * @protected
+   */
+  get _isHumanoid() {
+    return this.creatureTypes.some(({ type }) => type === CREATURE_TYPE.HUMANOID);
+  }
+
+  /**
+   * Multiples of its Normal Load at which this Humanoid leaves Unencumbered, Low and Medium Encumbrance: the character
+   * factors when Humanoid is its only Creature Type, the book's otherwise.
+   * @type {readonly number[]}
+   * @protected
+   */
+  get _humanoidLoadFactors() {
+    const onlyHumanoid = this.creatureTypes.every(({ type }) => type === CREATURE_TYPE.HUMANOID);
+    return onlyHumanoid ? CHARACTER_LOAD_FACTORS : HUMANOID_LOAD_FACTORS;
+  }
+
+  /**
    * Attribute modifiers that adjust this creature's speeds: none for a Humanoid; otherwise DEX for its Speed and the
    * lower of DEX and CON for its Expedition Speed.
    * @type {TMovementModifiers}
    * @protected
    */
   get _movementModifiers() {
-    if (this.creatureTypes.some(({ type }) => type === CREATURE_TYPE.HUMANOID)) {
+    if (this._isHumanoid) {
       return { speed: 0, expedition: 0 };
     }
     const { dex, con } = this.scores;
@@ -79,8 +128,8 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
-   * Derive the stats specific to this actor type. Runs after the Attribute modifiers and before the shared stats,
-   * which may depend on it (`encumbrance.level` for movement, the initiative bonus).
+   * Derive the stats specific to this actor type. Runs after the Attribute modifiers and before the shared stats
+   * (encumbrance, movement, the initiative bonus).
    * @protected
    */
   _prepareTypeData() {}
@@ -123,6 +172,96 @@ export default class ActorBaseData extends BaseDataModel {
       }),
       value,
     };
+  }
+
+  /**
+   * Encumbrance in sixths of a stone: the weight of every Physical Item times its Quantity, clothing excluded, plus
+   * the stones of Carried Money.
+   * @return {number}
+   */
+  #encumbrance6() {
+    let value6 = 0;
+    for (const item of this.parent.items) {
+      const isClothing = item.type === ITEM_TYPE.ITEM && item.system.subtype === "clothing";
+      if (PHYSICAL_ITEM_TYPES.includes(item.type) && !isClothing) {
+        value6 += item.system.weight6 * item.system.quantity;
+      }
+    }
+    return value6 + this.getTotalMoneyEncumbrance().stone * 6;
+  }
+
+  /**
+   * Fill the derived fields of `encumbrance` ({@link TEncumbrance}) from the Encumbrance, the Maximum Load and the
+   * creature's scale of Encumbrance Levels. Above the Maximum Load the creature is Overburdened, whatever its scale.
+   * @param {number} value6  Encumbrance in sixths of a stone
+   * @param {number} max6  Maximum Load in sixths of a stone
+   * @param {{level: ENCUMBRANCE_LEVEL, upTo6: number}[]} scale  The levels below Overburdened the creature passes
+   *   through, in order, each with the most weight it covers; the last one covers up to the Maximum Load
+   */
+  #applyEncumbrance(value6, max6, scale) {
+    const percentOfMax = (weight6) => (max6 > 0 ? Math.clamp((weight6 / max6) * 100, 0, 100) : 100);
+    const level =
+      value6 > max6
+        ? ENCUMBRANCE_LEVEL.OVERBURDENED
+        : (scale.find(({ upTo6 }) => value6 <= upTo6) ?? scale.at(-1)).level;
+    // where a level begins: where the level before it on the scale ends; null when the scale skips it, or when a low
+    // Maximum Load cuts the level off
+    const beginsAt = (target) => {
+      const index = scale.findIndex((step) => step.level === target);
+      const begins6 = index > 0 ? scale[index - 1].upTo6 : null;
+      return begins6 !== null && begins6 < max6 ? percentOfMax(begins6) : null;
+    };
+
+    Object.assign(this.encumbrance, {
+      level,
+      value6,
+      max6,
+      value: Math.round(value6 / 6),
+      max: max6 / 6,
+      pct: percentOfMax(value6),
+      encumbered: level === ENCUMBRANCE_LEVEL.OVERBURDENED,
+      breakpoints: {
+        low: beginsAt(ENCUMBRANCE_LEVEL.LOW),
+        mid: beginsAt(ENCUMBRANCE_LEVEL.MEDIUM),
+        high: beginsAt(ENCUMBRANCE_LEVEL.HIGH),
+      },
+    });
+  }
+
+  /**
+   * Encumbrance, Maximum Load and Encumbrance Level. A Humanoid can carry 4 × its Normal Load and passes through every
+   * level: Unencumbered up to 1 ×, then Low, Medium and High at {@link ActorBaseData#_humanoidLoadFactors}. Any other
+   * creature can carry 2 × its Normal Load and goes from Unencumbered (up to 1 ×) straight to Medium. STR moves the
+   * Maximum Load only: by the STR modifier times a fifth of the Normal Load for a Humanoid, rounded to the nearest
+   * stone with halves rounded towards zero; by the STR modifier times a tenth of it, unrounded, for anything else.
+   * @protected
+   */
+  _prepareEncumbrance() {
+    const normalLoad6 = this.encumbrance.normalLoad6;
+    const humanoid = this._isHumanoid;
+    const { factor, strDivisor } = humanoid ? MAX_LOAD.humanoid : MAX_LOAD.other;
+    // one division, so an exact half stays exact
+    const strStones = (this.scores.str.mod * normalLoad6) / (strDivisor * 6);
+    const roundedStrStones = humanoid ? Math.sign(strStones) * Math.ceil(Math.abs(strStones) - 0.5) : strStones;
+    const strAdjustment6 = roundedStrStones * 6;
+    const max6 = Math.max(0, factor * normalLoad6 + strAdjustment6);
+
+    let scale;
+    if (humanoid) {
+      const [unencumbered, low, medium] = this._humanoidLoadFactors.map((loadFactor) => loadFactor * normalLoad6);
+      scale = [
+        { level: ENCUMBRANCE_LEVEL.UNENCUMBERED, upTo6: unencumbered },
+        { level: ENCUMBRANCE_LEVEL.LOW, upTo6: low },
+        { level: ENCUMBRANCE_LEVEL.MEDIUM, upTo6: medium },
+        { level: ENCUMBRANCE_LEVEL.HIGH, upTo6: max6 },
+      ];
+    } else {
+      scale = [
+        { level: ENCUMBRANCE_LEVEL.UNENCUMBERED, upTo6: normalLoad6 },
+        { level: ENCUMBRANCE_LEVEL.MEDIUM, upTo6: max6 },
+      ];
+    }
+    this.#applyEncumbrance(this.#encumbrance6(), max6, scale);
   }
 
   /**
