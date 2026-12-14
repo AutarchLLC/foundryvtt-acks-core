@@ -159,7 +159,7 @@ test.describe("monster encumbrance", () => {
     ]);
   });
 
-  test("a Humanoid monster passes through every level on the character breakpoints", async ({ page }) => {
+  test("a monster that is only Humanoid passes through every level on the character breakpoints", async ({ page }) => {
     // cyclops: Normal Load 90 stone, Speed 90'; Low ends at 1.4 × 90 = 126 stone, as for characters (docs/adr/0009)
     const system = {
       creatureTypes: [{ type: "humanoid", subtype: "" }],
@@ -175,6 +175,30 @@ test.describe("monster encumbrance", () => {
       { stones: 127, level: 2, speed: 45 },
       { stones: 180, level: 2, speed: 45 },
       { stones: 200, level: 3, speed: 22 },
+      { stones: 360, level: 3, speed: 22 },
+      { stones: 361, level: 4, speed: 0 },
+    ]);
+  });
+
+  test("a Humanoid monster with another Creature Type reaches Low at 1.5 times its Normal Load", async ({ page }) => {
+    // Normal Load 90 stone, Speed 90': Low up to 135 stone, Medium up to 180, High up to 360
+    const system = {
+      creatureTypes: [
+        { type: "humanoid", subtype: "" },
+        { type: "monstrosity", subtype: "" },
+      ],
+      encumbrance: { normalLoad6: 90 * 6 },
+      movement: { walking: { speed: 90 } },
+    };
+    const { levels } = await monsterLevelsAt(page, system, [90, 91, 135, 136, 180, 181, 360, 361]);
+
+    expect(levels.map(({ stones, level, speed }) => ({ stones, level, speed }))).toEqual([
+      { stones: 90, level: 0, speed: 90 },
+      { stones: 91, level: 1, speed: 67 },
+      { stones: 135, level: 1, speed: 67 },
+      { stones: 136, level: 2, speed: 45 },
+      { stones: 180, level: 2, speed: 45 },
+      { stones: 181, level: 3, speed: 22 },
       { stones: 360, level: 3, speed: 22 },
       { stones: 361, level: 4, speed: 0 },
     ]);
@@ -201,6 +225,17 @@ test.describe("monster encumbrance", () => {
       [0],
     );
     expect(turtle.levels[0].max).toBe(5290);
+
+    // not rounded: Normal Load 25 stone, STR +1 → 50 + 2.5 = 52.5 stone
+    const ox = await monsterLevelsAt(
+      page,
+      { encumbrance: { normalLoad6: 25 * 6 }, scores: { str: { value: 13 } } },
+      [52, 53],
+    );
+    expect(ox.levels.map(({ level, max }) => ({ level, max }))).toEqual([
+      { level: 2, max: 52.5 },
+      { level: 4, max: 52.5 },
+    ]);
   });
 
   test("a Humanoid monster's STR adjustment is rounded to the nearest stone, halves towards zero", async ({ page }) => {

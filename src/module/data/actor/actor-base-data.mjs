@@ -11,7 +11,8 @@ import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
 
 /**
  * Maximum Load as a multiple of Normal Load, and the fraction of Normal Load (1 / strDivisor) each STR modifier point
- * adds to it. With the usual 5-stone Normal Load a character adds its STR modifier in stone.
+ * adds to it. With the usual 5-stone Normal Load a character adds its STR modifier in stone. Only a Humanoid's STR
+ * adjustment is rounded to the nearest stone.
  */
 const MAX_LOAD = Object.freeze({
   humanoid: Object.freeze({ factor: 4, strDivisor: 5 }),
@@ -19,11 +20,14 @@ const MAX_LOAD = Object.freeze({
 });
 
 /**
- * Multiples of its Normal Load at which a Humanoid, character or monster, leaves Unencumbered, Low and Medium
- * Encumbrance. Low ends at 1.4 times rather than the book's 1.5 times, which keeps the 7-stone character breakpoint
- * (docs/adr/0004) and applies it to Humanoid monsters too (docs/adr/0009).
+ * Multiples of its Normal Load at which a character, or a monster that is only Humanoid, leaves Unencumbered, Low and
+ * Medium Encumbrance. Low ends at 1.4 times rather than the book's 1.5 times, to keep the 7-stone character breakpoint
+ * (docs/adr/0004, docs/adr/0009).
  */
-const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.4, 2]);
+export const CHARACTER_LOAD_FACTORS = Object.freeze([1, 1.4, 2]);
+
+/** The book's multiples for a Humanoid monster that has other Creature Types as well (docs/adr/0009). */
+const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
 
 /**
  * Base Data Model for every actor type. Derives the stats all actors share; each actor type adds its own
@@ -96,6 +100,17 @@ export default class ActorBaseData extends BaseDataModel {
    */
   get _isHumanoid() {
     return this.creatureTypes.some(({ type }) => type === CREATURE_TYPE.HUMANOID);
+  }
+
+  /**
+   * Multiples of its Normal Load at which this Humanoid leaves Unencumbered, Low and Medium Encumbrance: the character
+   * factors when Humanoid is its only Creature Type, the book's otherwise.
+   * @type {readonly number[]}
+   * @protected
+   */
+  get _humanoidLoadFactors() {
+    const onlyHumanoid = this.creatureTypes.every(({ type }) => type === CREATURE_TYPE.HUMANOID);
+    return onlyHumanoid ? CHARACTER_LOAD_FACTORS : HUMANOID_LOAD_FACTORS;
   }
 
   /**
@@ -214,11 +229,11 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
-   * Encumbrance, Maximum Load and Encumbrance Level, the same rule for characters and monsters. A Humanoid can carry
-   * 4 × its Normal Load and passes through every level: Unencumbered up to 1 ×, Low up to 1.4 ×, Medium up to 2 ×,
-   * then High. Any other creature can carry 2 × its Normal Load and goes from Unencumbered (up to 1 ×) straight to
-   * Medium. STR moves the Maximum Load only, by the STR modifier times a fifth (Humanoid) or a tenth of the Normal
-   * Load, rounded to the nearest stone with halves rounded towards zero.
+   * Encumbrance, Maximum Load and Encumbrance Level. A Humanoid can carry 4 × its Normal Load and passes through every
+   * level: Unencumbered up to 1 ×, then Low, Medium and High at {@link ActorBaseData#_humanoidLoadFactors}. Any other
+   * creature can carry 2 × its Normal Load and goes from Unencumbered (up to 1 ×) straight to Medium. STR moves the
+   * Maximum Load only: by the STR modifier times a fifth of the Normal Load for a Humanoid, rounded to the nearest
+   * stone with halves rounded towards zero; by the STR modifier times a tenth of it, unrounded, for anything else.
    * @protected
    */
   _prepareEncumbrance() {
@@ -226,13 +241,14 @@ export default class ActorBaseData extends BaseDataModel {
     const humanoid = this._isHumanoid;
     const { factor, strDivisor } = humanoid ? MAX_LOAD.humanoid : MAX_LOAD.other;
     // one division, so an exact half stays exact
-    const unroundedStrStones = (this.scores.str.mod * normalLoad6) / (strDivisor * 6);
-    const strAdjustment6 = Math.sign(unroundedStrStones) * Math.ceil(Math.abs(unroundedStrStones) - 0.5) * 6;
+    const strStones = (this.scores.str.mod * normalLoad6) / (strDivisor * 6);
+    const roundedStrStones = humanoid ? Math.sign(strStones) * Math.ceil(Math.abs(strStones) - 0.5) : strStones;
+    const strAdjustment6 = roundedStrStones * 6;
     const max6 = Math.max(0, factor * normalLoad6 + strAdjustment6);
 
     let scale;
     if (humanoid) {
-      const [unencumbered, low, medium] = HUMANOID_LOAD_FACTORS.map((loadFactor) => loadFactor * normalLoad6);
+      const [unencumbered, low, medium] = this._humanoidLoadFactors.map((loadFactor) => loadFactor * normalLoad6);
       scale = [
         { level: ENCUMBRANCE_LEVEL.UNENCUMBERED, upTo6: unencumbered },
         { level: ENCUMBRANCE_LEVEL.LOW, upTo6: low },

@@ -1,7 +1,7 @@
 /* global foundry, CONST */
 import ActorCommonTemplate from "./templates/actor-common-template.mjs";
 import actorSpellcasterSchema from "./templates/actor-spellcaster-schema.mjs";
-import ActorBaseData from "./actor-base-data.mjs";
+import ActorBaseData, { CHARACTER_LOAD_FACTORS } from "./actor-base-data.mjs";
 import SavingThrowsTemplate from "./templates/saving-throws.mjs";
 import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
@@ -151,6 +151,15 @@ export default class CharacterData extends ActorBaseData {
   _prepareTypeData() {
     this.#prepareAC();
     this.#prepareBHR();
+  }
+
+  /**
+   * A character always reaches its levels at the character factors, whatever its Creature Types.
+   * @override
+   * @protected
+   */
+  get _humanoidLoadFactors() {
+    return CHARACTER_LOAD_FACTORS;
   }
 
   /**

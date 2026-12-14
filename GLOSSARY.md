@@ -157,11 +157,11 @@ The most Encumbrance a creature can carry at full speed. Every creature has one.
 _Avoid_: Base load, carrying capacity
 
 **Maximum Load**:
-The most Encumbrance a creature can carry and still move. Most creatures can carry twice their Normal Load; Humanoids four times. Strength adjusts it: by the Strength modifier times a tenth of the Normal Load, or times a fifth for Humanoids, rounded to the nearest stone with halves rounded towards zero. A character with the usual 5 stone Normal Load thus adds its Strength modifier in stone. Above it the creature cannot move.
+The most Encumbrance a creature can carry and still move. Most creatures can carry twice their Normal Load; Humanoids four times. Strength adjusts it: by the Strength modifier times a tenth of the Normal Load, or for Humanoids times a fifth, rounded to the nearest stone with halves rounded towards zero. A character with the usual 5 stone Normal Load thus adds its Strength modifier in stone. Above it the creature cannot move.
 _Avoid_: Max encumbrance, overload
 
 **Encumbrance Level**:
-How weighed down a creature is, which sets how fast it moves: Unencumbered (full speed), Low Encumbrance (three-quarters), Medium Encumbrance (half), High Encumbrance (one-quarter) or Overburdened (cannot move). Only Humanoids pass through all five; other creatures go straight from Unencumbered to Medium Encumbrance to Overburdened. Humanoids, characters included, reach Low Encumbrance at 1.4 times their Normal Load rather than the book's one and a half times (docs/adr/0004, docs/adr/0009). With a character's usual 5 stone that gives 5, 7, 10 and 20 stone plus their Strength modifier.
+How weighed down a creature is, which sets how fast it moves: Unencumbered (full speed), Low Encumbrance (three-quarters), Medium Encumbrance (half), High Encumbrance (one-quarter) or Overburdened (cannot move). Only Humanoids pass through all five; other creatures go straight from Unencumbered to Medium Encumbrance to Overburdened. Characters, and monsters whose only Creature Type is Humanoid, reach Low Encumbrance at 1.4 times their Normal Load rather than one and a half times (docs/adr/0004, docs/adr/0009). With a character's usual 5 stone that gives 5, 7, 10 and 20 stone plus their Strength modifier. A Humanoid monster with other Creature Types as well reaches it at one and a half times.
 _Avoid_: Encumbrance band, load band, encumbrance (on its own it means the weight carried)
 
 ### Movement
