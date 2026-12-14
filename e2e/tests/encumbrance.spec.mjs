@@ -159,20 +159,20 @@ test.describe("monster encumbrance", () => {
     ]);
   });
 
-  test("a Humanoid monster passes through every level up to four times its Normal Load", async ({ page }) => {
-    // cyclops: Normal Load 90 stone, Speed 90'
+  test("a Humanoid monster passes through every level on the character breakpoints", async ({ page }) => {
+    // cyclops: Normal Load 90 stone, Speed 90'; Low ends at 1.4 × 90 = 126 stone, as for characters (docs/adr/0009)
     const system = {
       creatureTypes: [{ type: "humanoid", subtype: "" }],
       encumbrance: { normalLoad6: 90 * 6 },
       movement: { walking: { speed: 90 } },
     };
-    const { levels } = await monsterLevelsAt(page, system, [90, 100, 135, 150, 180, 200, 360, 361]);
+    const { levels } = await monsterLevelsAt(page, system, [90, 100, 126, 127, 180, 200, 360, 361]);
 
     expect(levels.map(({ stones, level, speed }) => ({ stones, level, speed }))).toEqual([
       { stones: 90, level: 0, speed: 90 },
       { stones: 100, level: 1, speed: 67 },
-      { stones: 135, level: 1, speed: 67 },
-      { stones: 150, level: 2, speed: 45 },
+      { stones: 126, level: 1, speed: 67 },
+      { stones: 127, level: 2, speed: 45 },
       { stones: 180, level: 2, speed: 45 },
       { stones: 200, level: 3, speed: 22 },
       { stones: 360, level: 3, speed: 22 },

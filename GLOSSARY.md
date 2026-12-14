@@ -161,7 +161,7 @@ The most Encumbrance a creature can carry and still move. Most creatures can car
 _Avoid_: Max encumbrance, overload
 
 **Encumbrance Level**:
-How weighed down a creature is, which sets how fast it moves: Unencumbered (full speed), Low Encumbrance (three-quarters), Medium Encumbrance (half), High Encumbrance (one-quarter) or Overburdened (cannot move). Only Humanoids pass through all five; other creatures go straight from Unencumbered to Medium Encumbrance to Overburdened. Characters reach Low Encumbrance at 1.4 times their Normal Load rather than one and a half times, which with the usual 5 stone gives 5, 7, 10 and 20 stone plus their Strength modifier.
+How weighed down a creature is, which sets how fast it moves: Unencumbered (full speed), Low Encumbrance (three-quarters), Medium Encumbrance (half), High Encumbrance (one-quarter) or Overburdened (cannot move). Only Humanoids pass through all five; other creatures go straight from Unencumbered to Medium Encumbrance to Overburdened. Humanoids, characters included, reach Low Encumbrance at 1.4 times their Normal Load rather than the book's one and a half times (docs/adr/0004, docs/adr/0009). With a character's usual 5 stone that gives 5, 7, 10 and 20 stone plus their Strength modifier.
 _Avoid_: Encumbrance band, load band, encumbrance (on its own it means the weight carried)
 
 ### Movement

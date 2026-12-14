@@ -247,8 +247,7 @@
  * @property {ENCUMBRANCE_LEVEL} level - Encumbrance Level reached by the Encumbrance
  * @property {number} value - Encumbrance in stone, rounded
  * @property {number} value6 - Encumbrance in 1/6 stone
- * @property {number} max - Maximum Load in stone: for a character 4 × Normal Load + STR modifier; for a monster
- *   4 × (Humanoid) or 2 × Normal Load, adjusted by STR
+ * @property {number} max - Maximum Load in stone: 4 × (Humanoid) or 2 × Normal Load, adjusted by STR
  * @property {number} max6 - Maximum Load in 1/6 stone
  * @property {number} pct - Encumbrance as a percentage of the Maximum Load, 0–100
  * @property {boolean} encumbered - Whether the actor is Overburdened (above the Maximum Load)

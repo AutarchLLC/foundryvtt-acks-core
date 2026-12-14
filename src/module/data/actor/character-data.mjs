@@ -13,15 +13,6 @@ import { MovementData } from "./fields/movement-field.mjs";
 import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
 
 /**
- * Multiples of its Normal Load at which a character leaves Unencumbered, Low and Medium Encumbrance. Low Encumbrance
- * ends at 1.4 times rather than the Humanoid 1.5 times, to keep the 7-stone breakpoint (docs/adr/0004).
- */
-const CHARACTER_LOAD_FACTORS = Object.freeze([1, 1.4, 2]);
-
-/** Maximum Load as a multiple of Normal Load, before the STR modifier. */
-const CHARACTER_MAX_LOAD_FACTOR = 4;
-
-/**
  * Base Healing Rate by maximum hit points (RR 301): the entry with the highest threshold not above max HP applies.
  * Above the last threshold, every further 30 HP adds a d10.
  */
@@ -49,8 +40,7 @@ const BHR_TABLE = Object.freeze({
  * @property {number} ac.value  Armor Class: equipped armor and shields, DEX modifier and `ac.mod`
  * @property {number} ac.naked  Armor Class without armor or shield (the DEX modifier)
  * @property {number} ac.shield  Armor Class from equipped shields
- * @property {TEncumbrance} encumbrance  Carried weight, Maximum Load and Encumbrance Level; the Normal Load is
- *   never stored, but Active Effects can change it
+ * @property {number} encumbrance.normalLoad6  Normal Load: never stored, but Active Effects can change it
  * @property {string} hp.bhr  Base Healing Rate formula, from max HP
  * @property {string} fight.healingrate  Same as `hp.bhr`, shown on the sheet
  * @property {TCreatureType[]} creatureTypes  Always Humanoid; not stored, but Active Effects can change it
@@ -155,13 +145,11 @@ export default class CharacterData extends ActorBaseData {
 
   /**
    * Derive the character's stats, after Active Effects are applied and the Attribute modifiers are derived.
-   * Order matters: movement needs encumbrance.
    * @override
    * @protected
    */
   _prepareTypeData() {
     this.#prepareAC();
-    this.#prepareEncumbrance();
     this.#prepareBHR();
   }
 
@@ -189,18 +177,6 @@ export default class CharacterData extends ActorBaseData {
     }
     this.ac.value = baseAC + this.scores.dex.mod + shieldAC + this.ac.mod;
     this.ac.shield = shieldAC;
-  }
-
-  /**
-   * Encumbrance: carried weight of physical items (clothing excluded) and coins, and the Encumbrance Level it
-   * reaches. A character reaches each level at a multiple of its Normal Load, see {@link CHARACTER_LOAD_FACTORS};
-   * its Maximum Load is four times its Normal Load plus its STR modifier in stone.
-   */
-  #prepareEncumbrance() {
-    const normalLoad6 = this.encumbrance.normalLoad6;
-    const max6 = Math.max(0, CHARACTER_MAX_LOAD_FACTOR * normalLoad6 + this.scores.str.mod * 6);
-    const scale = ActorBaseData._everyLevelScale(normalLoad6, CHARACTER_LOAD_FACTORS, max6);
-    this._applyEncumbrance(this._encumbrance6(), max6, scale);
   }
 
   /**
