@@ -194,6 +194,28 @@ _Avoid_: Climb speed, climbing speed (both mean the Climbing Movement Mode)
 How far a creature moves in a combat round while sneaking, in feet: half its Walking Combat Speed.
 _Avoid_: Stealth speed
 
+### Senses
+
+**Sense**:
+A way a creature perceives its surroundings. Senses come in two families: Visual Senses and Other Senses. A creature can have several of each, each switched on or off, and each with an optional range in whole feet. A Sense with no range reaches as far as the creature can perceive; it is written plainly, such as "Lightless Vision", while one with a range is written with it, such as "Lightless Vision (60')". The system records Senses but applies no rules for them.
+_Avoid_: Detection mode, perception
+
+**Visual Sense**:
+A way a creature sees, or does not: Standard, Acute Vision, Blind, Lightless Vision, Night Vision or Shadowy Senses. A new creature has only Standard. Visual Senses are listed under the heading Vision.
+_Avoid_: Vision Mode, Sight, Detection Mode (all Foundry's terms for token vision on the canvas); Vision Type, Vision Kind
+
+**Standard** (Visual Sense):
+Ordinary sight, as most creatures have it.
+_Avoid_: Normal vision
+
+**Blind** (Visual Sense):
+The creature has no eyes and no sight at all, so it relies on its Other Senses. It is innate and permanent, unlike the Blinded Condition, and neither gives the other.
+_Avoid_: Blinded (that is the Condition)
+
+**Other Sense**:
+A Sense that is not sight, such as Acute Hearing, Acute Olfaction or Echolocation.
+_Avoid_: Non-visual sense
+
 ### Inventory
 
 **Physical Item**:

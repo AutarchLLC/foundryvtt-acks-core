@@ -8,6 +8,7 @@ import { creatureTypesField } from "./templates/creature-types.mjs";
 import { attributesField } from "./templates/attributes.mjs";
 import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
+import { sensesField } from "./templates/senses.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
@@ -49,7 +50,7 @@ export default class CharacterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{size, bodyWeight6, encumbrance, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, henchmenList, details, adventuring, fight, scores}}
+   * @return {{size, bodyWeight6, encumbrance, retainer, hp, ac, damage, attack, saves, save, movement, senses, initiative, surprise, spells, henchmenList, details, adventuring, fight, scores}}
    */
   static defineSchema() {
     const { ArrayField, NumberField, SchemaField, StringField } = foundry.data.fields;
@@ -68,6 +69,8 @@ export default class CharacterData extends ActorBaseData {
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
+      // Visual Senses: Standard only by default
+      ...sensesField(),
       ...ActorCommonTemplate.initiative,
       ...ActorCommonTemplate.surprise,
       // Saving Throws

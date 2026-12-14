@@ -11,6 +11,7 @@ import { encounterField } from "./templates/encounter.mjs";
 import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
+import { sensesField } from "./templates/senses.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import AcksDamageRoll from "../../roll/damage-roll.mjs";
@@ -57,6 +58,8 @@ export default class MonsterData extends ActorBaseData {
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
+      // Visual Senses: Standard only by default
+      ...sensesField(),
       ...ActorCommonTemplate.initiative,
       ...ActorCommonTemplate.surprise,
       // Saving Throws
