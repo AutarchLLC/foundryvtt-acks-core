@@ -907,6 +907,20 @@ export const DEFAULT_WALKING_SPEED = 120;
  */
 export const MOVEMENT_ADJUSTMENT = Object.freeze({ perSpeed: 120, speedFeet: 10, expeditionMiles: 2 });
 
+/** Visual Senses (`system.senses.vision`), in sheet order. */
+export const VISUAL_SENSE = Object.freeze({
+  STANDARD: "standard",
+  ACUTE_VISION: "acuteVision",
+  BLIND: "blind",
+  LIGHTLESS_VISION: "lightlessVision",
+  NIGHT_VISION: "nightVision",
+  SHADOWY_SENSES: "shadowySenses",
+});
+
+export const VISUAL_SENSE_CHOICES = Object.freeze(
+  Object.fromEntries(Object.values(VISUAL_SENSE).map((sense) => [sense, `ACKS.senses.vision.${sense}`])),
+);
+
 // Handlebars partial names.
 export const HB_PARTIAL_NAME = Object.freeze({
   ITEM_WEAPON_DESC: "descriptionWeapon",

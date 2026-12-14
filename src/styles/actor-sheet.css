@@ -534,6 +534,54 @@
     padding: 0.375rem;
   }
 
+  /* Vision table of the Primary Characteristics tab */
+  .vision {
+    margin-top: 0.75rem;
+    max-width: 24rem;
+  }
+
+  .vision__table {
+    margin: 0;
+    border: 1px solid var(--color-fieldset-border);
+    border-radius: 4px;
+
+    th,
+    td {
+      padding: 0.125rem 0.375rem;
+    }
+
+    .vision__sense {
+      text-align: left;
+      white-space: nowrap;
+    }
+  }
+
+  .vision__enabled {
+    width: 1.5rem;
+    text-align: center;
+  }
+
+  .vision__range {
+    text-align: center;
+
+    input {
+      width: 4.5rem;
+    }
+  }
+
+  .vision__effective {
+    margin-left: 0.5rem;
+    font-weight: bold;
+  }
+
+  .vision__row--off {
+    color: var(--color-text-subtle);
+
+    input[type="number"] {
+      opacity: 0.6;
+    }
+  }
+
   .header-movement__value {
     white-space: nowrap;
   }

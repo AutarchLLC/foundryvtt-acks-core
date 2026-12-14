@@ -1,7 +1,8 @@
 /* global foundry, game, ui, Item */
-import { CREATURE_TYPE_CHOICES, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../constants.mjs";
+import { CREATURE_TYPE_CHOICES, ITEM_TYPE, PHYSICAL_ITEM_TYPES, VISUAL_SENSE_CHOICES } from "../constants.mjs";
 import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
 import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
+import { senseLabel } from "../data/actor/templates/senses.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import ActorTweaksConfig from "../apps/actor-tweaks-config.mjs";
@@ -455,6 +456,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       editable: this._canEditNormalLoad,
     };
     context.movement = this._prepareMovement();
+    context.vision = this._prepareVision();
     context.hitDice = this._prepareHitDice();
 
     context.enriched = {
@@ -521,6 +523,34 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       }),
       spelunking: movement.spelunking,
       sneaking: movement.sneaking,
+    };
+  }
+
+  /**
+   * Prepare the Vision table of the Primary Characteristics tab: a row per Visual Sense with the stored switch and range
+   * (what the inputs edit) and, when Active Effects change them, the Visual Sense as the effects leave it.
+   * @return {{rows: object[]}}
+   * @protected
+   */
+  _prepareVision() {
+    const vision = this.actor.system.senses.vision;
+    const stored = this.actor._source.system.senses?.vision ?? {};
+    return {
+      rows: Object.entries(VISUAL_SENSE_CHOICES).map(([sense, labelKey]) => {
+        const effective = vision[sense];
+        const source = { enabled: effective.enabled, range: effective.range, ...stored[sense] };
+        return {
+          sense,
+          label: senseLabel(labelKey, source.range),
+          enabled: source.enabled,
+          range: source.range,
+          enabledName: `system.senses.vision.${sense}.enabled`,
+          rangeName: `system.senses.vision.${sense}.range`,
+          changed: effective.enabled !== source.enabled || effective.range !== source.range,
+          effective: effective.enabled ? senseLabel(labelKey, effective.range) : game.i18n.localize("ACKS.senses.off"),
+          off: !effective.enabled,
+        };
+      }),
     };
   }
 
