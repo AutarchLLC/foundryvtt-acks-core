@@ -227,26 +227,29 @@
     gap: 4px;
   }
 
-  :is(.attack-throw-card__modifiers, .attack-throw-card__notes) {
-    margin: 2px 0 0;
-    padding: 0;
-    list-style: none;
-    font-family: "RobotoCondensed", sans-serif;
+  .attack-throw-card__notes {
+    font-style: italic;
   }
+}
 
-  .attack-throw-card__modifiers li {
+/* Labelled modifiers of a roll, inside its dice tooltip (roll/roll-breakdown.mjs), and the attack card's notes */
+:is(.roll-modifiers, .acksii.attack-throw-card .attack-throw-card__notes) {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: "RobotoCondensed", sans-serif;
+}
+
+.roll-modifiers {
+  li {
     display: flex;
     justify-content: space-between;
     gap: 8px;
   }
+}
 
-  .attack-throw-card__value {
-    font-weight: bold;
-  }
-
-  .attack-throw-card__notes {
-    font-style: italic;
-  }
+.roll-modifiers__value {
+  font-weight: bold;
 }
 
 /* Encounter roll card (templates/chat/encounter-card.hbs) */

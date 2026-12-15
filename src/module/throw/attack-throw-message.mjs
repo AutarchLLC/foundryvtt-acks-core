@@ -1,6 +1,7 @@
 /* global foundry, game, ChatMessage */
 import { ATTACK_DIRECTION, DAMAGE_MODE } from "../constants.mjs";
 import createSaveChatButton from "../data/item/templates/save-chat-button.mjs";
+import { renderRollWithModifiers } from "../roll/roll-breakdown.mjs";
 
 const TEMPLATE = "systems/acks/templates/chat/attack-throw-card.hbs";
 
@@ -75,54 +76,6 @@ async function prepareCardContext(actor, item, outcome) {
     // a hit calls for the weapon's saving throw, if it has one
     saveButton: resolution.isHit ? createSaveChatButton(item?.system.save) : null,
   };
-}
-
-/**
- * Render a roll with its modifier breakdown inside the roll's expandable dice tooltip, so the breakdown is shown
- * when the roll is clicked rather than cluttering the card.
- * @param {Roll} roll - evaluated roll
- * @param {TStringValueWithLabel[]} modifiers
- * @return {Promise<string>} roll HTML
- */
-async function renderRollWithModifiers(roll, modifiers) {
-  const container = document.createElement("div");
-  container.innerHTML = await roll.render();
-  if (!modifiers.length) {
-    return container.innerHTML;
-  }
-
-  // Foundry only renders the tooltip for rolls with dice; add an empty one for flat formulas
-  let wrapper = container.querySelector(".dice-tooltip .wrapper");
-  if (!wrapper) {
-    const tooltip = document.createElement("div");
-    tooltip.classList.add("dice-tooltip");
-    wrapper = document.createElement("div");
-    wrapper.classList.add("wrapper");
-    tooltip.append(wrapper);
-    container.querySelector(".dice-total")?.before(tooltip);
-  }
-  wrapper.append(createModifierList(modifiers));
-  return container.innerHTML;
-}
-
-/**
- * @param {TStringValueWithLabel[]} modifiers
- * @return {HTMLUListElement}
- */
-function createModifierList(modifiers) {
-  const list = document.createElement("ul");
-  list.classList.add("attack-throw-card__modifiers");
-  for (const { label, value } of modifiers) {
-    const labelSpan = document.createElement("span");
-    labelSpan.textContent = label;
-    const valueSpan = document.createElement("span");
-    valueSpan.classList.add("attack-throw-card__value");
-    valueSpan.textContent = value;
-    const item = document.createElement("li");
-    item.append(labelSpan, valueSpan);
-    list.append(item);
-  }
-  return list;
 }
 
 /**

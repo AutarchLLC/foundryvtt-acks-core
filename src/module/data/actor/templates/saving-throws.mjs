@@ -5,44 +5,34 @@ const { NumberField, SchemaField } = foundry.data.fields;
 
 export default class SavingThrowsTemplate {
   /**
-   * Saving Throws
+   * Saving Throws: per category, the target value and a Saving Throw Modifier set by Active Effects (ADR 0010)
    * @return {{saves: *}}
    */
   static get saves() {
+    const category = (key, initial) =>
+      new SchemaField({
+        value: new NumberField({ required: true, initial }),
+        mod: new NumberField({ required: true, nullable: false, initial: 0, label: `ACKS.saves.${key}.mod` }),
+      });
     return {
       saves: new SchemaField({
-        // Paralysis saving throw
-        paralysis: new SchemaField({
-          value: new NumberField({ required: true, initial: 13 }),
-        }),
-        // Death saving throw
-        death: new SchemaField({
-          value: new NumberField({ required: true, initial: 14 }),
-        }),
-        // Blast saving throw
-        blast: new SchemaField({
-          value: new NumberField({ required: true, initial: 15 }),
-        }),
-        // Implements saving throw
-        implements: new SchemaField({
-          value: new NumberField({ required: true, initial: 16 }),
-        }),
-        // Spells saving throw
-        spell: new SchemaField({
-          value: new NumberField({ required: true, initial: 17 }),
-        }),
+        paralysis: category(SAVING_THROW.PARALYSIS, 13),
+        death: category(SAVING_THROW.DEATH, 14),
+        blast: category(SAVING_THROW.BLAST, 15),
+        implements: category(SAVING_THROW.IMPLEMENTS, 16),
+        spell: category(SAVING_THROW.SPELL, 17),
       }),
     };
   }
 
   /**
-   * Saving throw bonus, configured via Actor Tweaks
+   * Saving Throw Modifier to all categories, configured via Actor Tweaks
    * @return {{save: *}}
    */
   static get save() {
     return {
       save: new SchemaField({
-        mod: new NumberField({ initial: 0 }),
+        mod: new NumberField({ initial: 0, label: "ACKS.saves.all.mod" }),
       }),
     };
   }

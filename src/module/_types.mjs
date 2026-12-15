@@ -38,6 +38,7 @@
 /**
  * @typedef {Object} TRollOptions
  * @property {string[]} parts - The formula parts to be rolled (e.g. ["1d20", "3"])
+ * @property {TStringValueWithLabel[]} [modifiers] - Labelled modifiers included in `parts`, listed in the roll's breakdown
  * @property {object} data - The data context for the roll (e.g. {roll: {type: "check", target: 15}})
  * @property {boolean} skipDialog - Whether to skip the roll dialog and roll immediately
  * @property {string} title - The title to be displayed in the roll dialog
