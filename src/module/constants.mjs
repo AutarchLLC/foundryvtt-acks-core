@@ -921,6 +921,21 @@ export const VISUAL_SENSE_CHOICES = Object.freeze(
   Object.fromEntries(Object.values(VISUAL_SENSE).map((sense) => [sense, `ACKS.senses.vision.${sense}`])),
 );
 
+/** Other Senses (`system.senses.other`), in sheet order. A new creature has none. */
+export const OTHER_SENSE = Object.freeze({
+  ACUTE_HEARING: "acuteHearing",
+  ACUTE_OLFACTION: "acuteOlfaction",
+  ECHOLOCATION: "echolocation",
+  AERIAL_MECHANORECEPTION: "aerialMechanoreception",
+  AQUATIC_MECHANORECEPTION: "aquaticMechanoreception",
+  TERRESTRIAL_MECHANORECEPTION: "terrestrialMechanoreception",
+  WEBBED_MECHANORECEPTION: "webbedMechanoreception",
+});
+
+export const OTHER_SENSE_CHOICES = Object.freeze(
+  Object.fromEntries(Object.values(OTHER_SENSE).map((sense) => [sense, `ACKS.senses.other.${sense}`])),
+);
+
 // Handlebars partial names.
 export const HB_PARTIAL_NAME = Object.freeze({
   ITEM_WEAPON_DESC: "descriptionWeapon",
@@ -928,6 +943,7 @@ export const HB_PARTIAL_NAME = Object.freeze({
   STONE_WEIGHT_INPUT: "stoneWeightInput",
   HIT_DICE_INPUT: "hitDiceInput",
   ENCOUNTER_NODE: "encounterNode",
+  SENSE_FAMILY: "senseFamily",
 });
 
 /**

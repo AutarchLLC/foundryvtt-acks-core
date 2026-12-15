@@ -1,0 +1,32 @@
+{{!--
+  The table of one family of Senses: a switch, label and range per Sense, with the Sense as Active Effects leave it when
+  they change it. Parameters: family { family, label, rows } (see ActorSheetV2#_prepareSenseFamily)
+--}}
+<table class="senses__table" data-family="{{family.family}}">
+  <thead>
+    <tr>
+      <th class="senses__sense" colspan="2">{{localize family.label}}</th>
+      <th class="senses__range">{{localize "ACKS.senses.rangeLabel"}}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each family.rows as |row|}}
+      <tr class="senses__row {{#if row.off}}senses__row--off{{/if}}" data-sense="{{row.sense}}">
+        <td class="senses__enabled">
+          <input type="checkbox" name="{{row.enabledName}}" id="{{@root.partId}}-{{../family.family}}-{{row.sense}}"
+                 {{checked row.enabled}}/>
+        </td>
+        <th class="senses__sense" scope="row">
+          <label for="{{@root.partId}}-{{../family.family}}-{{row.sense}}">{{row.label}}</label>
+          {{#if row.changed}}
+            <span class="senses__effective" data-tooltip="{{localize 'ACKS.senses.effective'}}">{{row.effective}}</span>
+          {{/if}}
+        </th>
+        <td class="senses__range">
+          <input type="number" name="{{row.rangeName}}" min="1" step="1" value="{{row.range}}" data-dtype="Number"
+                 aria-label="{{localize 'ACKS.senses.range'}}" data-tooltip="{{localize 'ACKS.senses.range'}}"/>
+        </td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>

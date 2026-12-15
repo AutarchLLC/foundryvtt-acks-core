@@ -1,5 +1,5 @@
 /* global foundry, game */
-import { VISUAL_SENSE, VISUAL_SENSE_CHOICES } from "../../../constants.mjs";
+import { OTHER_SENSE_CHOICES, VISUAL_SENSE, VISUAL_SENSE_CHOICES } from "../../../constants.mjs";
 import SenseRangeField from "../fields/sense-range-field.mjs";
 
 /**
@@ -28,7 +28,8 @@ function senseFamilyField(choices, enabled = []) {
 }
 
 /**
- * Build the `senses` field: the creature's Visual Senses (`senses.vision`), Standard only by default.
+ * Build the `senses` field: the creature's Visual Senses (`senses.vision`), Standard only by default, and its Other
+ * Senses (`senses.other`), none by default.
  * @return {{senses: foundry.data.fields.SchemaField}}
  */
 export function sensesField() {
@@ -36,6 +37,7 @@ export function sensesField() {
   return {
     senses: new SchemaField({
       vision: senseFamilyField(VISUAL_SENSE_CHOICES, [VISUAL_SENSE.STANDARD]),
+      other: senseFamilyField(OTHER_SENSE_CHOICES),
     }),
   };
 }
