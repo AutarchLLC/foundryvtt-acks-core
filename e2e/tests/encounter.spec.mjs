@@ -105,7 +105,8 @@ test.describe("encounter characteristics migration", () => {
     ]);
     expect(orc.details.xp).toBe(15);
     expect(orc.details.alignment).toBe("chaotic");
-    expect(orc.details.biography).toBe("<p>Orcs</p>");
+    expect(orc.details.monsterEntry.notes).toBe("<p>Orcs</p>");
+    expect(orc.details).not.toHaveProperty("biography");
 
     const odd = (await readStored(page, "Actor", "oddMonster000001")).system;
     expect(odd.encounter.dungeon.outside.number).toBe("");
@@ -113,7 +114,7 @@ test.describe("encounter characteristics migration", () => {
     expect(odd.details.treasureTypes).toEqual([]);
     expect(odd.details.xp).toBeNull();
     expect(odd.details.alignment).toBe("neutral");
-    expect(odd.details.biography).toBe("<p>Odd</p><p>Alignment before migration: Chaotic Evil</p>");
+    expect(odd.details.monsterEntry.notes).toBe("<p>Odd</p><p>Alignment before migration: Chaotic Evil</p>");
 
     const zero = (await readStored(page, "Actor", "zeroXpMonster001")).system;
     expect(zero.details.xp).toBe(0);

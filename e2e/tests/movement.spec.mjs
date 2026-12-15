@@ -263,7 +263,7 @@ test.describe("movement migration", () => {
     expect(await page.evaluate(() => game.actors.get("manualMoveChar01").system.movement.walking.combat)).toBe(30);
   });
 
-  test("monsters read their Speeds from the old movement and keep a copy in the biography", async ({ page }) => {
+  test("monsters read their Speeds from the old movement and keep a copy in the Entry Notes", async ({ page }) => {
     await storeRaw(page, "Actor", [
       legacy("modesMonster0001", "monster", {
         movement: { base: 90, value: "fly 40' / 120', swim 20' / 60'" },
@@ -287,9 +287,9 @@ test.describe("movement migration", () => {
     expect(modes.movement).toMatchObject({ walking: { speed: 90 }, flying: { speed: 120 }, swimming: { speed: 60 } });
     expect(modes.movement.hovering).toEqual({ speed: 0 });
     for (const key of ["base", "mod", "value"]) expect(modes.movement).not.toHaveProperty(key);
-    expect(modes.details.biography).toMatch(/^<p>Old notes<\/p><hr><h3>Movement before the speed rework/);
-    expect(modes.details.biography).toContain("<p>Base: 90</p>");
-    expect(modes.details.biography).toContain("<p>Movement: fly 40' / 120', swim 20' / 60'</p>");
+    expect(modes.details.monsterEntry.notes).toMatch(/^<p>Old notes<\/p><hr><h3>Movement before the speed rework/);
+    expect(modes.details.monsterEntry.notes).toContain("<p>Base: 90</p>");
+    expect(modes.details.monsterEntry.notes).toContain("<p>Movement: fly 40' / 120', swim 20' / 60'</p>");
 
     const hover = await stored("hoverMonster0001");
     expect(hover.movement).toMatchObject({ walking: { speed: 120 }, hovering: { speed: 240 }, flying: { speed: 0 } });
@@ -299,23 +299,23 @@ test.describe("movement migration", () => {
 
     const bare = await stored("bareMonster00001");
     expect(bare.movement.walking).toEqual({ speed: 90 });
-    expect(bare.details.biography).toContain("<p>Movement: 40</p>");
+    expect(bare.details.monsterEntry.notes).toContain("<p>Movement: 40</p>");
 
     const plain = await stored("plainMonster0001");
     expect(plain.movement.walking).toEqual({ speed: 120 });
-    expect(plain.details.biography).toBe("<p>Kept</p>");
+    expect(plain.details.monsterEntry.notes).toBe("<p>Kept</p>");
   });
 
   test("a system compendium monster is converted in memory", async ({ page }) => {
     const movement = await page.evaluate(async () => {
       const gargoyle = await game.packs.get("acks.acks-monsters").getDocument("wEn0ghP4RfiUXeFS");
       const { walking, flying } = gargoyle.system.movement;
-      return { walking: walking.speed, flying: flying.speed, biography: gargoyle.system.details.biography };
+      return { walking: walking.speed, flying: flying.speed, notes: gargoyle.system.details.monsterEntry.notes };
     });
 
     expect(movement.walking).toBe(90);
     expect(movement.flying).toBe(150);
-    expect(movement.biography).toContain("Fly 150' (50')");
+    expect(movement.notes).toContain("Fly 150' (50')");
   });
 
   test("an unlinked token's old movement becomes a Walking Speed in its delta", async ({ page }) => {

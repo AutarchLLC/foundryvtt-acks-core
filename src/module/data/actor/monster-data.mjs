@@ -12,6 +12,7 @@ import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
+import { migrateBiographyToEntryNotes, monsterEntryField } from "./templates/monster-entry.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import AcksDamageRoll from "../../roll/damage-roll.mjs";
@@ -76,9 +77,8 @@ export default class MonsterData extends ActorBaseData {
       ...actorSpellcasterSchema(),
       // monster details
       details: new SchemaField({
-        // biography rich text - notes tab for monster
-        // TODO: maybe use HTMLField? rename?
-        biography: new StringField({ blank: true, initial: "" }),
+        // Monster Entry: the prose after the stat block, one rich-text field per section
+        monsterEntry: monsterEntryField(),
         alignment: alignmentField(),
         // XP Value of one such creature; null = "—", worth none
         xp: new NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
@@ -201,6 +201,8 @@ export default class MonsterData extends ActorBaseData {
     delete source.details?.treasure;
     // Migration 13: Hit Dice formula `hp.hd` → `hitDice`
     if (migrateHitDiceFormula(source)) delete source.hp.hd;
+    // Migration 14: biography → Monster Entry Notes; after the fixes above, which append to the biography
+    if (migrateBiographyToEntryNotes(source)) delete source.details.biography;
 
     return super.migrateData(source);
   }

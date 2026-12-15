@@ -18,6 +18,40 @@ _Avoid_: Details, extra stats, misc
 The last part of a creature's stat block, after its Secondary Characteristics: how it is met and what it is worth, namely its Lair Chance, Dungeon Encounter and Wilderness Encounter, Alignment, Treasure Types and XP Value.
 _Avoid_: Encounter (on its own it means one setting's Encounter Entries), appearing
 
+### Monster Entry
+
+**Monster Entry**:
+The prose that follows a monster's stat block and describes it in words, in up to seven sections: Description, Combat, Ecology, Spoils, Encounter, Lore and Notes. Characters have none.
+_Avoid_: Entry (on its own, beside Encounter Entry), biography, description (that is one section)
+
+**Description** (Monster Entry):
+The monster's typical height or length, weight and appearance. Every Monster Entry starts with it.
+_Avoid_: Appearance, overview
+
+**Combat** (Monster Entry):
+How to run the monster in a fight, including its special abilities: a full account of abilities only it has, and a short summary of ones many monsters share.
+_Avoid_: Tactics, special abilities
+
+**Ecology** (Monster Entry):
+How the monster reproduces, how its kind is organised and whether it can be trained.
+_Avoid_: Habitat, society
+
+**Spoils** (Monster Entry):
+What can be harvested from the monster's body.
+_Avoid_: Treasure (see Treasure Type), loot, components
+
+**Encounter** (Monster Entry):
+A ready-made encounter at the monster's Lair, with short descriptions, abbreviated stat blocks and the treasure found there. Only some Monster Entries have one.
+_Avoid_: Encounter Characteristics, Dungeon Encounter or Wilderness Encounter (those are numbers in the stat block)
+
+**Lore** (Monster Entry):
+Short in-world texts about the monster, such as quotes or accounts by adventurers and scholars, that the Judge may share with characters who know about such things. Only some Monster Entries have one.
+_Avoid_: Flavour text, legends
+
+**Notes** (Monster Entry):
+Brief remarks for the Judge, such as references to other books or economic notes, whether the book gives them or the Judge adds them. Few Monster Entries in the book have one.
+_Avoid_: Biography, GM notes
+
 ### Creature states
 
 **Condition**:

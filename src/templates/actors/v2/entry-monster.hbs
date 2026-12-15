@@ -1,0 +1,21 @@
+{{!--
+  Entry tab of the monster sheet: the Monster Entry, the prose after the stat block, one section per field in book
+  order, each under its own heading with its own editor.
+  Context: monsterEntry (see ACKSMonsterSheetV2#prepareMonsterEntryContext: all sections for a user who can edit the
+  monster, only those with text for anyone else)
+--}}
+<section class="tab {{ tab.cssClass }} sheet-entry" data-group="primary" data-tab="entry">
+  <div class="monster-entry">
+    {{#each monsterEntry as |section|}}
+      <section class="monster-entry__section" data-section="{{section.key}}">
+        <div class="list-header">
+          <h3 class="list-header__name monster-entry__heading">{{section.label}}</h3>
+        </div>
+        <prose-mirror class="monster-entry__editor" name="{{section.name}}" value="{{section.value}}" compact toggled
+                      document-uuid="{{@root.actor.uuid}}">
+          {{{section.enriched}}}
+        </prose-mirror>
+      </section>
+    {{/each}}
+  </div>
+</section>

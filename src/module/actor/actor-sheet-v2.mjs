@@ -468,13 +468,6 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     ];
     context.hitDice = this._prepareHitDice();
 
-    context.enriched = {
-      biography: await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-        this.actor.system.details.biography,
-      ),
-      notes: await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.actor.system.details.notes),
-    };
-
     return context;
   }
 

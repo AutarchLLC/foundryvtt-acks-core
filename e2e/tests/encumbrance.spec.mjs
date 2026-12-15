@@ -297,9 +297,7 @@ test.describe("monster encumbrance", () => {
     ).toBe(0);
   });
 
-  test("the monster sheet has an Inventory tab after Encounter, with its items and encumbrance bar", async ({
-    page,
-  }) => {
+  test("the monster sheet has an Inventory tab after Entry, with its items and encumbrance bar", async ({ page }) => {
     const actorId = await createActor(page, {
       name: "Pack Mule",
       type: "monster",
@@ -311,7 +309,7 @@ test.describe("monster encumbrance", () => {
     });
     const sheet = await openActorSheet(page, actorId);
     const tabIds = await sheet.locator("nav [data-tab]").evaluateAll((tabs) => tabs.map((t) => t.dataset.tab));
-    expect(tabIds.indexOf("inventory")).toBe(tabIds.indexOf("encounter") + 1);
+    expect(tabIds.indexOf("inventory")).toBe(tabIds.indexOf("entry") + 1);
 
     const tab = await openActorSheetTab(page, actorId, "inventory");
     await expect(tab.locator("li[data-item-id]", { hasText: "Saddlebags" })).toBeVisible();

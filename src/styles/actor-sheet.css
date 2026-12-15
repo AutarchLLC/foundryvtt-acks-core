@@ -591,6 +591,40 @@
     white-space: nowrap;
   }
 
+  /* Entry tab of the monster sheet (entry-monster.hbs): the Monster Entry sections, one under the other */
+  .monster-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* full height each: the tab scrolls, not the sections */
+  .monster-entry__section {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  /* a heading for structure, styled like the other list headers */
+  .monster-entry__heading {
+    margin: 0;
+    border: none;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  .monster-entry__editor {
+    flex: none;
+    min-height: 3rem;
+
+    /* core places the text absolutely, to fill a sized box; here each section grows with its text */
+    .editor-content {
+      position: static;
+    }
+  }
+
   /* Encounter tab of the monster sheet (encounter-monster.hbs) */
   .encounter {
     display: flex;
