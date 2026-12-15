@@ -2,6 +2,17 @@
 
 export class AcksHtmlUtil {
   /**
+   * Does this HTML show anything: text, or an element such as an image or a table? Empty paragraphs do not count.
+   * @param {string} html
+   * @return {boolean}
+   */
+  static showsContent(html) {
+    const element = document.createElement("div");
+    element.innerHTML = html;
+    return !!element.textContent.trim() || !!element.querySelector("img, table, hr, iframe, video, audio, svg");
+  }
+
+  /**
    * Create HTML string for the item tag.
    * @param {string} tagText  The text to display inside the tag.
    * @param {string|undefined} faIcon Font Awesome icon class.

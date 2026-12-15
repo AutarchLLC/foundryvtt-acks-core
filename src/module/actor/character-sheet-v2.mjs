@@ -1,4 +1,4 @@
-/* global game */
+/* global foundry, game */
 import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { ATTACK_TYPE } from "../constants.mjs";
@@ -7,6 +7,8 @@ import CharacterModifiersInfo from "../apps/character-modifiers-info.mjs";
 import CharacterStatGenerator from "../apps/character-stat-generator.mjs";
 import CharacterMortalWoundsApp from "../apps/character-mortal-wounds-app.mjs";
 import CharacterTamperingMortalityApp from "../apps/character-tampering-mortality-app.mjs";
+
+const { TextEditor } = foundry.applications.ux;
 
 export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
   /** @override */
@@ -132,6 +134,10 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
       ...(await super._prepareContext(options)),
       totalWages: this.actor.getTotalWages(),
       showFatePoints: game.settings.get("acks", "heroicFate"),
+    };
+    context.enriched = {
+      biography: await TextEditor.implementation.enrichHTML(this.actor.system.details.biography),
+      notes: await TextEditor.implementation.enrichHTML(this.actor.system.details.notes),
     };
     return context;
   }

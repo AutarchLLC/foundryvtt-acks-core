@@ -60,7 +60,15 @@
         "htmlFields": ["details.biography", "details.notes"]
       },
       "monster": {
-        "htmlFields": ["details.biography"]
+        "htmlFields": [
+          "details.monsterEntry.description",
+          "details.monsterEntry.combat",
+          "details.monsterEntry.ecology",
+          "details.monsterEntry.spoils",
+          "details.monsterEntry.encounter",
+          "details.monsterEntry.lore",
+          "details.monsterEntry.notes"
+        ]
       }
     },
     "Item": {

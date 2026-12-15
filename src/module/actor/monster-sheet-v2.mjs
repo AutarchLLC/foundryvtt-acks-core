@@ -6,12 +6,15 @@ import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { ENCOUNTER_PLACE, ENCOUNTER_SETTING, ITEM_TYPE, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
 import { encounterEntryExists, referenceableEntries } from "../data/actor/templates/encounter.mjs";
+import { MONSTER_ENTRY_SECTIONS } from "../data/actor/templates/monster-entry.mjs";
 import {
   describeEncounterEntry,
   encounterEntryName,
   encounterEntryProblem,
   encounterSettingProblem,
 } from "../roll/encounter-roll.mjs";
+
+const { TextEditor } = foundry.applications.ux;
 
 export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   /** @override */
@@ -44,9 +47,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
         { id: "primaryCharacteristics", label: "ACKS.category.primaryCharacteristics" },
         { id: "secondaryCharacteristics", label: "ACKS.category.secondaryCharacteristics" },
         { id: "encounter", label: "ACKS.category.encounter" },
+        { id: "entry", label: "ACKS.category.entry" },
         { id: "inventory", label: "ACKS.category.inventory" },
         { id: "spells", label: "ACKS.category.spells" },
-        { id: "notes", label: "ACKS.category.notes" },
         { id: "effects", label: "ACKS.category.effects" },
       ],
       initial: "attributes",
@@ -93,14 +96,14 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     encounter: {
       template: "systems/acks/templates/actors/v2/encounter-monster.hbs",
     },
+    entry: {
+      template: "systems/acks/templates/actors/v2/entry-monster.hbs",
+    },
     inventory: {
       template: "systems/acks/templates/actors/v2/inventory.hbs",
     },
     spells: {
       template: "systems/acks/templates/actors/v2/spells.hbs",
-    },
-    notes: {
-      template: "systems/acks/templates/actors/v2/notes-monster.hbs",
     },
     effects: {
       template: "systems/acks/templates/actors/v2/effects.hbs",
@@ -151,6 +154,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       case "encounter":
         context.encounter = this.#prepareEncounterContext();
         context.treasureTypes = await this.#prepareTreasureTypesContext();
+        break;
+      case "entry":
+        context.monsterEntry = await this.#prepareMonsterEntryContext();
         break;
       default:
         break;
@@ -255,11 +261,32 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   }
 
   /**
+   * Context for the Entry tab: the Monster Entry sections in book order, each with its enriched text. A user who can
+   * edit the monster gets all of them; anyone else only those that show something.
+   * @return {Promise<{key: string, label: string, name: string, value: string, enriched: string}[]>}
+   */
+  async #prepareMonsterEntryContext() {
+    const monsterEntry = this.actor.system.details.monsterEntry;
+    const sections = await Promise.all(
+      MONSTER_ENTRY_SECTIONS.map(async (key) => ({
+        key,
+        label: game.i18n.localize(`ACKS.monsterEntry.${key}`),
+        name: `system.details.monsterEntry.${key}`,
+        value: monsterEntry[key],
+        enriched: await TextEditor.implementation.enrichHTML(monsterEntry[key], {
+          relativeTo: this.actor,
+          secrets: this.actor.isOwner,
+        }),
+      })),
+    );
+    return this.isEditable ? sections : sections.filter((section) => AcksHtmlUtil.showsContent(section.enriched));
+  }
+
+  /**
    * Context for the Treasure Types rows, with each linked table as an enriched link.
    * @return {Promise<object[]>}
    */
   async #prepareTreasureTypesContext() {
-    const { TextEditor } = foundry.applications.ux;
     return Promise.all(
       this.actor.system.details.treasureTypes.map(async (treasureType, index) => ({
         ...treasureType,

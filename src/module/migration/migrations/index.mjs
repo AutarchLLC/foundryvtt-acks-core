@@ -11,3 +11,4 @@ export { Migration10DropForcedMaxEncumbrance } from "./m10-drop-forced-max-encum
 export { Migration11MovementModes } from "./m11-movement-modes.mjs";
 export { Migration12EncounterCharacteristics } from "./m12-encounter-characteristics.mjs";
 export { Migration13StructuredHitDice } from "./m13-structured-hit-dice.mjs";
+export { Migration14MonsterEntry } from "./m14-monster-entry.mjs";
