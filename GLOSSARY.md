@@ -213,8 +213,12 @@ The creature has no eyes and no sight at all, so it relies on its Other Senses. 
 _Avoid_: Blinded (that is the Condition)
 
 **Other Sense**:
-A Sense that is not sight, such as Acute Hearing, Acute Olfaction or Echolocation.
-_Avoid_: Non-visual sense
+A special Sense that is not sight: Acute Hearing, Acute Olfaction, Echolocation or one of the four kinds of Mechanoreception. Ordinary hearing, smell and touch are not Other Senses, so a new creature has none. Other Senses are listed under the heading Other Senses.
+_Avoid_: Non-visual sense, Special Sense
+
+**Mechanoreception** (Other Sense):
+Sensing vibration through a medium. It comes in four kinds, by medium: Aerial (air), Aquatic (water), Terrestrial (ground) and Webbed (web). A creature can have several kinds, and each kind counts as its own Other Sense.
+_Avoid_: Tremorsense, vibration sense
 
 ### Inventory
 

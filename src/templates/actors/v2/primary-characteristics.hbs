@@ -1,7 +1,7 @@
 {{!--
   Primary Characteristics tab, shared by the character and monster sheets.
   Context: creatureTypes (see partials/creature-types.hbs), bodyWeight and normalLoad (see partials/stone-weight-input.hbs),
-  movement (see ActorSheetV2#_prepareMovement), vision (see ActorSheetV2#_prepareVision)
+  movement (see ActorSheetV2#_prepareMovement), senses (see ActorSheetV2#_prepareSenseFamily)
 --}}
 <section class="tab {{ tab.cssClass }} sheet-primary-characteristics" data-group="primary"
          data-tab="primaryCharacteristics">
@@ -67,35 +67,10 @@
     </div>
   </div>
 
-  <!-- Vision: one row per Visual Sense -->
-  <div class="vision">
-    <table class="vision__table">
-      <thead>
-        <tr>
-          <th class="vision__sense" colspan="2">{{localize "ACKS.senses.vision.label"}}</th>
-          <th class="vision__range">{{localize "ACKS.senses.rangeLabel"}}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{#each vision.rows as |row|}}
-          <tr class="vision__row {{#if row.off}}vision__row--off{{/if}}" data-sense="{{row.sense}}">
-            <td class="vision__enabled">
-              <input type="checkbox" name="{{row.enabledName}}" id="{{@root.partId}}-vision-{{row.sense}}"
-                     {{checked row.enabled}}/>
-            </td>
-            <th class="vision__sense" scope="row">
-              <label for="{{@root.partId}}-vision-{{row.sense}}">{{row.label}}</label>
-              {{#if row.changed}}
-                <span class="vision__effective" data-tooltip="{{localize 'ACKS.senses.effective'}}">{{row.effective}}</span>
-              {{/if}}
-            </th>
-            <td class="vision__range">
-              <input type="number" name="{{row.rangeName}}" min="1" step="1" value="{{row.range}}" data-dtype="Number"
-                     aria-label="{{localize 'ACKS.senses.range'}}" data-tooltip="{{localize 'ACKS.senses.range'}}"/>
-            </td>
-          </tr>
-        {{/each}}
-      </tbody>
-    </table>
+  <!-- Senses: a table per family (Vision, Other Senses), one row per Sense -->
+  <div class="senses">
+    {{#each senses as |family|}}
+      {{>senseFamily family=family}}
+    {{/each}}
   </div>
 </section>

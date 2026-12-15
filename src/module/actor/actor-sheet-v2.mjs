@@ -1,5 +1,11 @@
 /* global foundry, game, ui, Item */
-import { CREATURE_TYPE_CHOICES, ITEM_TYPE, PHYSICAL_ITEM_TYPES, VISUAL_SENSE_CHOICES } from "../constants.mjs";
+import {
+  CREATURE_TYPE_CHOICES,
+  ITEM_TYPE,
+  OTHER_SENSE_CHOICES,
+  PHYSICAL_ITEM_TYPES,
+  VISUAL_SENSE_CHOICES,
+} from "../constants.mjs";
 import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
 import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
 import { senseLabel } from "../data/actor/templates/senses.mjs";
@@ -456,7 +462,10 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       editable: this._canEditNormalLoad,
     };
     context.movement = this._prepareMovement();
-    context.vision = this._prepareVision();
+    context.senses = [
+      this._prepareSenseFamily("vision", VISUAL_SENSE_CHOICES),
+      this._prepareSenseFamily("other", OTHER_SENSE_CHOICES),
+    ];
     context.hitDice = this._prepareHitDice();
 
     context.enriched = {
@@ -527,25 +536,29 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   }
 
   /**
-   * Prepare the Vision table of the Primary Characteristics tab: a row per Visual Sense with the stored switch and range
-   * (what the inputs edit) and, when Active Effects change them, the Visual Sense as the effects leave it.
-   * @return {{rows: object[]}}
+   * Prepare the table of one family of Senses on the Primary Characteristics tab: a row per Sense with the stored switch
+   * and range (what the inputs edit) and, when Active Effects change them, the Sense as the effects leave it.
+   * @param {"vision"|"other"} family  Key of the family under `system.senses`
+   * @param {Record<string, string>} choices  Localisation key of each Sense of the family, by key, in sheet order
+   * @return {{family: string, label: string, rows: object[]}}
    * @protected
    */
-  _prepareVision() {
-    const vision = this.actor.system.senses.vision;
-    const stored = this.actor._source.system.senses?.vision ?? {};
+  _prepareSenseFamily(family, choices) {
+    const senses = this.actor.system.senses[family];
+    const stored = this.actor._source.system.senses?.[family] ?? {};
     return {
-      rows: Object.entries(VISUAL_SENSE_CHOICES).map(([sense, labelKey]) => {
-        const effective = vision[sense];
+      family,
+      label: `ACKS.senses.${family}.label`,
+      rows: Object.entries(choices).map(([sense, labelKey]) => {
+        const effective = senses[sense];
         const source = { enabled: effective.enabled, range: effective.range, ...stored[sense] };
         return {
           sense,
           label: senseLabel(labelKey, source.range),
           enabled: source.enabled,
           range: source.range,
-          enabledName: `system.senses.vision.${sense}.enabled`,
-          rangeName: `system.senses.vision.${sense}.range`,
+          enabledName: `system.senses.${family}.${sense}.enabled`,
+          rangeName: `system.senses.${family}.${sense}.range`,
           changed: effective.enabled !== source.enabled || effective.range !== source.range,
           effective: effective.enabled ? senseLabel(labelKey, effective.range) : game.i18n.localize("ACKS.senses.off"),
           off: !effective.enabled,

@@ -58,7 +58,7 @@ export default class MonsterData extends ActorBaseData {
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
-      // Visual Senses: Standard only by default
+      // Visual Senses (Standard only by default) and Other Senses (none by default)
       ...sensesField(),
       ...ActorCommonTemplate.initiative,
       ...ActorCommonTemplate.surprise,
