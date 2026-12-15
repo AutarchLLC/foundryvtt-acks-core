@@ -1,0 +1,153 @@
+{{!--
+  Secondary Characteristics tab of the monster sheet, in stat block order: Intelligence, Carnivore, Supply Cost,
+  Training, Battle Rating, Lifespan, Untrained Value and Trained Values. An empty number is stored as null and shows
+  the stat block's dash (or None).
+  Context: secondary (see ACKSMonsterSheetV2#prepareSecondaryContext)
+--}}
+<section class="tab {{ tab.cssClass }} sheet-secondary-characteristics" data-group="primary"
+         data-tab="secondaryCharacteristics">
+  <div class="content secondary-characteristics">
+
+    <div class="secondary-characteristics__fields">
+      <!-- Intelligence -->
+      <div data-field="intelligence">
+        {{formGroup actorFields.intelligence label="ACKS.intelligence.label" value=system.intelligence
+                    rootId=@root.partId localize=true}}
+      </div>
+
+      <!-- Carnivore -->
+      <div data-field="carnivore">
+        {{formGroup actorFields.carnivore label="ACKS.carnivore.label" value=system.carnivore rootId=@root.partId
+                    localize=true}}
+      </div>
+
+      <!-- Supply Cost -->
+      <div class="form-group" data-field="supplyCost">
+        <label for="{{@root.partId}}-supplyCost">{{localize "ACKS.supplyCost.label"}}</label>
+        <div class="form-fields">
+          <input type="number" name="system.supplyCost" id="{{@root.partId}}-supplyCost" min="0" step="any"
+                 value="{{system.supplyCost}}" data-dtype="Number"/>
+          <span class="secondary-characteristics__unit">{{localize "ACKS.unit.gpPerWeek"}}</span>
+        </div>
+      </div>
+
+      <!-- Training: Period (empty = cannot be trained) and Modifier, which only a trainable creature has -->
+      <div class="form-group" data-field="training">
+        <label for="{{@root.partId}}-trainingPeriod">{{localize "ACKS.training.period"}}</label>
+        <div class="form-fields">
+          <input type="number" name="system.training.period" id="{{@root.partId}}-trainingPeriod" min="1" step="1"
+                 value="{{system.training.period}}" placeholder="{{localize 'ACKS.training.none'}}"
+                 data-dtype="Number"/>
+          <span class="secondary-characteristics__unit">{{localize "ACKS.unit.months"}}</span>
+          <label class="secondary-characteristics__sublabel"
+                 for="{{@root.partId}}-trainingModifier">{{localize "ACKS.training.modifier"}}</label>
+          <input type="number" name="system.training.modifier" id="{{@root.partId}}-trainingModifier" step="1"
+                 value="{{system.training.modifier}}" placeholder="{{localize 'ACKS.training.none'}}"
+                 data-dtype="Number" {{disabled secondary.untrainable}}/>
+        </div>
+      </div>
+
+      <!-- Battle Rating -->
+      <div class="form-group" data-field="battleRating">
+        <label for="{{@root.partId}}-battleRating">{{localize "ACKS.battleRating.label"}}</label>
+        <div class="form-fields">
+          <input type="number" name="system.battleRating" id="{{@root.partId}}-battleRating" min="0" step="any"
+                 value="{{system.battleRating}}" data-dtype="Number"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lifespan: the age in years at which each Age Category starts -->
+    <div class="lifespan" data-field="lifespan">
+      <div class="secondary-characteristics__header">
+        <span class="secondary-characteristics__label">{{localize "ACKS.lifespan.label"}}</span>
+        <span class="secondary-characteristics__unit">({{localize "ACKS.unit.years"}})</span>
+        <label class="checkbox">
+          <input type="checkbox" name="system.lifespan.indefinite" {{checked system.lifespan.indefinite}}/>
+          {{localize "ACKS.lifespan.indefinite"}}
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="system.lifespan.oviparous" {{checked system.lifespan.oviparous}}/>
+          {{localize "ACKS.lifespan.oviparous"}}
+        </label>
+      </div>
+      <table class="secondary-characteristics__table">
+        <thead>
+          <tr>
+            {{#each secondary.lifespan as |column|}}
+              <th>{{column.label}}</th>
+            {{/each}}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {{#each secondary.lifespan as |column|}}
+              <td data-age="{{column.key}}">
+                {{#if column.name}}
+                  <input type="number" name="{{column.name}}" min="0" step="any" value="{{column.value}}"
+                         placeholder="—" aria-label="{{column.label}}" data-dtype="Number"
+                         {{disabled @root.system.lifespan.indefinite}}/>
+                {{else}}
+                  {{column.value}}
+                {{/if}}
+              </td>
+            {{/each}}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Untrained Value at three Age Categories, in gp -->
+    <div class="untrained-value" data-field="untrainedValue">
+      <div class="secondary-characteristics__header">
+        <span class="secondary-characteristics__label">{{localize "ACKS.untrainedValue.label"}}</span>
+        <span class="secondary-characteristics__unit">({{localize "ACKS.unit.gp"}})</span>
+      </div>
+      <table class="secondary-characteristics__table">
+        <thead>
+          <tr>
+            {{#each secondary.untrainedValue as |column|}}
+              <th>{{column.label}}</th>
+            {{/each}}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {{#each secondary.untrainedValue as |column|}}
+              <td>
+                <input type="number" name="{{column.name}}" min="0" step="any" value="{{column.value}}"
+                       placeholder="—" aria-label="{{column.label}}" data-dtype="Number"/>
+              </td>
+            {{/each}}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Trained Values: a value in gp for each Role -->
+    <div class="trained-values" data-field="trainedValues">
+      <div class="secondary-characteristics__header">
+        <span class="secondary-characteristics__label">{{localize "ACKS.trainedValues.label"}}</span>
+        <span class="secondary-characteristics__unit">({{localize "ACKS.unit.gp"}})</span>
+        <button type="button" class="plain icon fa-solid fa-plus" data-action="addTrainedValue"
+                data-tooltip="{{localize 'ACKS.trainedValues.add'}}"
+                aria-label="{{localize 'ACKS.trainedValues.add'}}"></button>
+      </div>
+      <ol class="trained-values__list">
+        {{#each secondary.trainedValues as |row|}}
+          <li class="trained-value" data-index="{{row.index}}">
+            <input type="number" class="trained-value__value" name="{{row.name}}.value" min="0" step="any"
+                   value="{{row.value}}" placeholder="—" data-dtype="Number"
+                   aria-label="{{localize 'ACKS.trainedValues.value'}}"/>
+            <input type="text" class="trained-value__role" name="{{row.name}}.role" value="{{row.role}}"
+                   placeholder="{{localize 'ACKS.trainedValues.role'}}"
+                   aria-label="{{localize 'ACKS.trainedValues.role'}}"/>
+            <a class="trained-value__delete" data-action="deleteTrainedValue" data-tooltip="{{localize 'ACKS.Delete'}}"
+               aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+          </li>
+        {{/each}}
+      </ol>
+    </div>
+
+  </div>
+</section>

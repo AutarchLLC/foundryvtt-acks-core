@@ -26,6 +26,8 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       rollReaction: ACKSMonsterSheetV2.#rollReaction,
       generateSaves: ACKSMonsterSheetV2.#generateSaves,
       addTreasureType: ACKSMonsterSheetV2.#addTreasureType,
+      addTrainedValue: ACKSMonsterSheetV2.#addTrainedValue,
+      deleteTrainedValue: ACKSMonsterSheetV2.#deleteTrainedValue,
       deleteTreasureType: ACKSMonsterSheetV2.#deleteTreasureType,
       unlinkTreasureTable: ACKSMonsterSheetV2.#unlinkTreasureTable,
       addCreatureType: ACKSMonsterSheetV2.#addCreatureType,
@@ -40,6 +42,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       tabs: [
         { id: "attributes", label: "ACKS.category.attributes" },
         { id: "primaryCharacteristics", label: "ACKS.category.primaryCharacteristics" },
+        { id: "secondaryCharacteristics", label: "ACKS.category.secondaryCharacteristics" },
         { id: "encounter", label: "ACKS.category.encounter" },
         { id: "inventory", label: "ACKS.category.inventory" },
         { id: "spells", label: "ACKS.category.spells" },
@@ -83,6 +86,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     },
     primaryCharacteristics: {
       template: "systems/acks/templates/actors/v2/primary-characteristics.hbs",
+    },
+    secondaryCharacteristics: {
+      template: "systems/acks/templates/actors/v2/secondary-characteristics-monster.hbs",
     },
     encounter: {
       template: "systems/acks/templates/actors/v2/encounter-monster.hbs",
@@ -139,6 +145,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       case "effects":
         context = await this._prepareEffectsContext(context);
         break;
+      case "secondaryCharacteristics":
+        context.secondary = this.#prepareSecondaryContext();
+        break;
       case "encounter":
         context.encounter = this.#prepareEncounterContext();
         context.treasureTypes = await this.#prepareTreasureTypesContext();
@@ -160,6 +169,46 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     context.effects = await AcksUtility.prepareActiveEffectCategories(this.actor.allApplicableEffects());
 
     return context;
+  }
+
+  /**
+   * Context for the Secondary Characteristics tab: the Lifespan and Untrained Value columns and the Trained Value rows.
+   * Baby always starts at 0, so its Lifespan column is not an input: it shows 0, or E for an Oviparous creature.
+   * @return {{untrainable: boolean, lifespan: object[], untrainedValue: object[], trainedValues: object[]}}
+   */
+  #prepareSecondaryContext() {
+    const { schema, training, lifespan, untrainedValue, trainedValues } = this.actor.system;
+    const ageLabel = (age) => game.i18n.localize(`ACKS.ageCategory.${age}`);
+    // the ages, without the Indefinite and Oviparous flags
+    const ages = Object.entries(schema.fields.lifespan.fields)
+      .filter(([, field]) => field instanceof foundry.data.fields.NumberField)
+      .map(([age]) => age);
+    return {
+      untrainable: training.period === null,
+      lifespan: [
+        {
+          key: "baby",
+          label: ageLabel("baby"),
+          value: lifespan.oviparous ? game.i18n.localize("ACKS.lifespan.egg") : "0",
+        },
+        ...ages.map((age) => ({
+          key: age,
+          label: ageLabel(age),
+          name: `system.lifespan.${age}`,
+          value: lifespan[age],
+        })),
+      ],
+      untrainedValue: Object.keys(schema.fields.untrainedValue.fields).map((age) => ({
+        label: ageLabel(age),
+        name: `system.untrainedValue.${age}`,
+        value: untrainedValue[age],
+      })),
+      trainedValues: trainedValues.map((row, index) => ({
+        ...row,
+        index,
+        name: `system.trainedValues.${index}`,
+      })),
+    };
   }
 
   /**
@@ -351,6 +400,45 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     if (!treasureType) return;
     treasureType.table = null;
     await this.actor.update({ "system.details.treasureTypes": treasureTypes });
+  }
+
+  /**
+   * Current Trained Values as plain objects, safe to change and write back.
+   * @return {object[]}
+   */
+  #trainedValuesSource() {
+    return this.actor.system.toObject().trainedValues;
+  }
+
+  /**
+   * Index of the Trained Value row that was clicked.
+   * @param {HTMLElement} target
+   * @return {number}
+   */
+  static #trainedValueIndex(target) {
+    return Number(target.closest(".trained-value[data-index]").dataset.index);
+  }
+
+  /**
+   * Add an empty Trained Value row.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} _target
+   */
+  static async #addTrainedValue(_event, _target) {
+    const trainedValues = this.#trainedValuesSource();
+    trainedValues.push({ value: null, role: "" });
+    await this.actor.update({ "system.trainedValues": trainedValues });
+  }
+
+  /**
+   * Remove the clicked Trained Value.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #deleteTrainedValue(_event, target) {
+    const trainedValues = this.#trainedValuesSource();
+    trainedValues.splice(ACKSMonsterSheetV2.#trainedValueIndex(target), 1);
+    await this.actor.update({ "system.trainedValues": trainedValues });
   }
 
   /**

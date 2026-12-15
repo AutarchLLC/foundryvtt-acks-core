@@ -198,6 +198,34 @@ export async function openActorSheetTab(page, actorId, tabId) {
 }
 
 /**
+ * Fill, select or tick a value in a sheet field and leave it, then wait until the actor holds it, so the sheet's
+ * re-render cannot wipe the next field while it is being filled. An empty value means null, and a checkbox takes
+ * "true" or "false".
+ * @param {import("@playwright/test").Page} page
+ * @param {string} actorId
+ * @param {import("@playwright/test").Locator} input
+ * @param {string} value
+ */
+export async function enter(page, actorId, input, value) {
+  const type = await input.evaluate((el) => (el.tagName === "SELECT" ? "select" : el.type));
+  if (type === "select") await input.selectOption(value);
+  else if (type === "checkbox") await input.setChecked(value === "true");
+  else {
+    await input.fill(value);
+    await input.press("Tab");
+  }
+  const name = await input.getAttribute("name");
+  await expect
+    .poll(() =>
+      page.evaluate(({ actorId, name }) => String(foundry.utils.getProperty(game.actors.get(actorId), name) ?? ""), {
+        actorId,
+        name,
+      }),
+    )
+    .toBe(value);
+}
+
+/**
  * Locator for an open DialogV2 window by its title.
  * @param {import("@playwright/test").Page} page
  * @param {string} title
