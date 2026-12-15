@@ -1,6 +1,8 @@
 /* global Roll, game, ChatMessage, foundry, CONFIG */
 import * as ACKSDialog from "../dialog/index.mjs";
 import { ROLL_TYPE } from "../constants.mjs";
+import { renderRollWithModifiers } from "./roll-breakdown.mjs";
+import ModifiedFormula from "./modified-formula.mjs";
 
 export default class AcksDice {
   /**
@@ -88,9 +90,16 @@ export default class AcksDice {
       data: options.data,
     };
 
-    // Optionally include a situational bonus
+    // Optionally include a situational bonus, listed in the breakdown of a roll that has one
+    const modifiers = options.modifiers ? [...options.modifiers] : [];
     if (options.rollDetails?.bonus) {
       options.parts.push(options.rollDetails.bonus);
+      if (options.modifiers) {
+        modifiers.push({
+          label: game.i18n.localize("ACKS.SitMod"),
+          value: ModifiedFormula.toSignedValue(options.rollDetails.bonus),
+        });
+      }
     }
 
     const roll = new Roll(options.parts.join("+"), options.data);
@@ -115,7 +124,7 @@ export default class AcksDice {
     }
 
     templateData.result = AcksDice.#digestResult(options.data, roll);
-    templateData.rollACKS = await roll.render();
+    templateData.rollACKS = await renderRollWithModifiers(roll, modifiers);
 
     chatData.content = await foundry.applications.handlebars.renderTemplate(template, templateData);
 
@@ -126,7 +135,7 @@ export default class AcksDice {
       chatData.sound = CONFIG.sounds.dice;
     }
 
-    ChatMessage.create(chatData);
+    await ChatMessage.create(chatData);
     return roll;
   }
 

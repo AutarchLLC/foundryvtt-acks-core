@@ -8,6 +8,7 @@ import {
   PHYSICAL_ITEM_TYPES,
 } from "../../constants.mjs";
 import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
+import { getEffectModifierBreakdown } from "../../effect/effect-modifiers.mjs";
 
 /**
  * Maximum Load as a multiple of Normal Load, and the fraction of Normal Load (1 / strDivisor) each STR modifier point
@@ -156,6 +157,23 @@ export default class ActorBaseData extends BaseDataModel {
       }
     }
     return modifier;
+  }
+
+  /**
+   * Labelled modifiers to a Saving Throw roll in one category: WIL, the Actor Tweaks all-saves modifier, then each
+   * Active Effect with its total change to the all-saves and this category's modifiers.
+   * @param {SAVING_THROW} category
+   * @return {TNumValueWithLabel[]}
+   */
+  getSavingThrowModifiers(category) {
+    return [
+      this._attributeModifierLine("wis"),
+      ...getEffectModifierBreakdown(
+        this,
+        ["save.mod", `saves.${category}.mod`],
+        game.i18n.localize("ACKS.saves.all.mod"),
+      ),
+    ];
   }
 
   /**

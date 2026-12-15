@@ -1,5 +1,6 @@
 /* global Actor, game, ChatMessage, foundry, ui, Roll */
 import AcksDice from "../roll/dice.mjs";
+import ModifiedFormula from "../roll/modified-formula.mjs";
 import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
@@ -483,15 +484,17 @@ export default class AcksActor extends Actor {
     });
   }
 
+  /**
+   * Roll a Saving Throw: 1d20 plus the WIL modifier, the all-saves and this category's Saving Throw Modifiers, against
+   * the category's target value. The chat card lists each modifier.
+   * @param {SAVING_THROW} save - Saving Throw category
+   * @param {object} [options]
+   * @param {Event} [options.event] - the triggering event; holding the skip-dialog key skips the roll dialog
+   * @return {Promise<Roll|undefined>} the roll, or undefined if the dialog was cancelled
+   */
   rollSave(save, options = {}) {
     const label = game.i18n.localize(`ACKS.saves.${save}.long`);
-    const rollParts = ["1d20"];
-    if (this.type === ACTOR_TYPE.PC) {
-      rollParts.push(this.system.save.mod);
-    }
-    if (this.system.scores.wis.mod) {
-      rollParts.push(this.system.scores.wis.mod);
-    }
+    const formula = new ModifiedFormula("1d20").addModifiers(this.system.getSavingThrowModifiers(save));
 
     const data = {
       actor: this,
@@ -502,16 +505,14 @@ export default class AcksActor extends Actor {
       details: game.i18n.format("ACKS.roll.details.save", { save: label }),
     };
 
-    let skip = false;
     const skipKey = game.settings.get("acks", "skip-dialog-key");
-    if (options.event && options.event[skipKey]) {
-      skip = true;
-    }
+    const skip = Boolean(options.event?.[skipKey]);
 
     // Roll and return
     return AcksDice.roll({
       event: options.event,
-      parts: rollParts,
+      parts: [formula.formula],
+      modifiers: formula.effectiveModifiers,
       data,
       skipDialog: skip,
       speaker: ChatMessage.getSpeaker({ actor: this }),

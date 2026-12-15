@@ -28,6 +28,32 @@ _Avoid_: Penalty, debuff, condition bonus
 One of six innate scores every creature has: Strength (STR), Intellect (INT), Will (WIL), Dexterity (DEX), Constitution (CON) and Charisma (CHA). Each has a value and a modifier that it adds to certain rolls. A monster's numbers as written assume average Attributes, so its Attributes start at 10, with a modifier of 0, and only a stronger or weaker monster than usual differs.
 _Avoid_: Ability score, ability, stat; Wisdom (now Will); Intelligence (now Intellect; Intelligence is a monster characteristic)
 
+### Saving Throws
+
+**Saving Throw**:
+A throw a creature makes to escape the full effect of a spell, a monster's attack or a hazard. It is one of five categories, and whatever causes it names which: Paralysis, Death, Blast, Implements or Spells. When an effect could fit several, the earliest in that order applies. Every creature has a target value for each category, set by its class, level or Hit Dice. It rolls 1d20, adds its Saving Throw Modifiers and succeeds on a total equal to or above the target. A natural 20 always succeeds and a natural 1 always fails.
+_Avoid_: Save (except as a short label on the sheet), saving roll, resistance
+
+**Paralysis** (Saving Throw):
+Against effects that leave the creature unable to act or drive it away, such as paralysis, petrification, magical sleep or fear.
+
+**Death** (Saving Throw):
+Against effects that ignore hit points and kill or maim outright, such as instant death, disease, disintegration or blindness.
+
+**Blast** (Saving Throw):
+Against damage that strikes an area, such as a fireball, a breath weapon or a collapsing ceiling.
+
+**Implements** (Saving Throw):
+Against magic from items such as rings, rods, staffs and wands.
+_Avoid_: Wands
+
+**Spells** (Saving Throw):
+Against magic from a cast spell.
+
+**Saving Throw Modifier**:
+A number added to a creature's roll for one Saving Throw category or for all of them. A positive number helps. The creature's Will modifier is one, applying to all five. Others come from items, Conditions and spells. They all add together.
+_Avoid_: Save bonus (it can be negative), bonus vs magic
+
 ### Hit Dice and Hit Points
 
 **Hit Dice**:
