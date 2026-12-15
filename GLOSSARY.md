@@ -4,6 +4,20 @@ The vocabulary of the Adventurer Conqueror King System II as this Foundry system
 
 ## Language
 
+### Stat block
+
+**Primary Characteristics**:
+The first part of a creature's stat block: what it is and how it moves, perceives and fights, such as its Creature Types, Size, Speed, Armor Class, Hit Dice, Saving Throws, Morale, Senses and Normal Load.
+_Avoid_: Main stats, core stats
+
+**Secondary Characteristics**:
+The second part of a monster's stat block, after its Primary Characteristics: its Intelligence, whether it is a Carnivore, its Supply Cost, Training Period and Training Modifier, Battle Rating, Lifespan, Untrained Value and Trained Values. Of these, only Intelligence changes anything else, because a Mindless monster adds no CHA modifier to its morale. Characters have no Secondary Characteristics.
+_Avoid_: Details, extra stats, misc
+
+**Encounter Characteristics**:
+The last part of a creature's stat block, after its Secondary Characteristics: how it is met and what it is worth, namely its Lair Chance, Dungeon Encounter and Wilderness Encounter, Alignment, Treasure Types and XP Value.
+_Avoid_: Encounter (on its own it means one setting's Encounter Entries), appearing
+
 ### Creature states
 
 **Condition**:

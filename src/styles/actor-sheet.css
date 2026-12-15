@@ -680,6 +680,99 @@
     align-items: center;
     gap: 0.25rem;
   }
+
+  /* Secondary Characteristics tab of the monster sheet (secondary-characteristics-monster.hbs) */
+  .secondary-characteristics {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .secondary-characteristics__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 28rem;
+
+    .form-fields {
+      align-items: center;
+    }
+
+    input[type="number"] {
+      flex: 0 0 5rem;
+    }
+  }
+
+  .secondary-characteristics__unit {
+    flex: 0 0 auto;
+    color: var(--color-text-subtle);
+  }
+
+  .secondary-characteristics__sublabel {
+    flex: 0 0 auto;
+    margin: 0 0.25rem 0 0.75rem;
+  }
+
+  .secondary-characteristics__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .checkbox {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-left: 0.75rem;
+    }
+  }
+
+  .secondary-characteristics__label {
+    font-weight: bold;
+  }
+
+  .secondary-characteristics__table {
+    width: auto;
+    margin: 0.25rem 0 0;
+    border: 1px solid var(--color-fieldset-border);
+    border-radius: 4px;
+
+    th,
+    td {
+      padding: 0.125rem 0.375rem;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    input {
+      width: 4.5rem;
+    }
+  }
+
+  .trained-values__list {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-width: 28rem;
+  }
+
+  .trained-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .trained-value__value {
+    flex: 0 0 6rem;
+  }
+
+  .trained-value__role {
+    flex: 1;
+  }
 }
 
 .acks2 .actor-portrait > img,

@@ -1,6 +1,7 @@
-/* global DragEvent, RollTable, foundry, game, ui */
+/* global DragEvent, RollTable, game, ui */
 import {
   createActor,
+  enter,
   expect,
   latestChatMessage,
   openActorSheet,
@@ -316,32 +317,6 @@ test.describe("encounter rolls", () => {
 });
 
 test.describe("encounter tab", () => {
-  /**
-   * Fill or select a value in a sheet field and leave it, then wait until the actor holds it, so the sheet's
-   * re-render cannot wipe the next field while it is being filled.
-   * @param {import("@playwright/test").Page} page
-   * @param {string} actorId
-   * @param {import("@playwright/test").Locator} input
-   * @param {string} value
-   */
-  async function enter(page, actorId, input, value) {
-    if ((await input.evaluate((el) => el.tagName)) === "SELECT") {
-      await input.selectOption(value);
-    } else {
-      await input.fill(value);
-      await input.press("Tab");
-    }
-    const name = await input.getAttribute("name");
-    await expect
-      .poll(() =>
-        page.evaluate(({ actorId, name }) => String(foundry.utils.getProperty(game.actors.get(actorId), name) ?? ""), {
-          actorId,
-          name,
-        }),
-      )
-      .toBe(value);
-  }
-
   test("the header keeps Reaction and Morale only", async ({ page }) => {
     const id = await createActor(page, { name: "Orc", type: "monster" });
     const header = (await openActorSheet(page, id)).locator(".sheet-header");
