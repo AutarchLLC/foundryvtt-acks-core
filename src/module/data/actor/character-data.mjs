@@ -9,30 +9,10 @@ import { attributesField } from "./templates/attributes.mjs";
 import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
+import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
-
-/**
- * Base Healing Rate by maximum hit points (RR 301): the entry with the highest threshold not above max HP applies.
- * Above the last threshold, every further 30 HP adds a d10.
- */
-const BHR_TABLE = Object.freeze({
-  0: "1d2",
-  4: "1d3",
-  10: "1d4",
-  17: "1d6",
-  24: "1d8",
-  30: "1d10",
-  37: "2d6",
-  50: "2d8",
-  64: "2d10",
-  77: "2d12",
-  90: "3d10",
-  111: "4d10",
-  141: "5d10",
-  171: "6d10",
-});
 
 /**
  * Character Data Model
@@ -42,8 +22,6 @@ const BHR_TABLE = Object.freeze({
  * @property {number} ac.naked  Armor Class without armor or shield (the DEX modifier)
  * @property {number} ac.shield  Armor Class from equipped shields
  * @property {number} encumbrance.normalLoad6  Normal Load: never stored, but Active Effects can change it
- * @property {string} hp.bhr  Base Healing Rate formula, from max HP
- * @property {string} fight.healingrate  Same as `hp.bhr`, shown on the sheet
  * @property {TCreatureType[]} creatureTypes  Always Humanoid; not stored, but Active Effects can change it
  */
 export default class CharacterData extends ActorBaseData {
@@ -127,9 +105,6 @@ export default class CharacterData extends ActorBaseData {
         trapbreaking: new NumberField({ initial: 18 }),
       }),
       fight: new SchemaField({
-        // Base Healing Rate formula
-        // TODO: what about common hp.bhr?
-        healingrate: new StringField({ initial: "1d3" }),
         // number of mortal wounds?
         mortalwounds: new NumberField({ initial: 0 }),
         // number of cleaves
@@ -153,7 +128,6 @@ export default class CharacterData extends ActorBaseData {
    */
   _prepareTypeData() {
     this.#prepareAC();
-    this.#prepareBHR();
   }
 
   /**
@@ -189,45 +163,6 @@ export default class CharacterData extends ActorBaseData {
     }
     this.ac.value = baseAC + this.scores.dex.mod + shieldAC + this.ac.mod;
     this.ac.shield = shieldAC;
-  }
-
-  /**
-   * Base Healing Rate from max HP, see {@link BHR_TABLE}.
-   */
-  #prepareBHR() {
-    const maxHP = Number(this.hp.max);
-    let bhr;
-    if (maxHP > 171) {
-      bhr = Math.floor((maxHP - 171) / 30) + 6 + "d10";
-    } else {
-      bhr = CharacterData.#valueFromTable(BHR_TABLE, maxHP);
-    }
-    bhr ||= "1d2";
-    this.hp.bhr = bhr;
-    this.fight.healingrate = bhr;
-  }
-
-  /**
-   * Value of the entry with the highest numeric key not above `value`; the first entry when none is.
-   * @param {Record<number, string>} table
-   * @param {number} value
-   * @return {string|undefined}
-   */
-  static #valueFromTable(table, value) {
-    let output;
-    for (let i = 0; i <= value; i++) {
-      if (table[i] !== undefined) {
-        output = table[i];
-      }
-    }
-    if (output === undefined) {
-      // Take the first key/value of the table object, whatever it is
-      for (const key in table) {
-        output = table[key];
-        break;
-      }
-    }
-    return output;
   }
 
   //endregion DERIVED DATA
@@ -283,6 +218,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 13: Hit Dice formula `hp.hd` → `hitDice`
     if (migrateHitDiceFormula(source)) delete source.hp.hd;
+
+    // Migration 15: the Base Healing Rate string the old code derived by itself → the default hand-set 1d3
+    if (migrateBaseHealingRate(source, { reset: true })) delete source.fight?.healingrate;
 
     return super.migrateData(source);
   }

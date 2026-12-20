@@ -8,7 +8,9 @@ import {
   PHYSICAL_ITEM_TYPES,
 } from "../../constants.mjs";
 import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
-import { getEffectModifierBreakdown } from "../../effect/effect-modifiers.mjs";
+import { prepareBaseHealingRate } from "./templates/base-healing-rate.mjs";
+import { getEffectModifierBreakdown, getEffectMultiplierBreakdown } from "../../effect/effect-modifiers.mjs";
+import ModifiedFormula from "../../roll/modified-formula.mjs";
 
 /**
  * Maximum Load as a multiple of Normal Load, and the fraction of Normal Load (1 / strDivisor) each STR modifier point
@@ -38,6 +40,8 @@ const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
  *
  * Derived properties (not part of the stored schema):
  * @property {number} scores.<key>.mod  Each Attribute's modifier, from {@link ATTRIBUTE_MODIFIERS}
+ * @property {string} hp.bhr.proportional  Base Healing Rate from max HP under Proportional Healing (JJ 401)
+ * @property {string} hp.bhr.value  Base Healing Rate in effect, modifiers applied, see {@link prepareBaseHealingRate}
  * @property {string} hitDice.countText  The Hit Dice count as the rules write it: "3", "1/2"
  * @property {number} initiative.value  Initiative bonus rolled as `1d6 + @initiative.value`
  * @property {TEncumbrance} encumbrance  Encumbrance, Maximum Load and Encumbrance Level, see
@@ -59,6 +63,7 @@ export default class ActorBaseData extends BaseDataModel {
     }
     prepareHitDice(this.hitDice);
     this._prepareTypeData();
+    prepareBaseHealingRate(this.hp);
     this._prepareEncumbrance();
     this.initiative.value = (this.initiative.mod || 0) + this._initiativeBonus;
     this.movement.prepareDerivedData(this.encumbrance.level, this._movementModifiers);
@@ -174,6 +179,22 @@ export default class ActorBaseData extends BaseDataModel {
         game.i18n.localize("ACKS.saves.all.mod"),
       ),
     ];
+  }
+
+  /**
+   * Labelled modifiers to the Base Healing Rate, for the healing roll's breakdown: each multiplier ("×2"), then each
+   * flat bonus ("+1"), by the Active Effect that set it. Already applied in `hp.bhr.value`.
+   * @return {TStringValueWithLabel[]}
+   */
+  getBaseHealingRateModifiers() {
+    const multipliers = getEffectMultiplierBreakdown(this, "hp.bhr.mod.multiplier").map(({ label, value }) => ({
+      label,
+      value: `×${value}`,
+    }));
+    const bonuses = getEffectModifierBreakdown(this, "hp.bhr.mod.flat", game.i18n.localize("ACKS.bhr.mod.flat"))
+      .filter(({ value }) => value)
+      .map(({ label, value }) => ({ label, value: ModifiedFormula.toSignedValue(value) }));
+    return [...multipliers, ...bonuses];
   }
 
   /**

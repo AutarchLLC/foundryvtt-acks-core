@@ -132,18 +132,8 @@
       <!-- Hit Dice -->
       {{>hitDiceInput}}
 
-      <!-- Healing rate -->
-      <div class="form-group">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.HealingRate'}}" data-action="rollBaseHealingRate">
-          <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-          <label class="rollable-header__label" for="{{@root.partId}}-bhr">
-            {{ localize "ACKS.HealingRate" }}
-          </label>
-        </a>
-        <div class="form-fields">
-          <input type="text" value="{{system.fight.healingrate}}" id="{{@root.partId}}-bhr" readonly/>
-        </div>
-      </div>
+      <!-- Base Healing Rate -->
+      {{>baseHealingRateInput}}
 
       <!-- Mortal Wounds -->
       {{formGroup actorFields.fight.fields.mortalwounds label="ACKS.MortalWounds" value=system.fight.mortalwounds

@@ -125,9 +125,11 @@ export const registerMainSettings = async () => {
     config: true,
   });
 
-  game.settings.register("acks", "bhr", {
-    name: game.i18n.localize("ACKS.Setting.BHR"),
-    hint: game.i18n.localize("ACKS.Setting.BHRHint"),
+  // Proportional Healing (JJ 401): Base Healing Rate from max HP. Replaces the unused "bhr" setting, whose value is
+  // not carried over
+  game.settings.register("acks", "proportionalHealing", {
+    name: "ACKS.Setting.ProportionalHealing.Name",
+    hint: "ACKS.Setting.ProportionalHealing.Hint",
     default: false,
     scope: "world",
     type: Boolean,
