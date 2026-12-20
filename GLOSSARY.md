@@ -116,6 +116,14 @@ _Avoid_: HD value, HD size
 How much harm a creature can take, as a current and a maximum. The maximum is rolled from its Hit Dice and is never less than 1. Current hit points can fall to 0 or below with no limit; a creature there is incapacitated and possibly dead, which the Judge decides.
 _Avoid_: HP (abbreviation only on the sheet), health, life
 
+**Base Healing Rate**:
+The dice a creature rolls for the hit points it recovers after a full day of rest in reasonably sanitary conditions. Every creature's is 1d3 unless the Judge sets another; under Proportional Healing it follows from the creature's maximum Hit Points instead. Effects such as a magic ring can multiply it or add a number to it, whichever way it was set.
+_Avoid_: Healing Rate (on its own), heal roll; BHR (abbreviation only on the sheet)
+
+**Proportional Healing**:
+An optional rule (JJ 401) under which a creature's Base Healing Rate follows from its maximum Hit Points: 1d2 up to 3, rising through 1d3, 1d4, 1d6, 1d8, 1d10, 2d6, 2d8, 2d10, 2d12, 3d10, 4d10 and 5d10 to 6d10 at 171, with a further 1d10 for every full 30 past 171: 7d10 from 201, 8d10 from 231. The Judge turns it on for the whole world; it is off by default.
+_Avoid_: HFH healing, scaled healing
+
 **Temporary Hit Points**:
 Extra hit points some spells grant, lost before a creature's own Hit Points when it takes damage. Healing never restores them. They have no maximum.
 _Avoid_: Temp HP, bonus hit points

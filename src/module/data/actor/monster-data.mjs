@@ -12,6 +12,7 @@ import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
+import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
 import { migrateBiographyToEntryNotes, monsterEntryField } from "./templates/monster-entry.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
@@ -203,6 +204,8 @@ export default class MonsterData extends ActorBaseData {
     if (migrateHitDiceFormula(source)) delete source.hp.hd;
     // Migration 14: biography → Monster Entry Notes; after the fixes above, which append to the biography
     if (migrateBiographyToEntryNotes(source)) delete source.details.biography;
+    // Migration 15: Base Healing Rate string → its hand-set formula
+    migrateBaseHealingRate(source);
 
     return super.migrateData(source);
   }

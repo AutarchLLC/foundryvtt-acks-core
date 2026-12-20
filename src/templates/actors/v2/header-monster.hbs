@@ -81,6 +81,9 @@
       <!-- Hit Dice -->
       {{>hitDiceInput}}
 
+      <!-- Base Healing Rate -->
+      {{>baseHealingRateInput}}
+
       <!-- AC: edits the stat block AC; the DEX modifier is added on top (MonsterData) -->
       {{formGroup actorFields.ac.fields.value label="ACKS.AscArmorClassShort" value=source.system.ac.value
                   rootId=@root.partId localize=true

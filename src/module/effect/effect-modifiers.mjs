@@ -40,6 +40,40 @@ export function getEffectModifierBreakdown(system, paths, label) {
 }
 
 /**
+ * Break an actor multiplier field into labelled factors: one line for each active Active Effect that multiplies it,
+ * with the product of its changes, and an "Other Effects" line for whatever else changed it, such as an override.
+ * Together the factors always multiply to the field's prepared value; a factor of 1 is left out.
+ * @param {CharacterData|MonsterData} system - actor system data
+ * @param {string} path - path of the multiplier field under `system`, e.g. `"hp.bhr.mod.multiplier"`
+ * @return {TNumValueWithLabel[]}
+ */
+export function getEffectMultiplierBreakdown(system, path) {
+  const key = `system.${path}`;
+  const stored = Number(foundry.utils.getProperty(system._source, path)) || 0;
+  const prepared = Number(foundry.utils.getProperty(system, path)) || 0;
+  const factors =
+    stored === 1 ? [] : [{ label: game.i18n.localize(system.schema.getField(path).label), value: stored }];
+
+  let listed = stored;
+  for (const effect of system.parent?.allApplicableEffects() ?? []) {
+    if (!effect.active) continue;
+    const value = effect.system.changes.reduce((product, change) => {
+      const factor = Number(change.value);
+      return change.key === key && change.type === "multiply" && Number.isFinite(factor) ? product * factor : product;
+    }, 1);
+    if (value === 1) continue;
+    factors.push({ label: effect.name, value });
+    listed *= value;
+  }
+
+  if (listed !== prepared) {
+    const other = listed ? prepared / listed : prepared;
+    factors.push({ label: game.i18n.localize("ACKS.throw.modifier.otherEffects"), value: other });
+  }
+  return factors;
+}
+
+/**
  * @param {{key: string, type: string, value: unknown}} change - Active Effect change
  * @param {string[]} keys - the change keys being listed
  * @return {number} the signed amount the change adds to one of `keys`, or 0 if it cannot be listed

@@ -6,7 +6,7 @@ const PLAYER_USER = "Player";
 
 /**
  * A character whose derived stats are known by hand:
- * - STR 13 (+1), DEX 16 (+2), initiative mod +1, AC mod +1, 20 max HP (BHR band 17+ → 1d6)
+ * - STR 13 (+1), DEX 16 (+2), initiative mod +1, AC mod +1, 20 max HP
  * - equipped chain (AC 4, 4 stone) and shield (AC 1, 1 stone), 4 ropes (½ stone each),
  *   clothing (ignored by encumbrance) and 1,500 coins (1 stone)
  * - 8 stone carried out of 21 → Medium Encumbrance, 60' exploration speed
@@ -36,7 +36,7 @@ const CHARACTER = {
  */
 function readDerived(page, actorId) {
   return page.evaluate((id) => {
-    const { ac, encumbrance, movement, initiative, hp, fight } = game.actors.get(id).system;
+    const { ac, encumbrance, movement, initiative } = game.actors.get(id).system;
     const { speed, exploration, combat, running, expedition } = movement.walking;
     return {
       ac: { value: ac.value, naked: ac.naked, shield: ac.shield },
@@ -45,14 +45,12 @@ function readDerived(page, actorId) {
       spelunking: movement.spelunking,
       sneaking: movement.sneaking,
       initiative: initiative.value,
-      bhr: hp.bhr,
-      healingrate: fight?.healingrate,
     };
   }, actorId);
 }
 
 test.describe("actor derived stats", () => {
-  test("a character derives AC, encumbrance, movement, initiative and BHR", async ({ page }) => {
+  test("a character derives AC, encumbrance, movement and initiative", async ({ page }) => {
     const id = await createActor(page, CHARACTER);
     const derived = await readDerived(page, id);
 
@@ -76,8 +74,6 @@ test.describe("actor derived stats", () => {
     expect(derived.spelunking).toBe(6);
     expect(derived.sneaking).toBe(10);
     expect(derived.initiative).toBe(3);
-    expect(derived.bhr).toBe("1d6");
-    expect(derived.healingrate).toBe("1d6");
   });
 
   test("a character's own Walking Speed is slowed by encumbrance, each speed rounded down", async ({ page }) => {
@@ -118,17 +114,17 @@ test.describe("actor derived stats", () => {
       const hookId = Hooks.on("preUpdateActor", () => updates++);
       try {
         // Stale stored values: the old preparation wrote the derived ones back to the database.
-        actor.updateSource({ "system.hp.bhr": "1d2", "system.encumbrance.max": 99 });
+        actor.updateSource({ "system.encumbrance.max": 99 });
         actor.reset();
         await new Promise((resolve) => setTimeout(resolve, 500));
       } finally {
         Actor.prototype.update = update;
         Hooks.off("preUpdateActor", hookId);
       }
-      return { updates, bhr: actor.system.hp.bhr, max: actor.system.encumbrance.max };
+      return { updates, max: actor.system.encumbrance.max };
     }, id);
 
-    expect(result).toEqual({ updates: 0, bhr: "1d6", max: 21 });
+    expect(result).toEqual({ updates: 0, max: 21 });
   });
 
   test("a player observing a character sees the same derived stats as the GM", async ({ page, browser }, testInfo) => {

@@ -15,7 +15,6 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
   static DEFAULT_OPTIONS = {
     classes: ["character-v2"],
     actions: {
-      rollBaseHealingRate: ACKSCharacterSheetV2.#rollBaseHealingRate,
       rollAdventuring: ACKSCharacterSheetV2.#rollAdventuring,
       payWages: ACKSCharacterSheetV2.#payWages,
       rollMortalWounds: ACKSCharacterSheetV2.#rollMortalWounds,
@@ -171,15 +170,6 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
     context.effects = await AcksUtility.prepareActiveEffectCategories(this.actor.allApplicableEffects());
 
     return context;
-  }
-
-  /**
-   *
-   * @param {PointerEvent} event
-   * @param {HTMLElement} _target
-   */
-  static #rollBaseHealingRate(event, _target) {
-    this.actor.rollBHR({ event });
   }
 
   /**

@@ -680,24 +680,28 @@ export default class AcksActor extends Actor {
     });
   }
 
+  /**
+   * Roll the Base Healing Rate in effect (`hp.bhr.value`): the hand-set formula, or the Proportional Healing one, with
+   * the Active Effect modifiers applied. The chat card lists each modifier by its source.
+   * @param {object} [options]
+   * @param {Event} [options.event] - the triggering event
+   * @return {Promise<Roll>}
+   */
   rollBHR(options = {}) {
     const label = game.i18n.localize(`ACKS.roll.bhr`);
-    const rollParts = [this.system.hp.bhr];
-    if (this.type === ACTOR_TYPE.PC) {
-      rollParts.push();
-    }
 
     const data = {
       actor: this,
       roll: {
-        type: "Healing",
+        type: ROLL_TYPE.RESULT,
       },
     };
 
     // Roll and return
     return AcksDice.roll({
       event: options.event,
-      parts: rollParts,
+      parts: [this.system.hp.bhr.value],
+      modifiers: this.system.getBaseHealingRateModifiers(),
       data,
       skipDialog: true,
       speaker: ChatMessage.getSpeaker({ actor: this }),

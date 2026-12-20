@@ -1,0 +1,22 @@
+{{!--
+  Base Healing Rate of an actor sheet header: the label rolls it. With Proportional Healing off the box edits the
+  hand-set formula; with it on the box shows the formula in effect, read-only.
+  Context: baseHealingRate (from ACKSActorSheetV2#_prepareBaseHealingRate).
+--}}
+<div class="form-group base-healing-rate">
+  <a class="rollable-header" data-tooltip="{{localize 'ACKS.BHR'}}" data-action="rollBaseHealingRate">
+    <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
+    <label class="rollable-header__label" for="{{@root.partId}}-bhr">{{localize "ACKS.BHRShort"}}</label>
+  </a>
+  {{#if baseHealingRate.proportional}}
+    <div class="form-fields" data-tooltip="{{localize 'ACKS.bhr.proportionalHint'}}">
+      {{!-- No name, so nothing is submitted --}}
+      <input type="text" value="{{baseHealingRate.value}}" id="{{@root.partId}}-bhr" readonly/>
+    </div>
+  {{else}}
+    <div class="form-fields">
+      <input type="text" name="system.hp.bhr.manual" value="{{baseHealingRate.manual}}" id="{{@root.partId}}-bhr"
+             placeholder="{{baseHealingRate.placeholder}}"/>
+    </div>
+  {{/if}}
+</div>

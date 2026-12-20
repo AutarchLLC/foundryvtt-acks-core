@@ -2,6 +2,7 @@
 import { ACKS } from "../../../config.mjs";
 import { CREATURE_SIZE, CREATURE_SIZE_CHOICES } from "../../../constants.mjs";
 import MovementField from "../fields/movement-field.mjs";
+import { baseHealingRateField } from "./base-healing-rate.mjs";
 
 const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
@@ -81,7 +82,8 @@ export default class ActorCommonTemplate {
   }
 
   /**
-   * Hit Points, current and maximum, and Temporary Hit Points. The Hit Dice they are rolled from are `hitDice`.
+   * Hit Points, current and maximum, Temporary Hit Points and the Base Healing Rate. The Hit Dice they are rolled
+   * from are `hitDice`.
    * @return {{hp: SchemaField}}
    */
   static get hp() {
@@ -93,8 +95,8 @@ export default class ActorCommonTemplate {
         max: new NumberField({ required: true, initial: 4 }),
         // Temporary Hit Points: lost first when taking damage, never healed, no maximum
         temp: new NumberField({ required: true, nullable: false, min: 0, initial: 0 }),
-        // Base Healing Rate I guess? RR 301 and JJ 401
-        bhr: new StringField({ required: true, initial: "1d3", blank: false }),
+        // Base Healing Rate: set by hand, or from max HP under Proportional Healing (JJ 401)
+        bhr: baseHealingRateField(),
       }),
     };
   }

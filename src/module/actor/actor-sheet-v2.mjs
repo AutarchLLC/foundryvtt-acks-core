@@ -8,6 +8,7 @@ import {
 } from "../constants.mjs";
 import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
 import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
+import { DEFAULT_BASE_HEALING_RATE, isProportionalHealing } from "../data/actor/templates/base-healing-rate.mjs";
 import { senseLabel } from "../data/actor/templates/senses.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
@@ -49,6 +50,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     actions: {
       showTweaksDialog: ACKSActorSheetV2.#showTweaksDialog,
       rollHitDice: ACKSActorSheetV2.#rollHitDice,
+      rollBaseHealingRate: ACKSActorSheetV2.#rollBaseHealingRate,
       rollMorale: ACKSActorSheetV2.#rollMorale,
       rollLoyalty: ACKSActorSheetV2.#rollLoyalty,
       rollSave: ACKSActorSheetV2.#rollSave,
@@ -113,6 +115,14 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    */
   static #rollHitDice(event, _target) {
     this.actor.rollHitDice({ event });
+  }
+
+  /**
+   * @param {PointerEvent} event
+   * @param {HTMLElement} _target
+   */
+  static #rollBaseHealingRate(event, _target) {
+    this.actor.rollBHR({ event });
   }
 
   /**
@@ -467,6 +477,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       this._prepareSenseFamily("other", OTHER_SENSE_CHOICES),
     ];
     context.hitDice = this._prepareHitDice();
+    context.baseHealingRate = this._prepareBaseHealingRate();
 
     return context;
   }
@@ -579,6 +590,17 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       Object.assign(hitDice, parsed);
     }
     return submitData;
+  }
+
+  /**
+   * Prepare the Base Healing Rate box of the header: the hand-set formula to edit, or, under Proportional Healing, the
+   * formula in effect to show read-only.
+   * @return {{proportional: boolean, manual: string, value: string, placeholder: string}}
+   * @protected
+   */
+  _prepareBaseHealingRate() {
+    const { manual, value } = this.actor.system.hp.bhr;
+    return { proportional: isProportionalHealing(), manual, value, placeholder: DEFAULT_BASE_HEALING_RATE };
   }
 
   /**
