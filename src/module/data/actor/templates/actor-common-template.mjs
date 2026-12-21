@@ -178,17 +178,40 @@ export default class ActorCommonTemplate {
   }
 
   /**
-   * Initiative
+   * Initiative Modifiers (ADR 0011):
+   * - `manual`: the standing modifier the Judge types on the sheet;
+   * - `mod`: changed only by Active Effects;
+   * - `value`: the total rolled as `1d6 + @initiative.value`, derived in {@link ActorBaseData#prepareDerivedData} and
+   *   never stored.
+   * @return {{initiative: SchemaField}}
    */
   static get initiative() {
     return {
       initiative: new SchemaField({
-        // Initiative bonus (1d6 + value) TODO: move to derived data, no need to store in DB
-        value: new NumberField({ initial: 0 }),
-        // Initiative bonus modifier, configured via Actor Tweaks
-        mod: new NumberField({ initial: 0 }),
+        manual: new NumberField({ required: true, nullable: false, initial: 0 }),
+        mod: new NumberField({ required: true, nullable: false, initial: 0, label: "ACKS.initiative.mod" }),
+        value: new NumberField({ required: true, nullable: false, initial: 0, persisted: false }),
       }),
     };
+  }
+
+  /**
+   * Move a stored Initiative Modifier into the manual one, in place: the old `initiative.mod` was set by hand (Actor
+   * Tweaks, the monster header), and `mod` is now left to Active Effects. Acts only on data the old schema stored, which
+   * always carried the total `initiative.value`, so update data that only sets `mod` passes through.
+   * @param {object} source  Actor system source data
+   * @param {object} [options]
+   * @param {boolean} [options.requireTotal=true]  Act only when the stored total is there too. Off for the migration
+   *   runner, which reads stored data only and may find a token delta that overrides `mod` alone.
+   * @return {boolean} whether anything changed
+   */
+  static migrateInitiativeToManual(source, { requireTotal = true } = {}) {
+    const initiative = source?.initiative;
+    if (!initiative || initiative.manual !== undefined || initiative.mod === undefined) return false;
+    if (requireTotal && initiative.value === undefined) return false;
+    initiative.manual = Number(initiative.mod) || 0;
+    initiative.mod = 0;
+    return true;
   }
 
   /**

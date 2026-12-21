@@ -208,6 +208,9 @@
   "ACKS.bhr.proportionalHint": "Proportional Healing sets the Base Healing Rate from maximum Hit Points",
   "ACKS.bhr.mod.multiplier": "Base Healing Rate Multiplier",
   "ACKS.bhr.mod.flat": "Base Healing Rate Bonus",
+  "ACKS.initiative.manual": "Manual",
+  "ACKS.initiative.manualHint": "Manual Initiative Modifier",
+  "ACKS.initiative.mod": "Initiative Modifier",
 
   "ACKS.movement.label": "Movement",
   "ACKS.movement.short": "MV",
@@ -280,7 +283,6 @@
   "ACKS.MissileBonus": "Missile Throw Bonus",
   "ACKS.MissileDamageBonus": "Missile Damage Bonus",
   "ACKS.Initiative": "Initiative",
-  "ACKS.InitiativeBonus": "Initiative Bonus",
   "ACKS.InitiativeShort": "INIT",
   "ACKS.Attacks": "Attacks Usable per Round",
   "ACKS.AttacksShort": "ATT",
@@ -334,8 +336,6 @@
   "ACKS.proficiencyType.general": "General",
   "ACKS.proficiencyType.class": "Class",
 
-  "ACKS.bonuses.initiativebonus": "Initiative Bonus",
-  "ACKS.bonuses.initiativebonushint": "Initiative Bonus (bonus from tweaks + dex modifier)",
   "ACKS.bonuses.surprisebonus": "Surprise Bonus",
 
   "ACKS.Setting.InitiativeHint": "Grouped or individual initiative.",

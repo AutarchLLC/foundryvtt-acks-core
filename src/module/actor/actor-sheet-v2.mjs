@@ -10,6 +10,7 @@ import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
 import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
 import { DEFAULT_BASE_HEALING_RATE, isProportionalHealing } from "../data/actor/templates/base-healing-rate.mjs";
 import { senseLabel } from "../data/actor/templates/senses.mjs";
+import ModifiedFormula from "../roll/modified-formula.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import ActorTweaksConfig from "../apps/actor-tweaks-config.mjs";
@@ -478,6 +479,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     ];
     context.hitDice = this._prepareHitDice();
     context.baseHealingRate = this._prepareBaseHealingRate();
+    context.initiative = this._prepareInitiative();
 
     return context;
   }
@@ -601,6 +603,20 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   _prepareBaseHealingRate() {
     const { manual, value } = this.actor.system.hp.bhr;
     return { proportional: isProportionalHealing(), manual, value, placeholder: DEFAULT_BASE_HEALING_RATE };
+  }
+
+  /**
+   * Prepare the INIT control: the manual modifier to edit, and the signed total with its breakdown for the tooltip.
+   * @return {{manual: number, total: string, tooltip: string}}
+   * @protected
+   */
+  _prepareInitiative() {
+    const { manual, value } = this.actor.system.initiative;
+    const tooltip = this.actor.system
+      .getInitiativeModifiers()
+      .map(({ label, value }) => `${label} ${ModifiedFormula.toSignedValue(value)}`)
+      .join(", ");
+    return { manual, total: ModifiedFormula.toSignedValue(value), tooltip };
   }
 
   /**

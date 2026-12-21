@@ -69,9 +69,9 @@ test.describe("monster morale", () => {
     await expect(moraleInput).toHaveAttribute("data-tooltip", /: 3$/);
 
     // Submitting the sheet must not store the derived total back
-    await sheet.locator('input[name="system.initiative.mod"]').fill("2");
-    await sheet.locator('input[name="system.initiative.mod"]').press("Enter");
-    await expect.poll(() => page.evaluate((id) => game.actors.get(id).system.initiative.mod, id)).toBe(2);
+    await sheet.locator('input[name="system.initiative.manual"]').fill("2");
+    await sheet.locator('input[name="system.initiative.manual"]').press("Enter");
+    await expect.poll(() => page.evaluate((id) => game.actors.get(id).system.initiative.manual, id)).toBe(2);
     expect(await page.evaluate((id) => game.actors.get(id)._source.system.details.morale, id)).toBe(1);
 
     await moraleInput.fill("-1");

@@ -1,4 +1,4 @@
-/* global Actor, Item, foundry, game */
+/* global Actor, Item, foundry */
 import { expect, test } from "../support/foundry.mjs";
 
 /** Legacy (schema v4) generic item data with the fields removed in schema v5. */
@@ -243,21 +243,18 @@ test.describe("character scores", () => {
     });
   });
 
-  test("the initiative box shows the rolled initiative bonus", async ({ page }) => {
+  test("the initiative box shows the rolled Initiative Modifier", async ({ page }) => {
     const shown = await page.evaluate(async () => {
       const actor = await Actor.implementation.create({ name: "Quick Fighter", type: "character" });
-      await actor.update({ "system.scores.dex.value": 16, "system.initiative.mod": 1 });
+      await actor.update({ "system.scores.dex.value": 16, "system.initiative.manual": 1 });
       await actor.sheet.render({ force: true });
-      // the initiative box is the one whose tooltip breaks it down into DEX + modifier
-      const value = [...actor.sheet.element.querySelectorAll(".form-fields")]
-        .find((el) => el.dataset.tooltip?.startsWith(game.i18n.localize("ACKS.scores.dex.long")))
-        ?.querySelector("input")?.value;
+      const value = actor.sheet.element.querySelector(".initiative .initiative__total")?.value;
       await actor.sheet.close();
       return { value, dexMod: actor.system.scores.dex.mod, initiative: actor.system.initiative.value };
     });
 
     expect(shown.dexMod).toBe(2);
     expect(shown.initiative).toBe(3);
-    expect(shown.value).toBe("3");
+    expect(shown.value).toBe("+3");
   });
 });

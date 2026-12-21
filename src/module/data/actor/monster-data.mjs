@@ -114,15 +114,6 @@ export default class MonsterData extends ActorBaseData {
     this.details.morale = Math.clamp(this.details.morale + chaMod, min, max);
   }
 
-  /**
-   * The DEX modifier adds to initiative.
-   * @override
-   * @protected
-   */
-  get _initiativeBonus() {
-    return this.scores.dex.mod;
-  }
-
   //region ATTACKS
 
   /**
@@ -206,6 +197,8 @@ export default class MonsterData extends ActorBaseData {
     if (migrateBiographyToEntryNotes(source)) delete source.details.biography;
     // Migration 15: Base Healing Rate string → its hand-set formula
     migrateBaseHealingRate(source);
+    // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
+    ActorCommonTemplate.migrateInitiativeToManual(source);
 
     return super.migrateData(source);
   }

@@ -13,3 +13,4 @@ export { Migration12EncounterCharacteristics } from "./m12-encounter-characteris
 export { Migration13StructuredHitDice } from "./m13-structured-hit-dice.mjs";
 export { Migration14MonsterEntry } from "./m14-monster-entry.mjs";
 export { Migration15BaseHealingRate } from "./m15-base-healing-rate.mjs";
+export { Migration16InitiativeManualModifier } from "./m16-initiative-manual-modifier.mjs";

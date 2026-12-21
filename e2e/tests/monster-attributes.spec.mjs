@@ -34,7 +34,7 @@ test.describe("monster attributes", () => {
     const id = await createActor(page, {
       name: "Nimble Cat",
       type: "monster",
-      system: { ac: { value: 5 }, initiative: { mod: 1 }, scores: { dex: { value: 16 } } },
+      system: { ac: { value: 5 }, initiative: { manual: 1 }, scores: { dex: { value: 16 } } },
     });
 
     const result = await page.evaluate((id) => {
@@ -60,9 +60,9 @@ test.describe("monster attributes", () => {
     await expect(acInput).toHaveValue("4");
 
     // Submitting the sheet must not store the derived AC back
-    await sheet.locator('input[name="system.initiative.mod"]').fill("2");
-    await sheet.locator('input[name="system.initiative.mod"]').press("Enter");
-    await expect.poll(() => page.evaluate((id) => game.actors.get(id).system.initiative.mod, id)).toBe(2);
+    await sheet.locator('input[name="system.initiative.manual"]').fill("2");
+    await sheet.locator('input[name="system.initiative.manual"]').press("Enter");
+    await expect.poll(() => page.evaluate((id) => game.actors.get(id).system.initiative.manual, id)).toBe(2);
 
     const ac = await page.evaluate((id) => game.actors.get(id).system.ac.value, id);
     expect(ac).toBe(1);

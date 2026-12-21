@@ -1,0 +1,18 @@
+{{!--
+  INIT control of an actor sheet, laid out like an Attribute: the manual Initiative Modifier to edit, next to the total
+  rolled with 1d6 (read-only, signed), whose tooltip lists what makes it up.
+  Context: initiative (from ACKSActorSheetV2#_prepareInitiative).
+--}}
+<div class="form-group initiative">
+  <label for="{{@root.partId}}-initiative" data-tooltip="{{localize 'ACKS.Initiative'}}">
+    {{localize "ACKS.InitiativeShort"}}
+  </label>
+  <div class="form-fields attribute-value">
+    <input type="text" name="system.initiative.manual" value="{{initiative.manual}}" id="{{@root.partId}}-initiative"
+           class="attribute-value__value" data-dtype="Number" placeholder="0"
+           data-tooltip="{{localize 'ACKS.initiative.manualHint'}}"/>
+    {{!-- No name, so nothing is submitted --}}
+    <input type="text" value="{{initiative.total}}" class="attribute-value__mod initiative__total" readonly
+           data-tooltip="{{initiative.tooltip}}" aria-label="{{localize 'ACKS.Initiative'}}"/>
+  </div>
+</div>
