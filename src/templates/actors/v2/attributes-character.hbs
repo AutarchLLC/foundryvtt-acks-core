@@ -168,17 +168,7 @@
     <div class="flexcol height-100">
       <div class="panel flexrow">
         <!-- Initiative -->
-        <div class="form-group">
-          <label data-tooltip="{{ localize 'ACKS.Initiative' }}">
-            {{localize 'ACKS.Initiative'}}
-          </label>
-          <div class="form-fields"
-               data-tooltip="{{localize 'ACKS.scores.dex.long'}}({{system.scores.dex.mod}}) + {{localize
-                 'ACKS.Modifier'}}({{system.initiative.mod}})">
-            <input type="text" value="{{system.initiative.value}}" data-dtype="Number"
-                   disabled/>
-          </div>
-        </div>
+        {{>initiativeInput}}
 
         <!-- Surprise Others -->
         <div class="form-group">

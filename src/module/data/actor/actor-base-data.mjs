@@ -43,7 +43,8 @@ const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
  * @property {string} hp.bhr.proportional  Base Healing Rate from max HP under Proportional Healing (JJ 401)
  * @property {string} hp.bhr.value  Base Healing Rate in effect, modifiers applied, see {@link prepareBaseHealingRate}
  * @property {string} hitDice.countText  The Hit Dice count as the rules write it: "3", "1/2"
- * @property {number} initiative.value  Initiative bonus rolled as `1d6 + @initiative.value`
+ * @property {number} initiative.value  Initiative Modifier rolled as `1d6 + @initiative.value`: the DEX modifier plus
+ *   `initiative.manual` plus `initiative.mod`, see {@link ActorBaseData#getInitiativeModifiers}
  * @property {TEncumbrance} encumbrance  Encumbrance, Maximum Load and Encumbrance Level, see
  *   {@link ActorBaseData#_prepareEncumbrance}
  * @property {MovementData} movement  Every speed, derived from the stored Speeds, the DEX and CON modifiers of
@@ -52,8 +53,7 @@ const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
 export default class ActorBaseData extends BaseDataModel {
   /**
    * Derive the stats every actor shares, after the actor type has derived its own.
-   * Actor types extend {@link ActorBaseData#_prepareTypeData} and {@link ActorBaseData#_initiativeBonus}
-   * instead of this method, so the order stays fixed.
+   * Actor types extend {@link ActorBaseData#_prepareTypeData} instead of this method, so the order stays fixed.
    * @override
    */
   prepareDerivedData() {
@@ -65,7 +65,7 @@ export default class ActorBaseData extends BaseDataModel {
     this._prepareTypeData();
     prepareBaseHealingRate(this.hp);
     this._prepareEncumbrance();
-    this.initiative.value = (this.initiative.mod || 0) + this._initiativeBonus;
+    this.initiative.value = this.scores.dex.mod + this.initiative.manual + this.initiative.mod;
     this.movement.prepareDerivedData(this.encumbrance.level, this._movementModifiers);
   }
 
@@ -135,19 +135,10 @@ export default class ActorBaseData extends BaseDataModel {
 
   /**
    * Derive the stats specific to this actor type. Runs after the Attribute modifiers and before the shared stats
-   * (encumbrance, movement, the initiative bonus).
+   * (encumbrance, movement, initiative).
    * @protected
    */
   _prepareTypeData() {}
-
-  /**
-   * Initiative bonus from this actor type, added to `initiative.mod`.
-   * @type {number}
-   * @protected
-   */
-  get _initiativeBonus() {
-    return 0;
-  }
 
   /**
    * Modifier granted by an Attribute score (STR, INT, WIL, DEX, CON, CHA).
@@ -179,6 +170,23 @@ export default class ActorBaseData extends BaseDataModel {
         game.i18n.localize("ACKS.saves.all.mod"),
       ),
     ];
+  }
+
+  /**
+   * Labelled parts of the initiative total, for its tooltip: DEX, the manual modifier ("Manual"), then each Active
+   * Effect by name, and "Other Effects" for whatever effects changed that cannot be listed. Lines of 0 are left out;
+   * the rest add up to `initiative.value`.
+   * @return {TNumValueWithLabel[]}
+   */
+  getInitiativeModifiers() {
+    return [
+      this._attributeModifierLine("dex"),
+      ...getEffectModifierBreakdown(
+        this,
+        ["initiative.manual", "initiative.mod"],
+        game.i18n.localize("ACKS.initiative.manual"),
+      ),
+    ].filter(({ value }) => value);
   }
 
   /**

@@ -113,9 +113,8 @@
         </div>
       </div>
 
-      <!-- Initiative Bonus -->
-      {{formGroup actorFields.initiative.fields.mod label="I.B." value=system.initiative.mod
-                  rootId=@root.partId localize=true dataset=(object tooltip=(localize "ACKS.bonuses.initiativebonus"))}}
+      <!-- Initiative -->
+      {{>initiativeInput}}
 
       <!-- Surprise Others -->
       {{formGroup actorFields.surprise.fields.surpriseothers label="S.O." value=system.surprise.surpriseothers

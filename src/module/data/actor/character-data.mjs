@@ -140,15 +140,6 @@ export default class CharacterData extends ActorBaseData {
   }
 
   /**
-   * The DEX modifier adds to initiative.
-   * @override
-   * @protected
-   */
-  get _initiativeBonus() {
-    return this.scores.dex.mod;
-  }
-
-  /**
    * Armor Class from equipped armor and shields. An armor without an AC value (e.g. a helmet) adds 0.
    */
   #prepareAC() {
@@ -221,6 +212,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 15: the Base Healing Rate string the old code derived by itself → the default hand-set 1d3
     if (migrateBaseHealingRate(source, { reset: true })) delete source.fight?.healingrate;
+
+    // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
+    ActorCommonTemplate.migrateInitiativeToManual(source);
 
     return super.migrateData(source);
   }

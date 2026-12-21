@@ -1,0 +1,254 @@
+/* global Actor, game */
+import { createActor, enter, expect, openActorSheet, placeToken, test } from "../support/foundry.mjs";
+import { migrateWorldFrom, readStored, reloadWorld, storeRaw } from "../support/stored-data.mjs";
+
+/**
+ * The initiative an actor holds: what is stored and what is prepared.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ */
+function readInitiative(page, id) {
+  return page.evaluate((id) => {
+    const actor = game.actors.get(id);
+    const { manual, mod, value } = actor.system.initiative;
+    return { stored: actor.toObject().system.initiative, manual, mod, value };
+  }, id);
+}
+
+/**
+ * Give an actor an item that carries an Active Effect with the given changes.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} actorId
+ * @param {string} name - name of the item and its effect
+ * @param {{key: string, type: string, value: number|string}[]} changes
+ */
+function addItemWithEffect(page, actorId, name, changes) {
+  return page.evaluate(
+    ({ id, name, changes }) =>
+      game.actors
+        .get(id)
+        .createEmbeddedDocuments("Item", [
+          { name, type: "item", effects: [{ name, transfer: true, system: { changes } }] },
+        ]),
+    { id: actorId, name, changes },
+  );
+}
+
+const plus = (value) => ({ key: "system.initiative.mod", type: "add", value });
+
+/** DEX 16 gives +2, DEX 3 gives -3. */
+const QUICK = { scores: { dex: { value: 16 } } };
+
+test.describe("initiative data", () => {
+  for (const type of ["character", "monster"]) {
+    test(`a ${type}'s total is DEX + manual + effects, and is never stored`, async ({ page }) => {
+      const id = await createActor(page, {
+        name: `Quick ${type}`,
+        type,
+        system: { ...QUICK, initiative: { manual: 1 } },
+      });
+      expect(await readInitiative(page, id)).toEqual({ stored: { manual: 1, mod: 0 }, manual: 1, mod: 0, value: 3 });
+
+      await addItemWithEffect(page, id, "Boots of Speed", [plus(2)]);
+      expect(await readInitiative(page, id)).toEqual({ stored: { manual: 1, mod: 0 }, manual: 1, mod: 2, value: 5 });
+
+      // a write to the derived total is ignored
+      await page.evaluate((id) => game.actors.get(id).update({ "system.initiative.value": 9 }), id);
+      expect((await readInitiative(page, id)).value).toBe(5);
+    });
+  }
+
+  test("a monster at the default DEX of 10 keeps its stat block initiative", async ({ page }) => {
+    const id = await createActor(page, { name: "Plain Wolf", type: "monster", system: { initiative: { manual: 1 } } });
+    expect((await readInitiative(page, id)).value).toBe(1);
+  });
+
+  test("a slow monster's DEX lowers its initiative", async ({ page }) => {
+    const id = await createActor(page, {
+      name: "Sluggish Zombie",
+      type: "monster",
+      system: { scores: { dex: { value: 3 } }, initiative: { manual: -1 } },
+    });
+    expect((await readInitiative(page, id)).value).toBe(-4);
+  });
+
+  test("the breakdown names DEX, Manual and each effect, leaving out zero lines", async ({ page }) => {
+    const id = await createActor(page, { name: "Plain Fighter", type: "character" });
+    const breakdown = () => page.evaluate((id) => game.actors.get(id).system.getInitiativeModifiers(), id);
+    expect(await breakdown()).toEqual([]);
+
+    await page.evaluate(
+      (id) => game.actors.get(id).update({ "system.scores.dex.value": 16, "system.initiative.manual": -1 }),
+      id,
+    );
+    await addItemWithEffect(page, id, "Boots of Speed", [plus(2)]);
+    // an override applies after the add, so it can't be listed by name
+    await addItemWithEffect(page, id, "Time Stop", [{ key: "system.initiative.mod", type: "override", value: 5 }]);
+    expect(await breakdown()).toEqual([
+      { label: "DEX Modifier", value: 2 },
+      { label: "Manual", value: -1 },
+      { label: "Boots of Speed", value: 2 },
+      { label: "Other Effects", value: 3 },
+    ]);
+    expect((await readInitiative(page, id)).value).toBe(6);
+  });
+});
+
+test.describe("initiative rolls", () => {
+  test("a combatant rolls 1d6 plus the derived total, effects included", async ({ page }) => {
+    const id = await createActor(page, { name: "Rolling Fighter", type: "character", system: QUICK });
+    await addItemWithEffect(page, id, "Boots of Speed", [plus(1)]);
+    await placeToken(page, id);
+    const formula = await page.evaluate(async () => {
+      const combat = await game.combats.documentClass.create({ scene: game.scenes.viewed.id });
+      await combat.createEmbeddedDocuments(
+        "Combatant",
+        game.scenes.viewed.tokens.map((token) => ({ tokenId: token.id, sceneId: game.scenes.viewed.id })),
+      );
+      return combat.combatants.contents[0].getInitiativeRoll().formula;
+    });
+    expect(formula).toBe("1d6 + 3");
+  });
+
+  test("a group rolls with its lowest total", async ({ page }) => {
+    const quickId = await createActor(page, { name: "Quick One", type: "character", system: QUICK });
+    const slowId = await createActor(page, {
+      name: "Slow One",
+      type: "monster",
+      system: { initiative: { manual: -2 } },
+    });
+    await placeToken(page, quickId);
+    await placeToken(page, slowId, { token: { x: 500 } });
+    await page.evaluate(async () => {
+      const scene = game.scenes.viewed;
+      const combat = await game.combats.documentClass.create({ scene: scene.id });
+      await combat.createEmbeddedDocuments(
+        "Combatant",
+        scene.tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id })),
+      );
+      combat.manageGroup(scene.tokens.contents);
+    });
+    // manageGroup doesn't wait for the flag to be saved
+    await expect
+      .poll(() => page.evaluate(() => game.combat?.getFlag("acks", "groups")?.map((group) => group.initiativeBonus)))
+      .toEqual([-2]);
+  });
+});
+
+test.describe("initiative on the sheet", () => {
+  for (const type of ["character", "monster"]) {
+    test(`the ${type} sheet edits the manual modifier and shows the signed total`, async ({ page }) => {
+      const id = await createActor(page, { name: `Sheet ${type}`, type, system: QUICK });
+      await addItemWithEffect(page, id, "Boots of Speed", [plus(1)]);
+      const sheet = await openActorSheet(page, id);
+      const control = sheet.locator(".initiative");
+      await expect(control.locator("label")).toHaveText("INIT");
+      await expect(sheet.locator('input[name="system.initiative.mod"]')).toHaveCount(0);
+
+      const input = control.locator('input[name="system.initiative.manual"]');
+      await expect(input).toHaveValue("0");
+      const total = control.locator(".initiative__total");
+      await expect(total).toHaveValue("+3");
+      await expect(total).not.toBeEditable();
+      await expect(total).toHaveAttribute("data-tooltip", "DEX Modifier +2, Boots of Speed +1");
+
+      await enter(page, id, input, "-6");
+      await expect(control.locator(".initiative__total")).toHaveValue("-3");
+      await expect(control.locator(".initiative__total")).toHaveAttribute(
+        "data-tooltip",
+        "DEX Modifier +2, Manual -6, Boots of Speed +1",
+      );
+      expect((await readInitiative(page, id)).stored).toEqual({ manual: -6, mod: 0 });
+    });
+  }
+
+  test("a zero total shows as +0, and a DEX of no modifier is left out of the tooltip", async ({ page }) => {
+    const id = await createActor(page, { name: "Average Joe", type: "character" });
+    const sheet = await openActorSheet(page, id);
+    const total = sheet.locator(".initiative .initiative__total");
+    await expect(total).toHaveValue("+0");
+
+    await enter(page, id, sheet.locator('input[name="system.initiative.manual"]'), "2");
+    await expect(total).toHaveValue("+2");
+    await expect(total).toHaveAttribute("data-tooltip", "Manual +2");
+  });
+
+  test("Actor Tweaks has no initiative field", async ({ page }) => {
+    for (const type of ["character", "monster"]) {
+      const id = await createActor(page, { name: `Tweaked ${type}`, type });
+      const found = await page.evaluate(async (id) => {
+        const { default: ActorTweaksConfig } = await import("/systems/acks/module/apps/actor-tweaks-config.mjs");
+        const tweaks = new ActorTweaksConfig({ document: game.actors.get(id) });
+        await tweaks.render({ force: true });
+        const found = Boolean(tweaks.element.querySelector('[name^="system.initiative"]'));
+        await tweaks.close();
+        return found;
+      }, id);
+      expect(found).toBe(false);
+    }
+  });
+});
+
+test.describe("initiative migration", () => {
+  test("an old actor loaded without migrating gets its stored modifier as the manual one", async ({ page }) => {
+    const initiative = await page.evaluate(() => {
+      const monster = new Actor.implementation({
+        name: "Compendium Monster",
+        type: "monster",
+        system: { _schemaVersion: 15, initiative: { value: 2, mod: 2 } },
+      });
+      const { manual, mod, value } = monster.system.initiative;
+      return { manual, mod, value };
+    });
+    expect(initiative).toEqual({ manual: 2, mod: 0, value: 2 });
+  });
+
+  test("the stored modifier moves to manual and the stored total is deleted, after migrating and reloading", async ({
+    page,
+  }) => {
+    const sceneId = "initScene0000001";
+    const old = (_id, type) => ({
+      _id,
+      name: `Old ${_id}`,
+      type,
+      system: { _schemaVersion: 15, scores: { dex: { value: 16 } }, initiative: { value: 4, mod: 2 } },
+    });
+    await storeRaw(page, "Actor", [old("initCharacter001", "character"), old("initMonster00001", "monster")]);
+    await storeRaw(page, "Scene", [
+      {
+        _id: sceneId,
+        name: "Old Initiative Scene",
+        tokens: [
+          {
+            _id: "initToken0000001",
+            name: "Old Token",
+            actorId: "initMonster00001",
+            actorLink: false,
+            delta: { system: { _schemaVersion: 15, initiative: { value: 1, mod: -1 } } },
+          },
+        ],
+      },
+    ]);
+
+    try {
+      await migrateWorldFrom(page, 15);
+      await reloadWorld(page);
+
+      for (const id of ["initCharacter001", "initMonster00001"]) {
+        const stored = await readStored(page, "Actor", id);
+        expect(stored.system.initiative).toEqual({ manual: 2, mod: 0 });
+        expect(await readInitiative(page, id)).toMatchObject({ manual: 2, mod: 0, value: 4 });
+      }
+
+      const scene = await readStored(page, "Scene", sceneId);
+      expect(scene.tokens[0].delta.system.initiative).toEqual({ manual: -1, mod: 0 });
+      const tokenValue = await page.evaluate(
+        (sceneId) => game.scenes.get(sceneId).tokens.get("initToken0000001").actor.system.initiative.value,
+        sceneId,
+      );
+      expect(tokenValue).toBe(1);
+    } finally {
+      await page.evaluate((sceneId) => game.scenes.get(sceneId)?.delete(), sceneId);
+    }
+  });
+});

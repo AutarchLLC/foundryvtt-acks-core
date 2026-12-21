@@ -102,6 +102,10 @@ Against magic from a cast spell.
 A number added to a creature's roll for one Saving Throw category or for all of them. A positive number helps. The creature's Will modifier is one, applying to all five. Others come from items, Conditions and spells. They all add together.
 _Avoid_: Save bonus (it can be negative), bonus vs magic
 
+**Initiative Modifier**:
+A number added to a creature's 1d6 initiative roll. A positive number helps. The creature's DEX modifier is one. Others come from items, Conditions and spells, or are set for the creature by the Judge. They all add together.
+_Avoid_: Initiative bonus (it can be negative), I.B.
+
 ### Hit Dice and Hit Points
 
 **Hit Dice**:

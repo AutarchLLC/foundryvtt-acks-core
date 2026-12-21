@@ -6,7 +6,7 @@ const PLAYER_USER = "Player";
 
 /**
  * A character whose derived stats are known by hand:
- * - STR 13 (+1), DEX 16 (+2), initiative mod +1, AC mod +1, 20 max HP
+ * - STR 13 (+1), DEX 16 (+2), manual Initiative Modifier +1, AC mod +1, 20 max HP
  * - equipped chain (AC 4, 4 stone) and shield (AC 1, 1 stone), 4 ropes (½ stone each),
  *   clothing (ignored by encumbrance) and 1,500 coins (1 stone)
  * - 8 stone carried out of 21 → Medium Encumbrance, 60' exploration speed
@@ -18,7 +18,7 @@ const CHARACTER = {
     scores: { str: { value: 13 }, dex: { value: 16 } },
     hp: { value: 20, max: 20 },
     ac: { mod: 1 },
-    initiative: { mod: 1 },
+    initiative: { manual: 1 },
   },
   items: [
     { name: "Chain", type: "armor", system: { ac: { value: 4 }, type: "medium", weight6: 24, equipped: true } },
@@ -93,7 +93,7 @@ test.describe("actor derived stats", () => {
     const id = await createActor(page, {
       name: "Derived Monster",
       type: "monster",
-      system: { initiative: { mod: 2 }, movement: { walking: { speed: 90 } } },
+      system: { initiative: { manual: 2 }, movement: { walking: { speed: 90 } } },
     });
     const derived = await readDerived(page, id);
 
