@@ -544,6 +544,7 @@
 
   "ACKS.messages.GetExperience": "{name} gained {value} experience points!",
   "ACKS.messages.PayWages": "{name} paid {value} gp in wages",
+  "ACKS.messages.UnreadableWages": "Wages are now a number of gold pieces per month. These actors had a wage that could not be read, so it is now 0:",
   "ACKS.messages.Table": "Table",
   "ACKS.messages.Roll": "Roll",
   "ACKS.messages.ConditionRecovery": "Condition & Recovery",

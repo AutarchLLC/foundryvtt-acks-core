@@ -95,4 +95,12 @@ export default class MigrationBase {
    */
   // eslint-disable-next-line no-unused-vars
   async updateItem(source, actorSource = null) {}
+
+  /**
+   * Tell the GM what this migration could not convert, e.g. in a whispered chat message. Called once, after the runner
+   * has gone through every document, and also when it stopped on an error: what it had already converted is not
+   * migrated again, so its old values would be lost.
+   * @return {Promise<void>}
+   */
+  async report() {}
 }

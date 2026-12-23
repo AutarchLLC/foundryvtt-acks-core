@@ -39,11 +39,17 @@ export default class MigrationRunner {
   }
 
   async runMigration() {
-    for (const phase of this.#buildPhases()) {
-      await this.#migrateWorldActors(phase);
-      await this.#migrateWorldItems(phase);
-      await this.#migrateSceneTokens(phase);
-      await this.#migrateWorldCompendiums(phase);
+    try {
+      for (const phase of this.#buildPhases()) {
+        await this.#migrateWorldActors(phase);
+        await this.#migrateWorldItems(phase);
+        await this.#migrateSceneTokens(phase);
+        await this.#migrateWorldCompendiums(phase);
+      }
+    } finally {
+      for (const migration of this.#migrations) {
+        await migration.report();
+      }
     }
   }
 
@@ -172,6 +178,8 @@ export default class MigrationRunner {
         const source = foundry.utils.deepClone(deltaObj);
         // A delta stores no actor type; migrations may need it. Not written back.
         source.type ??= token.actor?.type;
+        // Nor a name, unless it is overridden; migrations may report it. Not written back.
+        source.name ??= token.name;
         source.items = foundry.utils.deepClone(originalItems);
         source.effects = foundry.utils.deepClone(originalEffects);
         if (!migrateSystem) {

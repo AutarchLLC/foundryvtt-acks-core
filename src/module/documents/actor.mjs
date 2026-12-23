@@ -337,6 +337,10 @@ export default class AcksActor extends Actor {
     return manager?.name ?? "";
   }
 
+  /**
+   * What this Employer pays all its Hirelings per month: wage × quantity of each.
+   * @return {number} gold pieces, rounded to whole copper pieces
+   */
   getTotalWages() {
     let total = 0;
     if (this.type !== ACTOR_TYPE.PC) {
@@ -346,10 +350,10 @@ export default class AcksActor extends Actor {
       const henchman = game.actors.get(id);
       if (henchman) {
         const q = henchman.system.retainer?.quantity || 1;
-        total += Number(henchman.system.retainer.wage) * Number(q);
+        total += henchman.system.retainer.wage * q;
       }
     });
-    return total;
+    return Math.round(total * 100) / 100;
   }
 
   payWages() {
@@ -357,8 +361,9 @@ export default class AcksActor extends Actor {
       return;
     }
 
-    let totalWages = this.getTotalWages() * 100;
-    const totalMoney = this.getTotalMoneyGC() * 100;
+    // Both in whole copper pieces: in gp, fractions leave floating-point leftovers
+    let totalWages = Math.round(this.getTotalWages() * 100);
+    const totalMoney = Math.round(this.getTotalMoneyGC() * 100);
     if (totalWages > totalMoney) {
       ui.notifications.error(game.i18n.localize("ACKS.error.NotEnoughMoney"));
       return;
