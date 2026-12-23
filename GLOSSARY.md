@@ -166,6 +166,44 @@ _Avoid_: BR, combat rating
 Which side of the struggle between civilisation and chaos a creature stands on: Lawful, Neutral or Chaotic. Characters and monsters both have one.
 _Avoid_: Ethos, morality
 
+### Hirelings
+
+**Hireling**:
+A creature in the service of an Employer, whether a character or a monster. It has one Employer at a time and can have Hirelings of its own, but it can never end up serving itself, directly or through others. One Hireling entry can stand for several identical creatures.
+_Avoid_: Retainer, henchman (one kind of Hireling), employee
+
+**Hireling Category**:
+What kind of Hireling a creature is: Henchman, Mercenary, Specialist or Follower. Every Hireling has exactly one.
+_Avoid_: Hireling type, class
+
+**Henchman**:
+A Hireling who joins its Employer as a companion and shares the dangers of their adventures, dungeons included. An Employer is expected to have no more than 4 plus their CHA modifier, though the Judge can allow more.
+_Avoid_: Sidekick; using it for every kind of Hireling
+
+**Mercenary**:
+A Hireling who soldiers for pay. Mercenaries fight and stand guard as troops, not as members of an adventuring party.
+_Avoid_: Soldier, guard
+
+**Specialist**:
+A Hireling employed for a craft or a field of knowledge, such as an armourer or a sage. Adventuring is not part of the job unless it calls for that expertise.
+_Avoid_: Expert, craftsman
+
+**Follower**:
+A Hireling who serves as a Henchman does but seeks out the Employer instead of being recruited, once the Employer is of 9th level or higher and has a stronghold. Followers don't count towards the number of Henchmen an Employer can have.
+_Avoid_: Henchman, retinue
+
+**Employer**:
+The character a Hireling serves. Only characters can be Employers.
+_Avoid_: Manager, boss, master
+
+**Loyalty**:
+How devoted a Hireling is to its Employer, from -4 to +4. It starts at 0, changes over time, and adds the Employer's CHA modifier, whatever kind of Hireling it is.
+_Avoid_: Morale (how a creature holds up in a fight)
+
+**Wage**:
+What one Hireling is paid per month, in gold pieces. It can be zero or a fraction. A Hireling entry that stands for several creatures costs that much for each.
+_Avoid_: Upkeep, salary, pay
+
 ### Encounters
 
 **Lair**:
