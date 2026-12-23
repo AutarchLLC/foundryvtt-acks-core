@@ -1,4 +1,4 @@
-/* global Actor, Scene, canvas, fetch, foundry, game, localStorage */
+/* global Actor, Scene, canvas, fetch, foundry, game, localStorage, ui */
 import { test as base, expect } from "@playwright/test";
 import { TEST_USER } from "../scripts/foundry-env.mjs";
 
@@ -61,7 +61,7 @@ async function skipTours(page) {
 
 /**
  * Bring the world back to a known state between tests: no scenes, world actors, items, chat
- * messages or combats, no open sheets, dialogs or token HUD, and the game unpaused.
+ * messages or combats, no open sheets, dialogs, token HUD or notifications, and the game unpaused.
  * @param {import("@playwright/test").Page} page
  */
 export async function resetWorld(page) {
@@ -79,6 +79,7 @@ export async function resetWorld(page) {
       if (ids.length) await collection.documentClass.deleteDocuments(ids);
     }
     if (game.paused) game.togglePause(false, { broadcast: true });
+    ui.notifications.clear();
   });
   // Deleting the viewed scene makes the canvas draw a blank one, asynchronously.
   await page.waitForFunction(() => !canvas.scene && !canvas.loading);

@@ -253,11 +253,17 @@ export default class AcksActor extends Actor {
   }
 
   /**
-   * The stored data of this Employer's Hirelings, sorted by name, and whether the user owns each.
+   * The stored data of this Employer's Hirelings, sorted by name, with what the Hirelings lists need besides: whether
+   * the user owns each, whether it earns Experience, and the morale total its roll adds.
    * @return {object[]}
    */
   getHenchmen() {
-    return this.#findHirelings().map((hireling) => ({ ...hireling.toObject(), isOwner: hireling.isOwner }));
+    return this.#findHirelings().map((hireling) => ({
+      ...hireling.toObject(),
+      isOwner: hireling.isOwner,
+      earnsExperience: hireling.system.earnsExperience,
+      moraleTotal: hireling.system.details.morale,
+    }));
   }
 
   /**
@@ -293,9 +299,9 @@ export default class AcksActor extends Actor {
   }
 
   /**
-   * Hire an actor for this Employer. The link is stored on the Hireling, in one update. If the actor's Hireling tweak
-   * or token link is off, the user is asked first, and the same update turns them on. When the hire is not possible
-   * the user is told why, and nothing changes.
+   * Hire a character or a monster for this Employer. The link is stored on the Hireling, in one update. If the actor's
+   * Hireling tweak or token link is off, the user is asked first, and the same update turns them on. When the hire is
+   * not possible the user is told why, and nothing changes.
    * @param {string} subActorId  Id of the world actor to hire
    * @return {Promise<void>}
    */
@@ -326,8 +332,8 @@ export default class AcksActor extends Actor {
       error = "ACKS.error.HenchmanCharacter";
     } else if (this.pack) {
       error = "ACKS.error.EmployerNotInWorld";
-    } else if (hireling?.type !== ACTOR_TYPE.PC) {
-      error = "ACKS.error.HenchmanMonster";
+    } else if (!hireling) {
+      error = "ACKS.error.HirelingNotInWorld";
     } else if (!this.isOwner || !hireling.isOwner) {
       error = "ACKS.error.HirePermission";
     } else if (this.#serves(hireling)) {

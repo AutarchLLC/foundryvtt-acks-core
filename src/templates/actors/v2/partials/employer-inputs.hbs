@@ -1,0 +1,10 @@
+{{!-- Employer (read-only) and Hireling Category of an actor sheet header --}}
+<div class="form-group flex-2">
+  <label for="{{@root.partId}}-employerName">{{localize 'ACKS.employer'}}</label>
+  <div class="form-fields">
+    <input type="text" value="{{managerName}}" disabled id="{{@root.partId}}-employerName" data-dtype="String"/>
+  </div>
+</div>
+
+{{formGroup actorFields.retainer.fields.category label="ACKS.hireling.category" value=system.retainer.category
+            rootId=@root.partId localize=true classes="flex-2"}}

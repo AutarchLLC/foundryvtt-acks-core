@@ -26,6 +26,11 @@ export const registerHelpers = async function () {
     }
   });
 
+  // The value, or a dash when there is none. Zero is a value.
+  Handlebars.registerHelper("orDash", function (value) {
+    return value === null || value === undefined || value === "" ? "—" : value;
+  });
+
   Handlebars.registerHelper("add", function (lh, rh) {
     return parseInt(lh) + parseInt(rh);
   });

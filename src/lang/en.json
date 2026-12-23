@@ -620,7 +620,7 @@
   "ACKS.Effect.Source": "Source",
 
   "ACKS.error.HenchmanCharacter": "Hireling must be dropped on a character only",
-  "ACKS.error.HenchmanMonster": "Hireling must be of character type",
+  "ACKS.error.HirelingNotInWorld": "Only an actor in the world can be a Hireling. Import it into the world first.",
   "ACKS.error.NotEnoughMoney": "Not enough money !",
   "ACKS.error.ActorLinked": "Actor must be a linked Actor (see Token settings of the actor)",
   "ACKS.error.HenchmanAlready": "Hireling already added to another actor",
