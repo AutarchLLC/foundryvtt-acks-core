@@ -24,7 +24,7 @@ export default class ActorCommonTemplate {
         wage: wageField(),
         // the Employer: the only place the link is stored
         managerid: employerField(),
-        // hireling category (henchman / mercenary / specialist)
+        // Hireling Category
         category: new StringField({ choices: ACKS.hireling_categories, required: true, initial: "henchman" }),
         // number of hirelings of this type?
         quantity: new NumberField({ initial: 1 }),

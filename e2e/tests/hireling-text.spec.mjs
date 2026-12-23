@@ -64,14 +64,14 @@ test.describe("hireling text comes from the language file", () => {
 
   test("in the headings of the Hirelings tab", async ({ page }) => {
     const employerId = await createLinkedCharacter(page, "Aria");
-    for (const category of ["henchman", "mercenary", "specialist"]) {
+    for (const category of ["henchman", "follower", "mercenary", "specialist"]) {
       const hirelingId = await createLinkedCharacter(page, `A ${category}`, { retainer: { enabled: true, category } });
       await hire(page, employerId, hirelingId);
     }
 
     const tab = await openActorSheetTab(page, employerId, "hirelings");
 
-    for (const heading of ["Henchmen", "Mercenaries", "Specialists"]) {
+    for (const heading of ["Henchmen", "Followers", "Mercenaries", "Specialists"]) {
       await expect(tab.getByText(`${MARK}${heading}`, { exact: true })).toBeVisible();
     }
   });
