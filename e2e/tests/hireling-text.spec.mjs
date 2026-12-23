@@ -119,8 +119,8 @@ test.describe("text that means any Hireling says so", () => {
     await hire(page, monsterId, hirelingId);
     await expect(errors.filter({ hasText: "Hireling must be dropped on a character only" })).toBeVisible();
 
-    await hire(page, employerId, monsterId);
-    await expect(errors.filter({ hasText: "Hireling must be of character type" })).toBeVisible();
+    await hire(page, employerId, "missing000000000");
+    await expect(errors.filter({ hasText: "Only an actor in the world can be a Hireling" })).toBeVisible();
 
     await hire(page, otherId, hirelingId);
     await hire(page, employerId, hirelingId);

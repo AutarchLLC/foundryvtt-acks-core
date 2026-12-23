@@ -63,6 +63,13 @@
 
     </div>
 
+    {{#if system.retainer.enabled}}
+      <div class="flexrow">
+        <!-- Employer and Hireling Category -->
+        {{>employerInputs}}
+      </div>
+    {{/if}}
+
     <div class="flexrow">
 
       <!-- HP -->

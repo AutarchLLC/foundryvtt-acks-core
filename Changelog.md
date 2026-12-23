@@ -53,6 +53,14 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 - **Follower** is a new hireling category, next to Henchman, Mercenary and Specialist. Followers have their own list on
   the Hirelings tab, and their wages count in the total. Existing hirelings keep their category.
 
+### Monsters as hirelings
+- Monsters can be hired: drop one on a character's sheet. Hiring turns on the monster's Hireling setting and links its
+  token, after asking. A hired monster works like any other hireling, in any category, and starts as a Henchman. Only
+  characters can be employers.
+- A monster with the Hireling setting on shows its employer and category in its sheet header.
+- The Hirelings lists show a dash where a hireling has no value, such as a monster's class and level, and the morale
+  its roll adds, with the CHA modifier for monsters.
+
 ### Monsters that earn Experience
 - Actor Tweaks has a new **Can earn XP** switch for monsters, off by default. A monster with it on takes part in Deal XP
   by its Experience Share and Bonus Experience, and shows Experience and Next level in its sheet header. It starts with
