@@ -3,6 +3,7 @@ import { ACKS } from "../../../config.mjs";
 import { CREATURE_SIZE, CREATURE_SIZE_CHOICES } from "../../../constants.mjs";
 import MovementField from "../fields/movement-field.mjs";
 import { baseHealingRateField } from "./base-healing-rate.mjs";
+import { wageField } from "./wage.mjs";
 
 const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
@@ -18,9 +19,8 @@ export default class ActorCommonTemplate {
         enabled: new BooleanField({ initial: false }),
         // loyalty score, can range from -4 to +4
         loyalty: new NumberField({ integer: true, min: -4, max: 4, initial: 0 }),
-        // hireling's wage in GP.
-        // TODO: Not sure why it is a String, maybe convert to Number?
-        wage: new StringField({ blank: true, initial: "" }),
+        // Wage: gp per month for one Hireling
+        wage: wageField(),
         // boss actor's id
         // TODO: maybe change to DocumentUUIDField?
         managerid: new StringField({ blank: true, initial: "" }),

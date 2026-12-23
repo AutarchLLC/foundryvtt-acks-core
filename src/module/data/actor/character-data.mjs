@@ -10,6 +10,7 @@ import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
+import { migrateWageText } from "./templates/wage.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
 import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
@@ -215,6 +216,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
     ActorCommonTemplate.migrateInitiativeToManual(source);
+
+    // Migration 17: wage text → a number of gp
+    migrateWageText(source);
 
     return super.migrateData(source);
   }

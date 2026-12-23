@@ -63,7 +63,7 @@ src/module/migration/
 | `migration.mjs` | Entry point; called from `acks.mjs` `ready` hook; re-exports `CURRENT_SCHEMA_VERSION` and `isCurrentSchema()` |
 | `schema-version.mjs` | Holds `CURRENT_SCHEMA_VERSION` and `isCurrentSchema()`. Has no imports, so data models can import it without joining the migration ↔ data model import cycle |
 | `migration-util.mjs` | `MigrationUtil.markPropertyForDeletion()` — marks a stored field for deletion |
-| `migration-base.mjs` | `MigrationBase` — base class; override `updateActor()` and/or `updateItem()` |
+| `migration-base.mjs` | `MigrationBase` — base class; override `updateActor()` and/or `updateItem()`, and optionally `report()` |
 | `migration-list.mjs` | `MigrationList.fromVersionTo(from, to)` — filters and instantiates pending migrations |
 | `migration-runner.mjs` | `MigrationRunner` — runs phases; handles world actors, items, token deltas, compendiums |
 | `migrations/index.mjs` | Barrel file; add one export per migration class here |
@@ -123,7 +123,7 @@ For each phase, the runner processes these targets in order:
 
 1. **World Actors** — including all their embedded items.
 2. **World Items** — standalone items in the Items sidebar.
-3. **Unlinked Token Deltas** — `ActorDelta` data for unlinked tokens in every scene. A delta stores no actor type, so the runner gives its source the synthetic actor's `type` (not written back). Linked tokens are skipped because they derive their data from the world actor. A delta that only adds or overrides effects (no `system` overrides behind the current schema) is migrated for its effects alone: migrations see the synthetic actor's `system` for context, but only effect changes are written.
+3. **Unlinked Token Deltas** — `ActorDelta` data for unlinked tokens in every scene. A delta stores no actor type, so the runner gives its source the synthetic actor's `type`, and the token's `name` if the delta has none (neither is written back). Linked tokens are skipped because they derive their data from the world actor. A delta that only adds or overrides effects (no `system` overrides behind the current schema) is migrated for its effects alone: migrations see the synthetic actor's `system` for context, but only effect changes are written.
 4. **World-owned Compendium Packs** — packs whose `packageType === "world"`. System and module packs are **read-only** at runtime and are not touched here; they rely on `migrateData()` instead.
 
 For actors, the runner:
@@ -423,6 +423,7 @@ src/module/migration/runner/migration-base.mjs
 | `requiresFlush` | `boolean` | Default `false`. Set to `true` if subsequent migrations depend on this migration's DB writes being committed first. |
 | `async updateActor(source)` | method | Override to migrate actor data. Receives raw actor plain object. |
 | `async updateItem(source, actorSource)` | method | Override to migrate item data. `actorSource` is the parent actor or `null`. |
+| `async report()` | method | Override to tell the GM what could not be converted (see `m17-wage-as-number.mjs`). Called once after all documents, even if the runner stopped on an error. |
 
 ### `MigrationUtil`
 
@@ -456,7 +457,7 @@ src/module/migration/runner/migration-runner.mjs
 | Method | Description |
 |--------|-------------|
 | `needsMigration(current, latest)` | Returns `true` if `current < latest`. |
-| `async runMigration()` | Runs all phases across world actors, world items, scene tokens, and world compendiums. |
+| `async runMigration()` | Runs all phases across world actors, world items, scene tokens, and world compendiums, then each migration's `report()`. |
 | `static async resetSchemaVersions(resetVersion = 0)` | **Dev only.** Resets all `_schemaVersion` fields and the world setting to the given version. Never call in production. |
 
 ---

@@ -13,6 +13,7 @@ import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
+import { migrateWageText } from "./templates/wage.mjs";
 import { migrateBiographyToEntryNotes, monsterEntryField } from "./templates/monster-entry.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
@@ -199,6 +200,8 @@ export default class MonsterData extends ActorBaseData {
     migrateBaseHealingRate(source);
     // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
     ActorCommonTemplate.migrateInitiativeToManual(source);
+    // Migration 17: wage text → a number of gp
+    migrateWageText(source);
 
     return super.migrateData(source);
   }
