@@ -256,17 +256,21 @@ export default class AcksActor extends Actor {
 
   /**
    * This Employer's Hirelings by category, as {@link getHenchmen} gives them.
-   * @return {{henchman: object[], mercenary: object[], specialist: object[]}}
+   * @return {{henchman: object[], follower: object[], mercenary: object[], specialist: object[]}}
    */
   getHirelings() {
     const hirelings = this.getHenchmen();
 
     const henchman = [];
+    const follower = [];
     const mercenary = [];
     const specialist = [];
 
     for (const hireling of hirelings) {
       switch (hireling.system.retainer.category) {
+        case "follower":
+          follower.push(hireling);
+          break;
         case "mercenary":
           mercenary.push(hireling);
           break;
@@ -279,7 +283,7 @@ export default class AcksActor extends Actor {
       }
     }
 
-    return { henchman, mercenary, specialist };
+    return { henchman, follower, mercenary, specialist };
   }
 
   /**

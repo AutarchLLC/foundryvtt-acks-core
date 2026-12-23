@@ -49,6 +49,10 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 
 > ⚠️ **Breaking change for macros and modules:** `system.retainer.wage` is a number, not text.
 
+### Followers
+- **Follower** is a new hireling category, next to Henchman, Mercenary and Specialist. Followers have their own list on
+  the Hirelings tab, and their wages count in the total. Existing hirelings keep their category.
+
 ## Release 14.2.0
 
 > Your world's data is updated automatically the first time a GM loads it. **Back up your world before upgrading.**

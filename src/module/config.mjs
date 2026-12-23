@@ -293,6 +293,7 @@ export const ACKS = {
   },
   hireling_categories: {
     henchman: "ACKS.hireling.henchman",
+    follower: "ACKS.hireling.follower",
     mercenary: "ACKS.hireling.mercenary",
     specialist: "ACKS.hireling.specialist",
   },

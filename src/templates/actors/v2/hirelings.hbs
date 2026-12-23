@@ -11,15 +11,23 @@
       </section>
 
       {{#if hirelings.henchman}}
-        {{> hirelingList hirelings=hirelings.henchman title=(localize "ACKS.hireling.henchmen") owner=owner }}
+        {{> hirelingList category="henchman" hirelings=hirelings.henchman title=(localize "ACKS.hireling.henchmen")
+                         owner=owner }}
+      {{/if}}
+
+      {{#if hirelings.follower}}
+        {{> hirelingList category="follower" hirelings=hirelings.follower title=(localize "ACKS.hireling.followers")
+                         owner=owner }}
       {{/if}}
 
       {{#if hirelings.mercenary}}
-        {{> hirelingList hirelings=hirelings.mercenary title=(localize "ACKS.hireling.mercenaries") owner=owner }}
+        {{> hirelingList category="mercenary" hirelings=hirelings.mercenary title=(localize "ACKS.hireling.mercenaries")
+                         owner=owner }}
       {{/if}}
 
       {{#if hirelings.specialist}}
-        {{> hirelingList hirelings=hirelings.specialist title=(localize "ACKS.hireling.specialists") owner=owner }}
+        {{> hirelingList category="specialist" hirelings=hirelings.specialist title=(localize "ACKS.hireling.specialists")
+                         owner=owner }}
       {{/if}}
 
     </div>

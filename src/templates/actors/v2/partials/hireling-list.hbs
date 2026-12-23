@@ -1,8 +1,9 @@
 {{! PARAMS:  }}
+{{!   category - Hireling Category of the list, a key of CONFIG.ACKS.hireling_categories }}
 {{!   hirelings - array of stored AcksActor data, each with isOwner }}
 {{!   title - string title for the section }}
 {{!   owner - boolean: does the user own the Employer? }}
-<section class="item-list-section">
+<section class="item-list-section" data-category="{{category}}">
 
   <div class="list-header">
 
