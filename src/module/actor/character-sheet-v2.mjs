@@ -243,7 +243,19 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
   }
 
   /**
-   * Handle a dropped Actor on the Actor Sheet.
+   * Accept drops on another user's character too, so that a dropped Actor gets the message why it can't be hired.
+   * Every other drop handler checks the ownership itself.
+   * @param {string} selector
+   * @return {boolean}
+   * @protected
+   * @override
+   */
+  _canDragDrop(selector) {
+    return super._canDragDrop(selector) || !this.actor.isOwner;
+  }
+
+  /**
+   * Handle a dropped Actor on the Actor Sheet: hire it.
    * @param {DragEvent} event     The initiating drop event
    * @param {Actor} actor         The dropped Actor document
    * @returns {Promise<Actor|null|undefined>} A Promise resolving to an Actor identical or related to the dropped Actor
@@ -252,12 +264,7 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
    * @protected
    */
   async _onDropActor(event, actor) {
-    if (!this.actor.isOwner) {
-      return null;
-    }
-    const actorId = actor.id;
-    await this.actor.addHenchman(actorId);
-    // TODO: make sure this returns Actor after Hireling handling rework
+    await this.actor.addHenchman(actor.id);
     return null;
   }
 }

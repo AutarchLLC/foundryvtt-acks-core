@@ -11,6 +11,13 @@ export default class MigrationBase {
   requiresFlush = false;
 
   /**
+   * Read what this migration needs to know about more than one document. Called once, before any pending migration
+   * writes anything, earlier phases included.
+   * @return {Promise<void>}
+   */
+  async prepare() {}
+
+  /**
    * Migrate a single actor. Mutate `source` in place.
    *
    * `source` is the actor's stored data as the server holds it, legacy keys included. Only
@@ -36,6 +43,9 @@ export default class MigrationBase {
    * To delete a field from the DB use MigrationUtil.markPropertyForDeletion().
    *
    * @param {object} source  Actor plain object. Mutate in place.
+   * @param {object} [context]
+   * @param {boolean} [context.isWorldActor]  Is this an actor of the world, not one in a compendium or a token delta?
+   *                                          Ids do not tell: a compendium actor can share its id with a world actor.
    * @return {Promise<void>}
    *
    * @example <caption>A — Rename a field</caption>
@@ -65,7 +75,7 @@ export default class MigrationBase {
    * source.items = source.items.filter((i) => i.type !== "money" || i.name !== "Obsolete Currency");
    */
   // eslint-disable-next-line no-unused-vars
-  async updateActor(source) {}
+  async updateActor(source, context = {}) {}
 
   /**
    * Migrate a single item's own fields. Mutate `source` in place.

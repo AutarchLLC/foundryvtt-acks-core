@@ -39,6 +39,9 @@ export default class MigrationRunner {
   }
 
   async runMigration() {
+    for (const migration of this.#migrations) {
+      await migration.prepare();
+    }
     try {
       for (const phase of this.#buildPhases()) {
         await this.#migrateWorldActors(phase);
@@ -102,7 +105,7 @@ export default class MigrationRunner {
     const actorUpdates = [];
     for (const actor of game.actors) {
       const source = stored.get(actor.id);
-      const update = source && (await this.#migrateActor(actor, source, migrations));
+      const update = source && (await this.#migrateActor(actor, source, migrations, { isWorldActor: true }));
       if (update) {
         actorUpdates.push(update);
       }
@@ -270,12 +273,13 @@ export default class MigrationRunner {
    * @param {Actor} actor      Loaded Actor document.
    * @param {object} source    The actor's stored data. Mutated in place.
    * @param {MigrationBase[]} migrations
+   * @param {object} [context]  Passed to {@link MigrationBase#updateActor}
    * @returns {Promise<object|null>}  The actor's update (see {@link MigrationRunner.#actorUpdate}),
    *                                  or null if the actor was already at the target version.
    */
-  async #migrateActor(actor, source, migrations) {
+  async #migrateActor(actor, source, migrations, context) {
     const original = foundry.utils.deepClone(source);
-    if (!(await this.#applyActorMigrations(source, migrations))) {
+    if (!(await this.#applyActorMigrations(source, migrations, context))) {
       return null;
     }
     await this.#commitEmbedded(actor, "Item", original.items, source.items);
@@ -301,9 +305,10 @@ export default class MigrationRunner {
    *
    * @param {object} source  Stored actor data (already deep-cloned). Mutated in place.
    * @param {MigrationBase[]} migrations
+   * @param {object} [context]  Passed to {@link MigrationBase#updateActor}
    * @returns {Promise<boolean>}  False if the actor was already at that version (nothing ran).
    */
-  async #applyActorMigrations(source, migrations) {
+  async #applyActorMigrations(source, migrations, context = {}) {
     const targetVersion = MigrationRunner.#targetVersion(migrations);
     const actorVersion = MigrationRunner.#storedVersion(source);
     if (actorVersion >= targetVersion) {
@@ -314,7 +319,7 @@ export default class MigrationRunner {
       if (migration.version <= actorVersion) {
         continue;
       }
-      await migration.updateActor(source);
+      await migration.updateActor(source, context);
       for (const item of source.items ?? []) {
         if (migration.version > MigrationRunner.#storedVersion(item)) {
           await migration.updateItem(item, source);

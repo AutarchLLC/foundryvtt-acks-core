@@ -13,6 +13,7 @@ import MonsterDetailsMigration from "./templates/monster-details.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
+import { migrateEmployerId } from "./templates/employer.mjs";
 import { migrateWageText } from "./templates/wage.mjs";
 import { migrateBiographyToEntryNotes, monsterEntryField } from "./templates/monster-entry.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
@@ -202,6 +203,8 @@ export default class MonsterData extends ActorBaseData {
     ActorCommonTemplate.migrateInitiativeToManual(source);
     // Migration 17: wage text → a number of gp
     migrateWageText(source);
+    // Migration 18: an empty or malformed Employer id → null; the stored henchmenList is dropped by the schema
+    migrateEmployerId(source);
 
     return super.migrateData(source);
   }

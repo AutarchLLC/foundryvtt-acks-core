@@ -58,7 +58,7 @@ test.describe("hireling text comes from the language file", () => {
 
     await hireDialog.locator('button[data-action="yes"]').click();
     await expect
-      .poll(() => page.evaluate((id) => game.actors.get(id).system.retainer.managerid, hirelingId))
+      .poll(() => page.evaluate((id) => game.actors.get(id).system.retainer.managerid?.id, hirelingId))
       .toBe(employerId);
   });
 

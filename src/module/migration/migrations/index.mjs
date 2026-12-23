@@ -15,3 +15,4 @@ export { Migration14MonsterEntry } from "./m14-monster-entry.mjs";
 export { Migration15BaseHealingRate } from "./m15-base-healing-rate.mjs";
 export { Migration16InitiativeManualModifier } from "./m16-initiative-manual-modifier.mjs";
 export { Migration17WageAsNumber } from "./m17-wage-as-number.mjs";
+export { Migration18EmployerLink } from "./m18-employer-link.mjs";

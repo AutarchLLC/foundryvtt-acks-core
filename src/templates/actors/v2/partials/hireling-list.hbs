@@ -1,7 +1,7 @@
 {{! PARAMS:  }}
-{{!   hirelings - array of duplicates of AcksActor }}
+{{!   hirelings - array of stored AcksActor data, each with isOwner }}
 {{!   title - string title for the section }}
-{{!   owner - boolean }}
+{{!   owner - boolean: does the user own the Employer? }}
 <section class="item-list-section">
 
   <div class="list-header">
@@ -21,9 +21,7 @@
     <div class="item__level">{{localize "ACKS.details.level"}}</div>
     <div class="item__exp-current">{{localize "ACKS.details.experience.baseshort"}}</div>
     <div class="item__exp-next">{{localize "ACKS.details.experience.nextshort"}}</div>
-    {{#if owner}}
-      <div class="list-header__controls controls__hireling"></div>
-    {{/if}}
+    <div class="list-header__controls controls__hireling"></div>
 
   </div>
 
@@ -79,15 +77,15 @@
             <div class="item__exp-next">{{hireling.system.details.xp.next}}</div>
 
             <!-- Hireling Controls -->
-            {{#if ../owner}}
-              <div class="list-header__controls controls__hireling">
+            <div class="list-header__controls controls__hireling">
 
+              {{#if (or ../owner hireling.isOwner)}}
                 <a class="item-control" data-tooltip='{{localize "ACKS.Delete"}}' data-action="hirelingDelete">
                   <i class="fas fa-trash"></i>
                 </a>
+              {{/if}}
 
-              </div>
-            {{/if}}
+            </div>
 
           </div>
         </li>
