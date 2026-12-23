@@ -1,5 +1,6 @@
-/* global DataTransfer, DragEvent, foundry, game */
+/* global foundry, game */
 import { createActor, dialog, enter, expect, openActorSheet, openActorSheetTab, test } from "../support/foundry.mjs";
+import { dropActor, errorMessage, storedRetainer } from "../support/hirelings.mjs";
 import { readStored } from "../support/stored-data.mjs";
 
 /** What a list shows in a column the Hireling has no value for. */
@@ -22,49 +23,18 @@ const updateActor = (page, id, changes) =>
     [id, changes],
   );
 
-const storedRetainer = async (page, id) => (await readStored(page, "Actor", id)).system.retainer;
-
-const errorMessage = (page, text) => page.locator("#notifications .notification.error").filter({ hasText: text });
-
-/** Drop an actor on another actor's open sheet, and wait until the sheet has handled it. */
-const dropActor = (page, targetId, uuid) =>
-  page.evaluate(
-    async ([targetId, uuid]) => {
-      const { sheet } = game.actors.get(targetId);
-      const dataTransfer = new DataTransfer();
-      dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
-      const handled = new Promise((resolve) => {
-        const original = sheet._onDropActor;
-        sheet._onDropActor = async function (...args) {
-          delete sheet._onDropActor;
-          const result = original.apply(this, args);
-          resolve();
-          return result;
-        };
-      });
-      sheet.element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
-      await handled;
-    },
-    [targetId, uuid],
-  );
-
 /** The row of a Hireling on an open Hirelings tab. */
 const row = (tab, hirelingId) => tab.locator(`[data-item-id="${hirelingId}"]`);
 
 /**
- * Text of the columns of a Hireling's row, by the end of their class name.
+ * Text of the columns of a Hireling's row, by column.
  * @param {import("@playwright/test").Locator} hirelingRow
  * @returns {Promise<Record<string, string>>}
  */
 const readColumns = (hirelingRow) =>
-  hirelingRow.evaluate((element) =>
-    Object.fromEntries(
-      ["class", "loyalty", "morale", "wage", "level", "exp-current", "exp-next"].map((key) => [
-        key,
-        element.querySelector(`.item__${key}`).textContent.trim(),
-      ]),
-    ),
-  );
+  hirelingRow
+    .locator("[data-column]")
+    .evaluateAll((cells) => Object.fromEntries(cells.map((cell) => [cell.dataset.column, cell.textContent.trim()])));
 
 test.describe("hiring a monster", () => {
   test("by dropping it asks first, then turns on the tweak and links its token", async ({ page }) => {
@@ -79,6 +49,24 @@ test.describe("hiring a monster", () => {
     const stored = await readStored(page, "Actor", monsterId);
     expect(stored.system.retainer).toMatchObject({ enabled: true, managerid: employerId, category: "henchman" });
     expect(stored.prototypeToken.actorLink).toBe(true);
+  });
+
+  test("its duplicate keeps both the Employer and the linked token", async ({ page }) => {
+    const employerId = await createCharacter(page, "Aria");
+    const monsterId = await createMonster(page, "Ogre", { retainer: { enabled: true, managerid: employerId } });
+    await updateActor(page, monsterId, { "prototypeToken.actorLink": true });
+
+    const copyId = await page.evaluate(
+      async (id) => (await game.actors.get(id).clone({ name: "Ogre II" }, { save: true })).id,
+      monsterId,
+    );
+
+    const copy = await readStored(page, "Actor", copyId);
+    expect(copy.system.retainer.managerid).toBe(employerId);
+    expect(copy.prototypeToken.actorLink).toBe(true);
+
+    const freeId = await createMonster(page, "Wild Ogre");
+    expect((await readStored(page, "Actor", freeId)).prototypeToken.actorLink).toBe(false);
   });
 
   test("is refused while it serves another Employer", async ({ page }) => {
@@ -201,21 +189,21 @@ test.describe("a monster in the Hirelings lists", () => {
 
     // the morale is the total its roll adds: 1 stored, 2 from CHA
     const columns = { class: DASH, loyalty: "1", morale: "3", wage: "12.5", level: DASH };
-    expect(await readColumns(row(tab, monsterId))).toEqual({ ...columns, "exp-current": DASH, "exp-next": DASH });
+    expect(await readColumns(row(tab, monsterId))).toEqual({ ...columns, xp: DASH, nextLevel: DASH });
     expect(await readColumns(row(tab, fighterId))).toEqual({
       ...columns,
       class: "Fighter",
       morale: "0",
       level: "2",
-      "exp-current": "2100",
-      "exp-next": "4000",
+      xp: "2100",
+      nextLevel: "4000",
     });
     await expect(tab).not.toContainText(/undefined|NaN|\[object Object\]/);
 
     await updateActor(page, monsterId, { "system.canEarnXp": true });
 
-    await expect(row(tab, monsterId).locator(".item__exp-next")).toHaveText("6000");
-    expect(await readColumns(row(tab, monsterId))).toEqual({ ...columns, "exp-current": "0", "exp-next": "6000" });
+    await expect(row(tab, monsterId).locator('[data-column="nextLevel"]')).toHaveText("6000");
+    expect(await readColumns(row(tab, monsterId))).toEqual({ ...columns, xp: "0", nextLevel: "6000" });
   });
 
   test("counts in the total wages, by its quantity", async ({ page }) => {

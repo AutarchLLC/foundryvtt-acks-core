@@ -1,4 +1,4 @@
-/* global DataTransfer, DragEvent, foundry, game */
+/* global foundry, game */
 import {
   createActor,
   dialog,
@@ -8,6 +8,7 @@ import {
   openActorSheetTab,
   test,
 } from "../support/foundry.mjs";
+import { dropActor, errorMessage, storedRetainer } from "../support/hirelings.mjs";
 import { readStored } from "../support/stored-data.mjs";
 
 /** Fixture user with the Player role (e2e/fixtures/world/users/player.json). */
@@ -73,10 +74,6 @@ const hirelingNames = (page, id) =>
 const employerName = (page, id) =>
   page.evaluate((id) => game.actors.get(id).system.retainer.managerid?.name ?? null, id);
 
-const storedRetainer = async (page, id) => (await readStored(page, "Actor", id)).system.retainer;
-
-const errorMessage = (page, text) => page.locator("#notifications .notification.error").filter({ hasText: text });
-
 /** Count the updates of world actors while an action runs. */
 async function countUpdates(page, action) {
   await page.evaluate(() => {
@@ -89,14 +86,6 @@ async function countUpdates(page, action) {
     return globalThis.actorUpdates;
   });
 }
-
-/** Drop a world actor on another actor's open sheet. */
-const dropActor = (page, sheet, actorId) =>
-  sheet.evaluate((element, uuid) => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
-    element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
-  }, `Actor.${actorId}`);
 
 test.describe("the Employer link", () => {
   test("is stored on the Hireling alone, and the list is sorted by name", async ({ page }) => {
@@ -324,8 +313,8 @@ test.describe("a player", () => {
       const [employerId, hirelingId] = await createPair(page, levels);
       const before = [await readStored(page, "Actor", employerId), await readStored(page, "Actor", hirelingId)];
 
-      const sheet = await openActorSheet(player, employerId);
-      await dropActor(player, sheet, hirelingId);
+      await openActorSheet(player, employerId);
+      await dropActor(player, employerId, `Actor.${hirelingId}`);
 
       await expect(errorMessage(player, "Ask the Judge")).toBeVisible();
       expect([await readStored(page, "Actor", employerId), await readStored(page, "Actor", hirelingId)]).toEqual(
@@ -337,9 +326,9 @@ test.describe("a player", () => {
   test("who owns both hires by dropping, and every client's Employer sheet follows", async ({ page }) => {
     const [employerId, hirelingId] = await createPair(page, { employer: OWNER, hireling: OWNER });
     const gmList = (await openActorSheetTab(page, employerId, "hirelings")).locator("[data-item-id]");
-    const sheet = await openActorSheet(player, employerId);
+    await openActorSheet(player, employerId);
 
-    await dropActor(player, sheet, hirelingId);
+    await dropActor(player, employerId, `Actor.${hirelingId}`);
     await expect(gmList).toHaveCount(1);
 
     // moved by the player, so the GM's client only learns the old Employer from the update

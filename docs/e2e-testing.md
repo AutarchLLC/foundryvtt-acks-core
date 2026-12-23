@@ -62,7 +62,7 @@ JS changes need a page reload (Foundry serves files with `no-store`). CSS, templ
 Tests live in `e2e/tests/*.spec.mjs` and import `test` / `expect` from `e2e/support/foundry.mjs`:
 
 - `page` is a GM page in a freshly reset world: no scenes, world actors, items, chat messages or combats,
-  no open sheets, dialogs or token HUD. World settings are not reset: a test that changes one restores it. The login is shared by all tests, because joining takes a few seconds.
+  no open sheets, dialogs, token HUD or notifications. World settings are not reset: a test that changes one restores it. The login is shared by all tests, because joining takes a few seconds.
 - A test fails if the page throws an uncaught exception, even when its own assertions pass.
 - Helpers: `createActor`, `openActorSheet`, `dialog(page, title)`, `latestChatMessage`.
 - `placeToken(page, actorId, { token, scene })` puts a token on the viewed scene and waits for the canvas
@@ -70,6 +70,7 @@ Tests live in `e2e/tests/*.spec.mjs` and import `test` / `expect` from `e2e/supp
   the next reset deletes the scene, after any canvas animation has finished.
 - `support/stored-data.mjs` seeds and reads documents in their stored (raw) form for migration specs:
   `storeRaw`, `readStored`, `migrateWorldFrom`, `reloadWorld`.
+- `support/hirelings.mjs` has helpers for hiring specs: `dropActor`, `errorMessage`, `storedRetainer`.
 
 Prefer `page.evaluate` against the Foundry API (`game.actors`, `actor.update`, …) for setup and data
 assertions, and real clicks for the behaviour under test (sheet actions, dialogs, chat cards).

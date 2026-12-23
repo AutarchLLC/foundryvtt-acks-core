@@ -245,7 +245,8 @@ export default class MonsterData extends ActorBaseData {
     // Default token prototype settings
     this.parent.updateSource({
       prototypeToken: {
-        actorLink: false,
+        // Hiring links the token, and a duplicated Hireling keeps its Employer, so it keeps the link too
+        actorLink: this.retainer.enabled && this.parent.employerId !== null,
         disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE,
         sight: { enabled: true },
         displayBars: CONST.TOKEN_DISPLAY_MODES.OWNER,

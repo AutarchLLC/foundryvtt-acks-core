@@ -43,7 +43,7 @@
             </div>
 
             <!-- Hireling class -->
-            <div class="item__class">{{orDash hireling.system.details.class}}</div>
+            <div class="item__class" data-column="class">{{orDash hireling.system.details.class}}</div>
 
             <!-- Hireling Count -->
             <div class="item__count">
@@ -52,32 +52,32 @@
             </div>
 
             <!-- Hireling loyalty -->
-            <div class="item__loyalty">
+            <div class="item__loyalty" data-column="loyalty">
               <a data-action="hirelingLoyalty">
                 <i class="fas fa-dice-d20"></i>&nbsp;{{orDash hireling.system.retainer.loyalty}}
               </a>
             </div>
 
             <!-- Hireling morale -->
-            <div class="item__morale">
+            <div class="item__morale" data-column="morale">
               <a data-action="hirelingMorale">
                 <i class="fas fa-dice-d20"></i>&nbsp;{{orDash hireling.moraleTotal}}
               </a>
             </div>
 
             <!-- Hireling wage -->
-            <div class="item__wage">{{orDash hireling.system.retainer.wage}}</div>
+            <div class="item__wage" data-column="wage">{{orDash hireling.system.retainer.wage}}</div>
 
             <!-- Hireling level -->
-            <div class="item__level">{{orDash hireling.system.details.level}}</div>
+            <div class="item__level" data-column="level">{{orDash hireling.system.details.level}}</div>
 
             <!-- Hireling current xp -->
-            <div class="item__exp-current">
+            <div class="item__exp-current" data-column="xp">
               {{orDash (ifThen hireling.earnsExperience hireling.system.details.xp.value null)}}
             </div>
 
             <!-- Hireling xp to next level -->
-            <div class="item__exp-next">
+            <div class="item__exp-next" data-column="nextLevel">
               {{orDash (ifThen hireling.earnsExperience hireling.system.details.xp.next null)}}
             </div>
 
