@@ -150,11 +150,8 @@
   "ACKS.money.valuecopper": "Value (CP)",
   "ACKS.money.valuegold": "Value (gp)",
 
-  "ACKS.Retainer": "Retainer",
   "ACKS.RetainerWage": "Wage",
-  "ACKS.RetainerUpkeep": "Upkeep",
   "ACKS.Loyalty": "Loyalty",
-  "ACKS.LoyaltyShort": "LYL",
   "ACKS.totalWages": "Total Wages",
   "ACKS.availableMoney": "Available Money",
   "ACKS.payWages": "Pay Wages",
@@ -291,7 +288,6 @@
   "ACKS.MortalWounds": "Mortal Wounds",
   "ACKS.Cleaves": "Cleaves",
   "ACKS.favorite": "Favorite",
-  "ACKS.Henchman": "Henchman",
 
   "ACKS.Language": "Language",
   "ACKS.SpokenLanguages": "Spoken Languages",
@@ -314,7 +310,6 @@
   "ACKS.NativePlus10": "Native + 10",
 
   "ACKS.NPCReaction": "NPC Reaction",
-  "ACKS.RetainersMax": "#Retainers",
 
   "ACKS.category.saves": "Saves",
   "ACKS.category.attributes": "Attributes",
@@ -330,7 +325,6 @@
   "ACKS.category.bonuses": "Bonuses",
   "ACKS.category.effects": "Effects",
   "ACKS.category.contents": "Contents",
-  "ACKS.category.henchmen": "Henchmen",
   "ACKS.category.hirelings": "Hirelings",
 
   "ACKS.proficiencyType.general": "General",
@@ -570,7 +564,7 @@
   "ACKS.reaction.Indifferent": "{name} is Indifferent and uninterested",
   "ACKS.reaction.Friendly": "{name} is Friendly and helpful",
 
-  "ACKS.loyalty.check": "Henchman Loyalty Check",
+  "ACKS.loyalty.check": "Hireling Loyalty Check",
   "ACKS.loyalty.hostility": "Becomes Hostile",
   "ACKS.loyalty.resignation": "Tenders Resignation",
   "ACKS.loyalty.grudging": "Grudging Loyalty",
@@ -622,19 +616,24 @@
   "ACKS.Effect.Inactive": "Inactive",
   "ACKS.Effect.Source": "Source",
 
-  "ACKS.error.HenchmanCharacter": "Henchman must be dropped on a character only",
-  "ACKS.error.HenchmanMonster": "Henchman must be of character type",
-  "ACKS.error.HenchmanNot": "Dropped character is not an Henchman (enable it in the Tweaks settings of the actor)",
-  "ACKS.error.HenchmanLinked": "Dropped Henchman must be a linked Actor (see Token settings of the actor)",
+  "ACKS.error.HenchmanCharacter": "Hireling must be dropped on a character only",
+  "ACKS.error.HenchmanMonster": "Hireling must be of character type",
   "ACKS.error.NotEnoughMoney": "Not enough money !",
   "ACKS.error.ActorLinked": "Actor must be a linked Actor (see Token settings of the actor)",
-  "ACKS.error.HenchmanAlready": "Henchman already added to another actor",
+  "ACKS.error.HenchmanAlready": "Hireling already added to another actor",
   "ACKS.employer": "Employer",
-  "ACKS.hirelings": "Hirelings",
   "ACKS.hireling.mercenary": "Mercenary",
   "ACKS.hireling.henchman": "Henchman",
   "ACKS.hireling.specialist": "Specialist",
   "ACKS.hireling.category": "Category",
+  "ACKS.hireling.henchmen": "Henchmen",
+  "ACKS.hireling.mercenaries": "Mercenaries",
+  "ACKS.hireling.specialists": "Specialists",
+  "ACKS.hireling.maxHenchmen": "Maximum number of Henchmen",
+  "ACKS.hireling.loyalty": "Hireling Loyalty",
+  "ACKS.hireling.morale": "Hireling Morale",
+  "ACKS.hireling.hireTitle": "Assign {hireling} as a Hireling of {employer}?",
+  "ACKS.hireling.hireMessage": "This turns on the Hireling setting of the actor and links its token to the actor.",
 
   "ACKS.Welcome.Title": "Welcome!",
 
