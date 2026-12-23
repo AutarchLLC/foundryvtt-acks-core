@@ -37,7 +37,7 @@ and more are available separately.
 - Attributes, class powers, and proficiency modifiers applied to character sheet
 - Encumbrance rules, including encumbrance bar to reflect speed
 - Initiative rules, including readying, delaying, and tie-breaking by group size
-- Morale and Loyalty tracking for Henchmen
+- Morale and Loyalty tracking for Hirelings
 - Party-based surprise rolls to start encounters
 - Party-based evasion rolls to end encounters
 - Spellcasting

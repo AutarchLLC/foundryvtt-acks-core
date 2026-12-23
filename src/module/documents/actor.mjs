@@ -254,8 +254,8 @@ export default class AcksActor extends Actor {
     if (!henchman) {
       return;
     }
-    const title = `Assign ${henchman.name} as a Hireling of ${this.name} ?`; // TODO: localize
-    const message = "It will enable the Hireling flag in the actor, as well as a linked token actor."; // TODO: localize
+    const title = game.i18n.format("ACKS.hireling.hireTitle", { hireling: henchman.name, employer: this.name });
+    const message = game.i18n.localize("ACKS.hireling.hireMessage");
 
     const result = await ACKSDialog.confirm(title, message);
 
