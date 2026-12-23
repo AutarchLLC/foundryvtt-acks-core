@@ -76,47 +76,75 @@ export default class AcksActor extends Actor {
     ) {
       foundry.utils.setProperty(changes, "flags.acks.isNew", false);
     }
+
+    const retainer = changes.system?.retainer;
+    // An actor that stops being a Hireling leaves its Employer
+    if (retainer?.enabled === false) retainer.managerid = null;
+    // Every client has to re-render the old Employer's sheet, and by then only the new Employer is known. The options
+    // are shared by all the actors of one update operation, so the id is kept per actor.
+    if (retainer?.managerid !== undefined && this.employerId) {
+      foundry.utils.setProperty(options, `acks.previousEmployers.${this.id}`, this.employerId);
+    }
     return allowed;
   }
 
-  async _onUpdate(changed, options, userId) {
-    if (this.type === ACTOR_TYPE.PC && this.system.retainer?.enabled && this.system.retainer?.managerid !== "") {
-      let manager = game.actors.get(this.system.retainer.managerid);
-      if (manager && manager.sheet.rendered) {
-        manager.sheet.render();
-      }
-    }
-    if (changed.system?.retainer?.enabled === false && this.system.retainer.managerid !== "") {
-      this.#releaseFromManager(userId);
-    }
-    await super._onUpdate(changed, options, userId);
+  /** @override */
+  _onCreate(data, options, userId) {
+    super._onCreate(data, options, userId);
+    if (!this.#isWorldActor) return;
+    AcksActor.#renderSheets([this.employerId, ...this.#hirelingIds]);
   }
 
-  /**
-   * Remove this actor from its manager's henchmen list. Document events fire on every client, so only one
-   * client acts: the user who made the change if they own the manager, otherwise the active GM.
-   * @param {string} userId  The user who triggered the change
-   */
-  #releaseFromManager(userId) {
-    const manager = game.actors.get(this.system.retainer.managerid);
-    if (!manager) return;
-    const requester = game.users.get(userId);
-    const handler = manager.testUserPermission(requester, "OWNER") ? requester : game.users.activeGM;
-    if (handler?.isSelf) manager.delHenchman(this.id);
+  /** @override */
+  _onUpdate(changed, options, userId) {
+    super._onUpdate(changed, options, userId);
+    if (!this.#isWorldActor) return;
+    const related = [this.employerId, options.acks?.previousEmployers?.[this.id]];
+    if (changed.name !== undefined) related.push(...this.#hirelingIds);
+    AcksActor.#renderSheets(related);
   }
 
-  /**
-   * Post-process a deletion operation for a single Document instance. Post-operation events occur for all connected
-   * clients.
-   *
-   * @param {object} options            Additional options which modify the deletion request
-   * @param {string} userId             The id of the User requesting the document update
-   * @protected
-   */
+  /** @override */
   _onDelete(options, userId) {
     super._onDelete(options, userId);
-    if (this.system.retainer?.enabled && this.system.retainer?.managerid) {
-      this.#releaseFromManager(userId);
+    if (!this.#isWorldActor) return;
+    AcksActor.#renderSheets([this.employerId, ...this.#hirelingIds]);
+  }
+
+  /**
+   * Is this an actor of the world, not one in a compendium or the synthetic actor of an unlinked token? Only world
+   * actors are Employers and Hirelings.
+   * @return {boolean}
+   */
+  get #isWorldActor() {
+    return !this.pack && !this.isToken;
+  }
+
+  /**
+   * The stored id of this actor's Employer, also when that actor is not in the world.
+   * `system.retainer.managerid` reads as the Employer itself.
+   * @return {string|null}
+   */
+  get employerId() {
+    return this._source.system.retainer?.managerid ?? null;
+  }
+
+  /**
+   * Ids of the world actors that name this one as their Employer, whether or not it is still in the world.
+   * @return {string[]}
+   */
+  get #hirelingIds() {
+    return game.actors.filter((actor) => actor.employerId === this.id).map((actor) => actor.id);
+  }
+
+  /**
+   * Re-render the open sheets of these actors. A sheet shows data of the actor's Employer or Hirelings, which changes
+   * without any change to the actor itself.
+   * @param {(string|null|undefined)[]} ids  Actor ids; unknown and empty ones are skipped
+   */
+  static #renderSheets(ids) {
+    for (const id of new Set(ids)) {
+      game.actors.get(id)?.render(false);
     }
   }
 
@@ -204,29 +232,34 @@ export default class AcksActor extends Actor {
     return this.system.scores.wis.mod;
   }
 
-  getHenchmen() {
-    //TODO: remake so we are working with DocumentUUIDField
-    if (this.type !== ACTOR_TYPE.PC) {
+  /**
+   * This Employer's Hirelings: the world actors with the Hireling tweak on that name it, sorted by name. Goes through
+   * every world actor, so never call it during data preparation.
+   * @return {AcksActor[]}
+   */
+  #findHirelings() {
+    if (this.type !== ACTOR_TYPE.PC || this.pack) {
       return [];
     }
-
-    const subActors = [];
-    for (const id of this.system.henchmenList) {
-      const hireling = game.actors.get(id);
-      if (hireling) {
-        const hirelingCopy = foundry.utils.duplicate(hireling);
-        subActors.push(hirelingCopy);
-      }
-    }
-    return subActors;
+    return game.actors
+      .filter((actor) => actor.system.retainer?.enabled && actor.employerId === this.id)
+      .sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
   }
 
   /**
-   *
-   * @return {{henchman: string[], mercenary: string[], specialist: string[]}}
+   * The stored data of this Employer's Hirelings, sorted by name, and whether the user owns each.
+   * @return {object[]}
+   */
+  getHenchmen() {
+    return this.#findHirelings().map((hireling) => ({ ...hireling.toObject(), isOwner: hireling.isOwner }));
+  }
+
+  /**
+   * This Employer's Hirelings by category, as {@link getHenchmen} gives them.
+   * @return {{henchman: object[], mercenary: object[], specialist: object[]}}
    */
   getHirelings() {
-    const hirelings = this.getHenchmen() ?? [];
+    const hirelings = this.getHenchmen();
 
     const henchman = [];
     const mercenary = [];
@@ -249,73 +282,84 @@ export default class AcksActor extends Actor {
     return { henchman, mercenary, specialist };
   }
 
-  async requestHenchman(subActorId) {
-    const henchman = game.actors.get(subActorId);
-    if (!henchman) {
-      return;
-    }
-    const title = game.i18n.format("ACKS.hireling.hireTitle", { hireling: henchman.name, employer: this.name });
-    const message = game.i18n.localize("ACKS.hireling.hireMessage");
-
-    const result = await ACKSDialog.confirm(title, message);
-
-    if (result) {
-      await henchman.update({ "system.retainer.enabled": true, "prototypeToken.actorLink": true });
-      await this.addHenchman(subActorId);
-    }
-  }
-
+  /**
+   * Hire an actor for this Employer. The link is stored on the Hireling, in one update. If the actor's Hireling tweak
+   * or token link is off, the user is asked first, and the same update turns them on. When the hire is not possible
+   * the user is told why, and nothing changes.
+   * @param {string} subActorId  Id of the world actor to hire
+   * @return {Promise<void>}
+   */
   async addHenchman(subActorId) {
-    if (this.type !== ACTOR_TYPE.PC) {
-      ui.notifications.error(game.i18n.localize("ACKS.error.HenchmanCharacter"));
-      return;
-    }
-    const npc = game.actors.get(subActorId);
-    if (npc?.type !== ACTOR_TYPE.PC) {
-      ui.notifications.error(game.i18n.localize("ACKS.error.HenchmanMonster"));
-      return;
-    }
-    if (!npc?.system.retainer?.enabled) {
-      await this.requestHenchman(subActorId);
-      return;
-    }
-    // Check if it is a linked character
-    if (!npc.prototypeToken.actorLink) {
-      await this.requestHenchman(subActorId);
-      return;
-    }
-    // Check if the owner is a  linked character
-    if (!this.prototypeToken.actorLink) {
-      ui.notifications.error(game.i18n.localize("ACKS.error.ActorLinked"));
-      return;
-    }
-    // Check if the henchman is already in another actor
-    const henchmen = game.actors.filter((a) => a.type === ACTOR_TYPE.PC && a.system.henchmenList.includes(subActorId));
-    if (henchmen.length > 0) {
-      ui.notifications.error(game.i18n.localize("ACKS.error.HenchmanAlready"));
-      return;
-    }
-    const subActors = foundry.utils.duplicate(this.system.henchmenList);
-    subActors.push(subActorId);
-    await this.update({ "system.henchmenList": subActors });
+    const hireling = game.actors.get(subActorId);
+    if (!this.#checkHire(hireling)) return;
 
-    // Set the name of the manager in the henchman data
-    await npc.update({ "system.retainer.managerid": this.id });
+    const update = { "system.retainer.managerid": this.id };
+    if (!hireling.system.retainer.enabled || !hireling.prototypeToken.actorLink) {
+      const title = game.i18n.format("ACKS.hireling.hireTitle", { hireling: hireling.name, employer: this.name });
+      const message = game.i18n.localize("ACKS.hireling.hireMessage");
+      // Either actor can change while the dialog is open
+      if (!(await ACKSDialog.confirm(title, message)) || !this.#checkHire(game.actors.get(subActorId))) return;
+      Object.assign(update, { "system.retainer.enabled": true, "prototypeToken.actorLink": true });
+    }
+    await hireling.update(update);
   }
 
+  /**
+   * Can this actor hire the given one? Shows an error if not.
+   * @param {AcksActor|undefined} hireling
+   * @return {boolean}
+   */
+  #checkHire(hireling) {
+    const names = { hireling: hireling?.name, employer: this.name };
+    let error = null;
+    if (this.type !== ACTOR_TYPE.PC) {
+      error = "ACKS.error.HenchmanCharacter";
+    } else if (this.pack) {
+      error = "ACKS.error.EmployerNotInWorld";
+    } else if (hireling?.type !== ACTOR_TYPE.PC) {
+      error = "ACKS.error.HenchmanMonster";
+    } else if (!this.isOwner || !hireling.isOwner) {
+      error = "ACKS.error.HirePermission";
+    } else if (this.#serves(hireling)) {
+      error = "ACKS.error.HirelingLoop";
+    } else if (hireling.system.retainer.enabled && hireling.system.retainer.managerid) {
+      error = "ACKS.error.HenchmanAlready";
+    } else if (!this.prototypeToken.actorLink) {
+      error = "ACKS.error.ActorLinked";
+    }
+    if (error) ui.notifications.error(game.i18n.format(error, names));
+    return !error;
+  }
+
+  /**
+   * Is the given actor this one, or its direct or indirect Employer?
+   * @param {AcksActor} other
+   * @return {boolean}
+   */
+  #serves(other) {
+    // Importing an actor under its old id can close a loop, so do not count on the links to end
+    const seen = new Set();
+    for (let actor = this; actor && !seen.has(actor.id); actor = game.actors.get(actor.employerId)) {
+      if (actor.id === other.id) return true;
+      seen.add(actor.id);
+    }
+    return false;
+  }
+
+  /**
+   * Release one of this Employer's Hirelings. Needs ownership of the Hireling only; without it the user is told, and
+   * nothing changes.
+   * @param {string} subActorId  Id of the Hireling
+   * @return {Promise<void>}
+   */
   async delHenchman(subActorId) {
-    const newArray = [];
-    for (const id of this.system.henchmenList) {
-      if (id !== subActorId) {
-        newArray.push(id);
-      }
+    const hireling = game.actors.get(subActorId);
+    if (!hireling || hireling.employerId !== this.id) return;
+    if (!hireling.isOwner) {
+      ui.notifications.error(game.i18n.format("ACKS.error.ReleasePermission", { hireling: hireling.name }));
+      return;
     }
-    await this.update({ "system.henchmenList": newArray });
-    // Cleanup the manager id
-    const npc = game.actors.get(subActorId);
-    if (npc) {
-      await npc.update({ "system.retainer.managerid": "" });
-    }
+    await hireling.update({ "system.retainer.managerid": null });
   }
 
   showHenchman(henchmanId) {
@@ -326,15 +370,11 @@ export default class AcksActor extends Actor {
   }
 
   /**
-   *
+   * The name of this actor's Employer, or an empty string when it has none in the world.
    * @return {string}
    */
   getManagerName() {
-    if (this.type !== ACTOR_TYPE.PC || this.system.retainer?.managerid === "") {
-      return "";
-    }
-    let manager = game.actors.get(this.system.retainer.managerid);
-    return manager?.name ?? "";
+    return this.system.retainer?.managerid?.name ?? "";
   }
 
   /**
@@ -346,13 +386,9 @@ export default class AcksActor extends Actor {
     if (this.type !== ACTOR_TYPE.PC) {
       return 0;
     }
-    this.system.henchmenList.forEach((id) => {
-      const henchman = game.actors.get(id);
-      if (henchman) {
-        const q = henchman.system.retainer?.quantity || 1;
-        total += henchman.system.retainer.wage * q;
-      }
-    });
+    for (const hireling of this.#findHirelings()) {
+      total += hireling.system.retainer.wage * (hireling.system.retainer.quantity || 1);
+    }
     return Math.round(total * 100) / 100;
   }
 

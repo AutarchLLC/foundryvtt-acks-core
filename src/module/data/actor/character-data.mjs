@@ -10,6 +10,7 @@ import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
+import { migrateEmployerId } from "./templates/employer.mjs";
 import { migrateWageText } from "./templates/wage.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
@@ -29,10 +30,10 @@ export default class CharacterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{size, bodyWeight6, encumbrance, retainer, hp, ac, damage, attack, saves, save, movement, senses, initiative, surprise, spells, henchmenList, details, adventuring, fight, scores}}
+   * @return {{size, bodyWeight6, encumbrance, retainer, hp, ac, damage, attack, saves, save, movement, senses, initiative, surprise, spells, details, adventuring, fight, scores}}
    */
   static defineSchema() {
-    const { ArrayField, NumberField, SchemaField, StringField } = foundry.data.fields;
+    const { NumberField, SchemaField, StringField } = foundry.data.fields;
 
     return {
       ...super.defineSchema(),
@@ -58,9 +59,6 @@ export default class CharacterData extends ActorBaseData {
 
       // spellcaster actor template
       ...actorSpellcasterSchema(),
-      // array of hireling actor ids that belong to this character
-      // TODO: change to array of DocumentUUIDField
-      henchmenList: new ArrayField(new StringField(), { required: true, initial: [] }),
       // character details
       details: new SchemaField({
         // biography rich text
@@ -219,6 +217,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 17: wage text → a number of gp
     migrateWageText(source);
+
+    // Migration 18: an empty or malformed Employer id → null; the stored henchmenList is dropped by the schema
+    migrateEmployerId(source);
 
     return super.migrateData(source);
   }

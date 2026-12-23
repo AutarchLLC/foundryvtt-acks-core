@@ -94,9 +94,17 @@ test.describe("henchmen", () => {
     return { managerId, henchmanId };
   }
 
-  const henchmenOf = (page, managerId) => page.evaluate((id) => game.actors.get(id).system.henchmenList, managerId);
+  const henchmenOf = (page, managerId) =>
+    page.evaluate(
+      (id) =>
+        game.actors
+          .get(id)
+          .getHenchmen()
+          .map((hireling) => hireling._id),
+      managerId,
+    );
   const managerOf = (page, henchmanId) =>
-    page.evaluate((id) => game.actors.get(id).system.retainer.managerid, henchmanId);
+    page.evaluate((id) => game.actors.get(id).system.retainer.managerid?.id ?? null, henchmanId);
 
   test("disabling the retainer flag releases the henchman", async ({ page }) => {
     const { managerId, henchmanId } = await hireHenchman(page);
@@ -105,9 +113,8 @@ test.describe("henchmen", () => {
 
     await page.evaluate((id) => game.actors.get(id).update({ "system.retainer.enabled": false }), henchmanId);
 
-    // The manager is updated after the henchman's own update completes.
-    await expect.poll(() => henchmenOf(page, managerId)).toEqual([]);
-    await expect.poll(() => managerOf(page, henchmanId)).toBe("");
+    expect(await henchmenOf(page, managerId)).toEqual([]);
+    expect(await managerOf(page, henchmanId)).toBeNull();
   });
 
   test("deleting a henchman removes it from its manager", async ({ page }) => {
@@ -115,19 +122,16 @@ test.describe("henchmen", () => {
 
     await page.evaluate((id) => game.actors.get(id).delete(), henchmanId);
 
-    await expect.poll(() => henchmenOf(page, managerId)).toEqual([]);
+    expect(await henchmenOf(page, managerId)).toEqual([]);
   });
 
   test("disabling the retainer flag after the manager was deleted", async ({ page }) => {
     const { managerId, henchmanId } = await hireHenchman(page);
-    // Leaves the henchman with a dangling managerid.
     await page.evaluate((id) => game.actors.get(id).delete(), managerId);
+    expect(await managerOf(page, henchmanId)).toBeNull();
 
     await page.evaluate((id) => game.actors.get(id).update({ "system.retainer.enabled": false }), henchmanId);
 
-    // The fixture fails the test on any uncaught exception. Outlast the 200 ms that henchman cleanup
-    // used to be deferred by, so an error from deferred work still lands inside this test.
-    await page.waitForTimeout(500);
     expect(await page.evaluate((id) => game.actors.get(id).system.retainer.enabled, henchmanId)).toBe(false);
   });
 });

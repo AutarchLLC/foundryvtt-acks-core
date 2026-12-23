@@ -63,7 +63,7 @@ src/module/migration/
 | `migration.mjs` | Entry point; called from `acks.mjs` `ready` hook; re-exports `CURRENT_SCHEMA_VERSION` and `isCurrentSchema()` |
 | `schema-version.mjs` | Holds `CURRENT_SCHEMA_VERSION` and `isCurrentSchema()`. Has no imports, so data models can import it without joining the migration ↔ data model import cycle |
 | `migration-util.mjs` | `MigrationUtil.markPropertyForDeletion()` — marks a stored field for deletion |
-| `migration-base.mjs` | `MigrationBase` — base class; override `updateActor()` and/or `updateItem()`, and optionally `report()` |
+| `migration-base.mjs` | `MigrationBase` — base class; override `updateActor()` and/or `updateItem()`, and optionally `prepare()` and `report()` |
 | `migration-list.mjs` | `MigrationList.fromVersionTo(from, to)` — filters and instantiates pending migrations |
 | `migration-runner.mjs` | `MigrationRunner` — runs phases; handles world actors, items, token deltas, compendiums |
 | `migrations/index.mjs` | Barrel file; add one export per migration class here |
@@ -117,6 +117,10 @@ Each phase is a complete pass over all documents. Phases run in order. Within a 
 
 Most migrations do not need `requiresFlush`.
 
+Every phase writes `system` through the current schema, which drops keys the schema no longer has. A migration that
+compares several documents reads their stored data in `prepare()`, which the runner calls on every pending migration
+before the first phase.
+
 ### What Gets Migrated
 
 For each phase, the runner processes these targets in order:
@@ -127,7 +131,7 @@ For each phase, the runner processes these targets in order:
 4. **World-owned Compendium Packs** — packs whose `packageType === "world"`. System and module packs are **read-only** at runtime and are not touched here; they rely on `migrateData()` instead.
 
 For actors, the runner:
-1. Calls `migration.updateActor(actorSource)` — you can mutate actor fields, set flags, and the `items` and `effects` arrays.
+1. Calls `migration.updateActor(actorSource, context)` — you can mutate actor fields, set flags, and the `items` and `effects` arrays.
 2. Calls `migration.updateItem(itemSource, actorSource)` for every embedded item.
 3. Diffs the `items` and `effects` arrays before/after by `_id` to determine creates, updates, and deletes. Only effects whose data changed are updated. For a token delta, `effects` holds the synthetic actor's full list (base actor plus delta), so changes land in the delta.
 4. Stamps `system._schemaVersion` on the actor and its items with the highest version in the phase (`CURRENT_SCHEMA_VERSION` after the last phase).
@@ -421,7 +425,8 @@ src/module/migration/runner/migration-base.mjs
 | `static version` | `number` | Unique version number. Must be a positive integer greater than all previous migrations. |
 | `version` | `number` | Instance copy of `static version`. |
 | `requiresFlush` | `boolean` | Default `false`. Set to `true` if subsequent migrations depend on this migration's DB writes being committed first. |
-| `async updateActor(source)` | method | Override to migrate actor data. Receives raw actor plain object. |
+| `async prepare()` | method | Override to read data across documents (see `m18-employer-link.mjs`). Called once, before any pending migration writes anything. |
+| `async updateActor(source, context)` | method | Override to migrate actor data. Receives raw actor plain object. `context.isWorldActor` is false for compendium actors and token deltas. |
 | `async updateItem(source, actorSource)` | method | Override to migrate item data. `actorSource` is the parent actor or `null`. |
 | `async report()` | method | Override to tell the GM what could not be converted (see `m17-wage-as-number.mjs`). Called once after all documents, even if the runner stopped on an error. |
 
@@ -457,7 +462,7 @@ src/module/migration/runner/migration-runner.mjs
 | Method | Description |
 |--------|-------------|
 | `needsMigration(current, latest)` | Returns `true` if `current < latest`. |
-| `async runMigration()` | Runs all phases across world actors, world items, scene tokens, and world compendiums, then each migration's `report()`. |
+| `async runMigration()` | Runs all phases across world actors, world items, scene tokens, and world compendiums, then each migration's `report()`. Calls each migration's `prepare()` first. |
 | `static async resetSchemaVersions(resetVersion = 0)` | **Dev only.** Resets all `_schemaVersion` fields and the world setting to the given version. Never call in production. |
 
 ---
