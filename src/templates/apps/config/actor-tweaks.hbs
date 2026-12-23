@@ -8,9 +8,12 @@
   {{#unless isCharacter}}
     {{formGroup docFields.showAttributes label="ACKS.monster.showAttributes" hint="ACKS.monster.showAttributesHint"
                 value=system.showAttributes rootId=@root.partId localize=true}}
+
+    {{formGroup docFields.canEarnXp label="ACKS.monster.canEarnXp" hint="ACKS.monster.canEarnXpHint"
+                value=system.canEarnXp rootId=@root.partId localize=true}}
   {{/unless}}
 
-  {{#if isCharacter}}
+  {{#if earnsExperience}}
 
     {{formGroup docFields.details.fields.xp.fields.next label="ACKS.details.experience.next"
                 value=system.details.xp.next rootId=@root.partId localize=true}}
@@ -20,6 +23,10 @@
 
     {{formGroup docFields.details.fields.xp.fields.share label="ACKS.details.experience.share"
                 value=system.details.xp.share rootId=@root.partId localize=true}}
+
+  {{/if}}
+
+  {{#if isCharacter}}
 
     {{formGroup docFields.attack.fields.mod.fields.melee label="ACKS.MeleeBonus"
                 value=system.attack.mod.melee rootId=@root.partId localize=true}}

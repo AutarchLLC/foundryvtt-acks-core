@@ -85,19 +85,8 @@
       {{formGroup actorFields.details.fields.level label="ACKS.details.level" value=system.details.level
                   rootId=@root.partId localize=true classes="flex-1"}}
 
-      <div class="form-group flex-2">
-        <label for="{{@root.partId}}-xpValue">{{localize 'ACKS.details.experience.base'}}</label>
-        <div class="form-fields xp-value">
-          <input type="text" name="system.details.xp.value" value="{{system.details.xp.value}}"
-                 id="{{@root.partId}}-xpValue" data-dtype="Number"/>
-          {{#if system.details.xp.bonus}}
-            <i class="xp-value__bonus">+{{system.details.xp.bonus}}%</i>
-          {{/if}}
-        </div>
-      </div>
-
-      {{formGroup actorFields.details.fields.xp.fields.next label="ACKS.details.experience.next"
-                  value=system.details.xp.next rootId=@root.partId localize=true classes="flex-2"}}
+      <!-- Experience -->
+      {{>experienceInputs}}
 
     </div>
 

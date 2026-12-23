@@ -53,6 +53,17 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 - **Follower** is a new hireling category, next to Henchman, Mercenary and Specialist. Followers have their own list on
   the Hirelings tab, and their wages count in the total. Existing hirelings keep their category.
 
+### Monsters that earn Experience
+- Actor Tweaks has a new **Can earn XP** switch for monsters, off by default. A monster with it on takes part in Deal XP
+  by its Experience Share and Bonus Experience, and shows Experience and Next level in its sheet header. It starts with
+  a share of 50% and its next level at 3,000 XP, which suits a henchman.
+- Reaching the next level changes nothing by itself: the Judge raises the monster's Hit Dice by hand.
+- A monster's **XP Value**, what defeating it is worth, stays on the Encounter tab. It is moved to its new place in the
+  data when your world is updated.
+
+> ⚠️ **Breaking change for macros and modules:** a monster's `system.details.xp` changed from a number to an object with
+> `value`, `next`, `share` and `bonus`, the same as a character's. Read `system.encounter.xpValue` for its XP Value.
+
 ## Release 14.2.0
 
 > Your world's data is updated automatically the first time a GM loads it. **Back up your world before upgrading.**

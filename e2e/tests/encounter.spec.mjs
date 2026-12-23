@@ -19,12 +19,12 @@ test.describe("monster encounter characteristics", () => {
     const { system } = await readStored(page, "Actor", id);
     expect(system.encounter).toEqual({
       lairChance: null,
+      xpValue: null,
       dungeon: { outside: EMPTY_ENTRY, lair: EMPTY_ENTRY },
       wilderness: { outside: EMPTY_ENTRY, lair: EMPTY_ENTRY },
     });
     expect(system.details.alignment).toBe("neutral");
     expect(system.details.treasureTypes).toEqual([]);
-    expect(system.details.xp).toBeNull();
     expect(system.details).not.toHaveProperty("appearing");
     expect(system.details).not.toHaveProperty("treasure");
   });
@@ -50,8 +50,8 @@ test.describe("monster encounter characteristics", () => {
         invalid(fields.encounter.fields.lairChance, 12.5),
         invalid(entry.entryRef, "dungeon.outside.extra"),
         invalid(fields.details.fields.alignment, "Good"),
-        invalid(fields.details.fields.xp, -5),
-        invalid(fields.details.fields.xp, 2.5),
+        invalid(fields.encounter.fields.xpValue, -5),
+        invalid(fields.encounter.fields.xpValue, 2.5),
       ];
     }, id);
 
@@ -103,7 +103,7 @@ test.describe("encounter characteristics migration", () => {
     expect(orc.details.treasureTypes).toEqual([
       { name: "Treasure Type J", note: "", table: "RollTable.treasureTypeJ001" },
     ]);
-    expect(orc.details.xp).toBe(15);
+    expect(orc.encounter.xpValue).toBe(15);
     expect(orc.details.alignment).toBe("chaotic");
     expect(orc.details.monsterEntry.notes).toBe("<p>Orcs</p>");
     expect(orc.details).not.toHaveProperty("biography");
@@ -112,12 +112,12 @@ test.describe("encounter characteristics migration", () => {
     expect(odd.encounter.dungeon.outside.number).toBe("");
     expect(odd.encounter.wilderness.outside.number).toBe("1d10");
     expect(odd.details.treasureTypes).toEqual([]);
-    expect(odd.details.xp).toBeNull();
+    expect(odd.encounter.xpValue).toBeNull();
     expect(odd.details.alignment).toBe("neutral");
     expect(odd.details.monsterEntry.notes).toBe("<p>Odd</p><p>Alignment before migration: Chaotic Evil</p>");
 
     const zero = (await readStored(page, "Actor", "zeroXpMonster001")).system;
-    expect(zero.details.xp).toBe(0);
+    expect(zero.encounter.xpValue).toBe(0);
     expect(zero.details.alignment).toBe("lawful");
   });
 
@@ -148,7 +148,7 @@ test.describe("encounter characteristics migration", () => {
     expect(gargoyle.encounter.dungeon.outside.number).toBe("1d6");
     expect(gargoyle.encounter.wilderness.outside.number).toBe("2d4");
     expect(gargoyle.details.alignment).toBe("chaotic");
-    expect(gargoyle.details.xp).toBe(135);
+    expect(gargoyle.encounter.xpValue).toBe(135);
     expect(gargoyle.details.treasureTypes).toEqual([]);
   });
 });
@@ -324,7 +324,7 @@ test.describe("encounter tab", () => {
 
     await expect(header.locator('[data-action="rollReaction"]')).toHaveCount(1);
     await expect(header.locator('[name="system.details.morale"]')).toHaveCount(1);
-    for (const name of ["system.details.alignment", "system.details.xp"]) {
+    for (const name of ["system.details.alignment", "system.encounter.xpValue"]) {
       await expect(header.locator(`[name="${name}"]`)).toHaveCount(0);
     }
     await expect(
@@ -339,7 +339,7 @@ test.describe("encounter tab", () => {
     const field = (name) => tab.locator(`[name="${name}"]`);
     await enter(page, id, field("system.encounter.lairChance"), "35");
     await enter(page, id, field("system.details.alignment"), "chaotic");
-    await enter(page, id, field("system.details.xp"), "15");
+    await enter(page, id, field("system.encounter.xpValue"), "15");
     await enter(page, id, field("system.encounter.dungeon.outside.collectiveNoun"), "Gang");
     await enter(page, id, field("system.encounter.dungeon.outside.number"), "2d4");
 
@@ -348,13 +348,13 @@ test.describe("encounter tab", () => {
     expect(system.encounter.lairChance).toBe(35);
     expect(system.encounter.dungeon.outside).toEqual({ collectiveNoun: "Gang", number: "2d4", entryRef: "" });
     expect(system.details.alignment).toBe("chaotic");
-    expect(system.details.xp).toBe(15);
+    expect(system.encounter.xpValue).toBe(15);
 
     await enter(page, id, field("system.encounter.lairChance"), "");
-    await enter(page, id, field("system.details.xp"), "");
+    await enter(page, id, field("system.encounter.xpValue"), "");
     ({ system } = await readStored(page, "Actor", id));
     expect(system.encounter.lairChance).toBeNull();
-    expect(system.details.xp).toBeNull();
+    expect(system.encounter.xpValue).toBeNull();
   });
 
   test("the reference picker offers only entries that exist and close no loop", async ({ page }) => {

@@ -7,6 +7,7 @@ import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
 import { attributesField } from "./templates/attributes.mjs";
 import { alignmentField, migrateAlignment } from "./templates/alignment.mjs";
+import { experienceField } from "./templates/experience.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
@@ -83,17 +84,8 @@ export default class CharacterData extends ActorBaseData {
         age: new NumberField({ initial: 18 }),
         // TODO: not used. remove?
         fatepoints: new NumberField({ initial: 0 }),
-        xp: new SchemaField({
-          // Experience Share percentage, configured in Actor Tweaks
-          share: new NumberField({ required: true, initial: 100 }),
-          // XP needed to reach next level
-          // TODO: can configure both in Tweaks and Sheet. maybe leave only 1 place?
-          next: new NumberField({ required: true, initial: 2000 }),
-          // current XP value
-          value: new NumberField({ required: true, initial: 0 }),
-          // bonus XP received, percentage, configured in Actor Tweaks
-          bonus: new NumberField({ required: true, initial: 0 }),
-        }),
+        // Experience, always earned
+        xp: experienceField(),
       }),
       // Adventuring proficiency throws
       adventuring: new SchemaField({

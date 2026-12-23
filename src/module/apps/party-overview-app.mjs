@@ -1,6 +1,5 @@
 /* global foundry, game, ui */
 import { ACKS } from "../config.mjs";
-import { ACTOR_TYPE } from "../constants.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 
@@ -87,17 +86,17 @@ export default class AcksPartyOverviewApp extends HandlebarsApplicationMixin(App
     const { total } = await ACKSDialog.inputXPAmount();
 
     if (total) {
-      const pcs = game.actors.contents.filter((actor) => {
-        return actor.getFlag("acks", "party") && actor.type === ACTOR_TYPE.PC;
+      const earners = game.actors.contents.filter((actor) => {
+        return actor.getFlag("acks", "party") && actor.system.earnsExperience;
       });
       let shares = 0;
-      pcs.forEach((c) => {
+      earners.forEach((c) => {
         shares += c.system.details.xp.share;
       });
-      const value = total / shares;
-      if (value) {
+      if (shares) {
+        const value = total / shares;
         // Give experience
-        pcs.forEach((c) => {
+        earners.forEach((c) => {
           c.getExperience(Math.floor(c.system.details.xp.share * value));
         });
       }

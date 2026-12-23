@@ -267,6 +267,8 @@
   "ACKS.monster.moraleTotal": "Stat block morale. With the CHA modifier: {total}",
   "ACKS.monster.showAttributes": "Show Attributes",
   "ACKS.monster.showAttributesHint": "Show the six Attributes on the sheet. Their modifiers apply whether or not they are shown.",
+  "ACKS.monster.canEarnXp": "Can earn XP",
+  "ACKS.monster.canEarnXpHint": "Give the monster a share of the XP dealt to the party and show its Experience on the sheet. Usual for a henchman.",
   "ACKS.ArmorClassBonus": "Armor Class Bonus",
   "ACKS.Thac0": "THAC0",
   "ACKS.ABShort": "Throw",

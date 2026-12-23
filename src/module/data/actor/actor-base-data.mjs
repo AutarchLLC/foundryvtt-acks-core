@@ -100,6 +100,15 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
+   * Whether this creature earns Experience: it takes an Experience Share of what is dealt to the party, and its sheet
+   * shows its Experience.
+   * @type {boolean}
+   */
+  get earnsExperience() {
+    return true;
+  }
+
+  /**
    * Whether Humanoid is among this creature's Creature Types.
    * @type {boolean}
    * @protected

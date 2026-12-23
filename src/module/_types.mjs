@@ -281,9 +281,10 @@
  */
 
 /**
- * A monster's Lair Chance and its Dungeon and Wilderness Encounters (`system.encounter`).
+ * A monster's Lair Chance, its XP Value and its Dungeon and Wilderness Encounters (`system.encounter`).
  * @typedef {Object} TEncounter
  * @property {?number} lairChance - Percent chance to be met in the Lair, 0–100; null is "None" (0%)
+ * @property {?number} xpValue - What defeating one such creature is worth; null is "—", none
  * @property {{outside: TEncounterEntry, lair: TEncounterEntry}} dungeon
  * @property {{outside: TEncounterEntry, lair: TEncounterEntry}} wilderness
  */

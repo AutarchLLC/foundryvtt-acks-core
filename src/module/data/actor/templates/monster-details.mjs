@@ -2,9 +2,9 @@
 import { migrateAlignment } from "./alignment.mjs";
 
 /**
- * Migrations of a monster's `system.details` and old Number Appearing to the fields of #299. Each converts stored
- * data in place, does nothing when the old shape is absent (an update diff, a token delta, migrated data), and does
- * not delete the old keys: the migration marks them for deletion, `migrateData()` deletes them.
+ * Migrations of a monster's `system.details` and old Number Appearing to the fields of #299 and #354. Each converts
+ * stored data in place, does nothing when the old shape is absent (an update diff, a token delta, migrated data), and
+ * does not delete the old keys: the migration marks them for deletion, `migrateData()` deletes them.
  */
 export default class MonsterDetailsMigration {
   /**
@@ -71,13 +71,29 @@ export default class MonsterDetailsMigration {
 
   /**
    * XP Value: a whole number ≥ 0 is kept (0 included), a string holding one is converted, anything else becomes
-   * empty (null).
+   * empty (null). An object is left alone: it is the Experience of Migration 19, and an update diff that carries it
+   * has no schema version to tell.
    * @param {object} source  Monster system data
    */
   static migrateXp(source) {
     const details = source?.details;
     if (foundry.utils.getType(details) !== "Object" || !("xp" in details) || details.xp === null) return;
+    if (typeof details.xp === "object") return;
     const value = typeof details.xp === "string" && details.xp.trim() ? Number(details.xp) : details.xp;
     details.xp = Number.isInteger(value) && value >= 0 ? value : null;
+  }
+
+  /**
+   * Migration 19: XP Value `details.xp` (a number, or null for none) → `encounter.xpValue`. Does nothing when `xp` is
+   * absent or already the Experience object. It replaces an `encounter.xpValue` already there: a token's unconverted delta is
+   * merged over its converted base actor, and the delta's own value must win.
+   * @param {object} source  Monster system data
+   * @return {boolean} whether `details.xp` held an XP Value, and must now be deleted
+   */
+  static migrateXpValue(source) {
+    const xp = source?.details?.xp;
+    if (xp !== null && typeof xp !== "number") return false;
+    foundry.utils.setProperty(source, "encounter.xpValue", xp);
+    return true;
   }
 }

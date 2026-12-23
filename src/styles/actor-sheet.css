@@ -29,11 +29,11 @@
     text-wrap: nowrap;
   }
 
-  .xp-value {
+  .experience-value {
     position: relative;
   }
 
-  .xp-value__bonus {
+  .experience-value__bonus {
     position: absolute;
     right: 2px;
     top: -12px;

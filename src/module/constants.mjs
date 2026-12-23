@@ -943,6 +943,7 @@ export const HB_PARTIAL_NAME = Object.freeze({
   STONE_WEIGHT_INPUT: "stoneWeightInput",
   HIT_DICE_INPUT: "hitDiceInput",
   BASE_HEALING_RATE_INPUT: "baseHealingRateInput",
+  EXPERIENCE_INPUTS: "experienceInputs",
   INITIATIVE_INPUT: "initiativeInput",
   ENCOUNTER_NODE: "encounterNode",
   SENSE_FAMILY: "senseFamily",

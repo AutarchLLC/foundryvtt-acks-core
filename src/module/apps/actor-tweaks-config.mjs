@@ -45,6 +45,7 @@ export default class ActorTweaksConfig extends HandlebarsApplicationMixin(Docume
     context.isGM = game.user.isGM;
 
     context.isCharacter = this.document.type === ACTOR_TYPE.PC;
+    context.earnsExperience = this.document.system.earnsExperience;
 
     return context;
   }

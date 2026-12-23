@@ -166,6 +166,20 @@ _Avoid_: BR, combat rating
 Which side of the struggle between civilisation and chaos a creature stands on: Lawful, Neutral or Chaotic. Characters and monsters both have one.
 _Avoid_: Ethos, morality
 
+### Experience
+
+**Experience**:
+The experience points a creature has earned. Characters always earn it; a monster does only if the Judge allows it, which is usual only for one serving as a Henchman. A monster that earns it grows in Hit Dice rather than levels.
+_Avoid_: XP Value (what defeating the creature is worth to others)
+
+**Experience Share**:
+How large a part of the Experience dealt to a party a creature gets, as a percentage weighed against the other members' shares: one with 50% gets half as much as one with 100%. A new character has 100%, a new monster 50%.
+_Avoid_: XP split, cut
+
+**Bonus Experience**:
+A percentage added to the Experience a creature is dealt. It does not reduce what the others get.
+_Avoid_: Experience Share, XP modifier
+
 ### Hirelings
 
 **Hireling**:
@@ -232,7 +246,7 @@ _Avoid_: Number appearing, NA, group size
 
 **XP Value**:
 How many experience points defeating one such creature is worth. It can be left empty, shown as "—", for creatures worth none.
-_Avoid_: XP award, experience (a character's own total)
+_Avoid_: XP award, Experience (what a creature has earned itself)
 
 **Treasure Type**:
 A label from the rules for what treasure a creature keeps, usually a letter such as J or R. A creature can have several, each optionally with a note (such as "individual" or "in lair") and the table to roll it on. Nothing is rolled or worked out from it automatically.
