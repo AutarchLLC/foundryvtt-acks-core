@@ -1,0 +1,14 @@
+{{!-- Experience (with the Bonus Experience, if any) and Next level of an actor sheet header --}}
+<div class="form-group flex-2">
+  <label for="{{@root.partId}}-experience">{{localize 'ACKS.details.experience.base'}}</label>
+  <div class="form-fields experience-value">
+    <input type="text" name="system.details.xp.value" value="{{system.details.xp.value}}"
+           id="{{@root.partId}}-experience" data-dtype="Number"/>
+    {{#if system.details.xp.bonus}}
+      <i class="experience-value__bonus">+{{system.details.xp.bonus}}%</i>
+    {{/if}}
+  </div>
+</div>
+
+{{formGroup actorFields.details.fields.xp.fields.next label="ACKS.details.experience.next"
+            value=system.details.xp.next rootId=@root.partId localize=true classes="flex-2"}}

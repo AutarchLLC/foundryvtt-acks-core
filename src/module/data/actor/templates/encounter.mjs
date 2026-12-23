@@ -30,8 +30,8 @@ function encounterSettingField() {
 }
 
 /**
- * A monster's Lair Chance and its Dungeon and Wilderness Encounters (#299). See GLOSSARY.md → Encounters and
- * docs/adr/0005-encounter-entries-count-each-other.md.
+ * A monster's Lair Chance, its XP Value and its Dungeon and Wilderness Encounters (#299). See GLOSSARY.md → Encounters
+ * and docs/adr/0005-encounter-entries-count-each-other.md.
  * @return {{encounter: SchemaField}}
  */
 export function encounterField() {
@@ -40,6 +40,8 @@ export function encounterField() {
     encounter: new SchemaField({
       // percent; null = "None", counts as 0%
       lairChance: new NumberField({ required: true, nullable: true, integer: true, min: 0, max: 100, initial: null }),
+      // XP Value of one such creature; null = "—", worth none
+      xpValue: new NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
       [ENCOUNTER_SETTING.DUNGEON]: encounterSettingField(),
       [ENCOUNTER_SETTING.WILDERNESS]: encounterSettingField(),
     }),

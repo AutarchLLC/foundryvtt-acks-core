@@ -10,6 +10,7 @@ import { secondaryCharacteristicsFields } from "./templates/secondary-characteri
 import { encounterField } from "./templates/encounter.mjs";
 import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
+import { experienceField } from "./templates/experience.mjs";
 import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
@@ -38,7 +39,7 @@ export default class MonsterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{scores, showAttributes, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
+   * @return {{scores, showAttributes, canEarnXp, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
    */
   static defineSchema() {
     const { ArrayField, BooleanField, DocumentUUIDField, NumberField, SchemaField, StringField } = foundry.data.fields;
@@ -52,6 +53,9 @@ export default class MonsterData extends ActorBaseData {
       ...attributesField(),
       // Show the Attributes on the sheet, set in Actor Tweaks. Display only: the modifiers apply either way
       showAttributes: new BooleanField({ initial: false }),
+      // Whether it earns Experience, set in Actor Tweaks. Off, it takes no Experience Share and its sheet hides the
+      // Experience fields, whose numbers are kept
+      canEarnXp: new BooleanField({ initial: false }),
       ...ActorCommonTemplate.size,
       ...ActorCommonTemplate.bodyWeight6,
       ...ActorCommonTemplate.encumbrance(),
@@ -73,7 +77,7 @@ export default class MonsterData extends ActorBaseData {
       // Secondary characteristics: Intelligence, Lifespan, Training, values…
       ...secondaryCharacteristicsFields(),
 
-      // Lair Chance, Dungeon and Wilderness Encounters
+      // Lair Chance, XP Value, Dungeon and Wilderness Encounters
       ...encounterField(),
 
       // spellcaster actor template
@@ -83,8 +87,8 @@ export default class MonsterData extends ActorBaseData {
         // Monster Entry: the prose after the stat block, one rich-text field per section
         monsterEntry: monsterEntryField(),
         alignment: alignmentField(),
-        // XP Value of one such creature; null = "—", worth none
-        xp: new NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
+        // Experience it has earned itself, see `canEarnXp`; the defaults suit a Henchman
+        xp: experienceField({ next: 3000, share: 50 }),
         // Treasure Types, as the stat block prints them; nothing is rolled from them automatically
         treasureTypes: new ArrayField(
           new SchemaField({
@@ -114,6 +118,14 @@ export default class MonsterData extends ActorBaseData {
     const chaMod = this.intelligence === INTELLIGENCE.MINDLESS ? 0 : this.scores.cha.mod;
     const { min, max } = this.schema.getField("details.morale");
     this.details.morale = Math.clamp(this.details.morale + chaMod, min, max);
+  }
+
+  /**
+   * A monster earns Experience only if the Judge allows it in Actor Tweaks.
+   * @override
+   */
+  get earnsExperience() {
+    return this.canEarnXp;
   }
 
   //region ATTACKS
@@ -205,6 +217,8 @@ export default class MonsterData extends ActorBaseData {
     migrateWageText(source);
     // Migration 18: an empty or malformed Employer id → null; the stored henchmenList is dropped by the schema
     migrateEmployerId(source);
+    // Migration 19: XP Value `details.xp` → `encounter.xpValue`; `details.xp` is now the Experience earned
+    if (MonsterDetailsMigration.migrateXpValue(source)) delete source.details.xp;
 
     return super.migrateData(source);
   }

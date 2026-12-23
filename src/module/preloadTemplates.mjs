@@ -26,6 +26,7 @@ export const preloadHandlebarsTemplates = async function () {
     [HB_PARTIAL_NAME.STONE_WEIGHT_INPUT]: "systems/acks/templates/actors/v2/partials/stone-weight-input.hbs",
     [HB_PARTIAL_NAME.HIT_DICE_INPUT]: "systems/acks/templates/actors/v2/partials/hit-dice-input.hbs",
     [HB_PARTIAL_NAME.BASE_HEALING_RATE_INPUT]: "systems/acks/templates/actors/v2/partials/base-healing-rate-input.hbs",
+    [HB_PARTIAL_NAME.EXPERIENCE_INPUTS]: "systems/acks/templates/actors/v2/partials/experience-inputs.hbs",
     [HB_PARTIAL_NAME.INITIATIVE_INPUT]: "systems/acks/templates/actors/v2/partials/initiative-input.hbs",
     [HB_PARTIAL_NAME.SENSE_FAMILY]: "systems/acks/templates/actors/v2/partials/sense-family.hbs",
     [HB_PARTIAL_NAME.ENCOUNTER_NODE]: "systems/acks/templates/chat/partials/encounter-node.hbs",

@@ -148,8 +148,14 @@ export default class AcksActor extends Actor {
     }
   }
 
+  /**
+   * Add dealt Experience, plus the Bonus Experience, and announce it in chat. Does nothing for a creature that earns
+   * none.
+   * @param {number} value  Experience dealt to this actor, before its bonus
+   * @return {Promise<void>}
+   */
   async getExperience(value) {
-    if (this.type !== ACTOR_TYPE.PC) {
+    if (!this.system.earnsExperience) {
       return;
     }
 
