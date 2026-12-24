@@ -105,6 +105,7 @@ export default class AcksActor extends Actor {
     // Not short-circuited, because it also remembers the modifier
     const chaChanged = this.#updateRendered("chaModifier", this.system.scores.cha.mod);
     if (chaChanged || changed.name !== undefined) this.#renderHirelingSheets();
+    this.#updateRendered("loyalty", this.#ownLoyalty);
     AcksActor.#renderSheets(related);
   }
 
@@ -116,8 +117,18 @@ export default class AcksActor extends Actor {
   _onEmbeddedDocumentChange() {
     super._onEmbeddedDocumentChange();
     if (!this.#isWorldActor) return;
-    if (this.#updateRendered("loyalty", this.system.loyaltyTotal)) AcksActor.#renderSheets([this.employerId]);
+    if (this.#updateRendered("loyalty", this.#ownLoyalty)) AcksActor.#renderSheets([this.employerId]);
     if (this.#updateRendered("chaModifier", this.system.scores.cha.mod)) this.#renderHirelingSheets();
+  }
+
+  /**
+   * The part of this actor's loyalty that comes from the actor itself. The rest comes from its Employer, whose sheet
+   * re-renders by itself when that changes.
+   * @type {number}
+   */
+  get #ownLoyalty() {
+    const { base, mod } = this.system.retainer.loyalty;
+    return base + mod;
   }
 
   /**
@@ -301,7 +312,7 @@ export default class AcksActor extends Actor {
       ...hireling.toObject(),
       isOwner: hireling.isOwner,
       earnsExperience: hireling.system.earnsExperience,
-      loyaltyTotal: hireling.system.loyaltyTotal,
+      loyaltyTotal: hireling.system.retainer.loyalty.total,
       moraleTotal: hireling.system.details.morale,
     }));
   }
@@ -675,7 +686,7 @@ export default class AcksActor extends Actor {
 
   rollLoyalty(options = {}) {
     const rollParts = ["2d6"];
-    rollParts.push(this.system.loyaltyTotal);
+    rollParts.push(this.system.retainer.loyalty.total);
 
     const data = {
       actor: this,

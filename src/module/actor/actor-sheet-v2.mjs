@@ -626,7 +626,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     const { system } = this.actor;
     return {
       base: system._source.retainer.loyalty.base,
-      total: ModifiedFormula.toSignedValue(system.loyaltyTotal),
+      total: ModifiedFormula.toSignedValue(system.retainer.loyalty.total),
       tooltip: ACKSActorSheetV2.#modifiersTooltip(system.getLoyaltyModifiers()),
     };
   }

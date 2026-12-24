@@ -41,7 +41,7 @@ const updateActor = (page, id, changes) =>
     [id, changes],
   );
 
-const total = (page, id) => page.evaluate((id) => game.actors.get(id).system.loyaltyTotal, id);
+const total = (page, id) => page.evaluate((id) => game.actors.get(id).system.retainer.loyalty.total, id);
 
 const plus = (key, value) => ({ key, type: "add", value });
 const LOYALTY_MOD = "system.retainer.loyalty.mod";
@@ -71,7 +71,7 @@ const addItemWithEffect = (page, id, name, changes) =>
 
 test.describe("the Loyalty total", () => {
   for (const type of TYPES) {
-    test(`of a ${type} is base + effects + the Employer's CHA modifier, from -4 to +4`, async ({ page }) => {
+    test(`of a ${type} is base + effects + the Employer's CHA modifier, without limits`, async ({ page }) => {
       const good = await createEmployer(page, 3);
       const bad = await createEmployer(page, -3, "Cole");
       const id = await createHireling(page, good, { type, base: 1 });
@@ -79,12 +79,12 @@ test.describe("the Loyalty total", () => {
 
       for (const [employer, base, expected] of [
         [good, -1, 2],
-        [good, 3, 4],
+        [good, 4, 7],
         [good, -6, -3],
-        [good, -9, -4],
+        [good, -9, -6],
         [bad, 1, -2],
         [bad, 6, 3],
-        [bad, -2, -4],
+        [bad, -2, -5],
         [null, 2, 2],
         // not in the world
         ["0000000000000000", 2, 2],
@@ -234,6 +234,24 @@ test.describe("open sheets follow the total", () => {
           .then(() => {}),
       [id, itemId],
     );
+    await expect(listed).toHaveText("1");
+  });
+
+  test("when an effect brings back a total shown before an edit or a change to the Employer", async ({ page }) => {
+    const employerId = await createEmployer(page, 0);
+    const id = await createHireling(page, employerId);
+    const listed = (await openActorSheetTab(page, employerId, "hirelings")).locator('[data-column="loyalty"]');
+    await addEffect(page, id, "Oath", [plus(LOYALTY_MOD, 1)]);
+    await expect(listed).toHaveText("1");
+
+    await updateActor(page, id, { "system.retainer.loyalty.base": 2 });
+    await expect(listed).toHaveText("3");
+    await addEffect(page, id, "Insult", [plus(LOYALTY_MOD, -2)]);
+    await expect(listed).toHaveText("1");
+
+    await updateActor(page, employerId, { [CHA_VALUE]: 16 });
+    await expect(listed).toHaveText("3");
+    await addEffect(page, id, "Slight", [plus(LOYALTY_MOD, -2)]);
     await expect(listed).toHaveText("1");
   });
 
