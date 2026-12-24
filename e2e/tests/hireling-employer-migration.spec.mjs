@@ -100,7 +100,7 @@ test.describe("employer link migration", () => {
     });
     expect((await readStored(page, "Actor", idOf("Listed"))).system.retainer).toMatchObject({
       enabled: true,
-      loyalty: 1,
+      loyalty: { base: 1 },
       category: "specialist",
     });
     const hirelings = await page.evaluate(

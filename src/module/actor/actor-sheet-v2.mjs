@@ -480,6 +480,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     context.hitDice = this._prepareHitDice();
     context.baseHealingRate = this._prepareBaseHealingRate();
     context.initiative = this._prepareInitiative();
+    context.loyalty = this._prepareLoyalty();
 
     return context;
   }
@@ -612,11 +613,31 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    */
   _prepareInitiative() {
     const { manual, value } = this.actor.system.initiative;
-    const tooltip = this.actor.system
-      .getInitiativeModifiers()
-      .map(({ label, value }) => `${label} ${ModifiedFormula.toSignedValue(value)}`)
-      .join(", ");
+    const tooltip = ACKSActorSheetV2.#modifiersTooltip(this.actor.system.getInitiativeModifiers());
     return { manual, total: ModifiedFormula.toSignedValue(value), tooltip };
+  }
+
+  /**
+   * Prepare the Loyalty control: the stored base to edit, and the signed total with its breakdown for the tooltip.
+   * @return {{base: number, total: string, tooltip: string}}
+   * @protected
+   */
+  _prepareLoyalty() {
+    const { system } = this.actor;
+    return {
+      base: system._source.retainer.loyalty.base,
+      total: ModifiedFormula.toSignedValue(system.loyaltyTotal),
+      tooltip: ACKSActorSheetV2.#modifiersTooltip(system.getLoyaltyModifiers()),
+    };
+  }
+
+  /**
+   * One line that lists what makes up a total: "DEX Modifier +2, Manual -1".
+   * @param {TNumValueWithLabel[]} modifiers
+   * @return {string}
+   */
+  static #modifiersTooltip(modifiers) {
+    return modifiers.map(({ label, value }) => `${label} ${ModifiedFormula.toSignedValue(value)}`).join(", ");
   }
 
   /**

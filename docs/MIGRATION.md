@@ -118,7 +118,8 @@ Each phase is a complete pass over all documents. Phases run in order. Within a 
 Most migrations do not need `requiresFlush`.
 
 Every phase writes `system` through the current schema, which drops keys the schema no longer has. A migration that
-compares several documents reads their stored data in `prepare()`, which the runner calls on every pending migration
+compares several documents, or needs the old form of a field `migrateData()` converts (see `m20-loyalty-base.mjs`), reads
+their stored data in `prepare()`, which the runner calls on every pending migration
 before the first phase.
 
 ### What Gets Migrated
@@ -127,16 +128,16 @@ For each phase, the runner processes these targets in order:
 
 1. **World Actors** — including all their embedded items.
 2. **World Items** — standalone items in the Items sidebar.
-3. **Unlinked Token Deltas** — `ActorDelta` data for unlinked tokens in every scene. A delta stores no actor type, so the runner gives its source the synthetic actor's `type`, and the token's `name` if the delta has none (neither is written back). Linked tokens are skipped because they derive their data from the world actor. A delta that only adds or overrides effects (no `system` overrides behind the current schema) is migrated for its effects alone: migrations see the synthetic actor's `system` for context, but only effect changes are written.
+3. **Unlinked Token Deltas** — `ActorDelta` data for unlinked tokens in every scene. A delta stores no actor type, so the runner gives its source the synthetic actor's `type`, and the token's `name` if the delta has none (neither is written back). Linked tokens are skipped because they derive their data from the world actor. A delta that only adds or overrides effects, its own or its items' (no `system` overrides behind the current schema), is migrated for them alone: migrations see the synthetic actor's `system` for context, but only effect changes are written.
 4. **World-owned Compendium Packs** — packs whose `packageType === "world"`. System and module packs are **read-only** at runtime and are not touched here; they rely on `migrateData()` instead.
 
 For actors, the runner:
 1. Calls `migration.updateActor(actorSource, context)` — you can mutate actor fields, set flags, and the `items` and `effects` arrays.
 2. Calls `migration.updateItem(itemSource, actorSource)` for every embedded item.
-3. Diffs the `items` and `effects` arrays before/after by `_id` to determine creates, updates, and deletes. Only effects whose data changed are updated. For a token delta, `effects` holds the synthetic actor's full list (base actor plus delta), so changes land in the delta.
+3. Diffs the `items` and `effects` arrays, and each item's own `effects`, before/after by `_id` to determine creates, updates, and deletes. Only effects whose data changed are updated. For a token delta, `effects` holds the synthetic actor's full list (base actor plus delta), so changes land in the delta.
 4. Stamps `system._schemaVersion` on the actor and its items with the highest version in the phase (`CURRENT_SCHEMA_VERSION` after the last phase).
 
-For standalone world items, the runner calls `migration.updateItem(itemSource, null)` only.
+For standalone world items, the runner calls `migration.updateItem(itemSource, null)` only, and diffs the item's `effects` the same way.
 
 Each document only gets the migrations newer than its own `_schemaVersion`, and so does each embedded item.
 
@@ -153,7 +154,7 @@ marked for deletion, and is sent with `diff: false`. Foundry's usual update diff
 which already looks migrated, and would drop exactly the values the migration set. A plain `ForcedDeletion` of a key
 outside the schema would not survive client-side cleaning either.
 
-So, for items, **only `system` is written**; for actors, **only `system`, flags and the `items` and `effects`
+So, for items, **only `system` and the `effects` roster are written**; for actors, **only `system`, flags and the `items` and `effects`
 rosters**. Effects are written as whole objects with the usual diff, since no `migrateData()` converts them in memory.
 An actor's flags are written as the change from its stored flags, merged into them: a migration can set or change a
 flag, but removing one is not written.
@@ -308,7 +309,8 @@ export class MigrationNDescription extends MigrationBase {
 - Changes outside `system`, `flags`, `items` and `effects` are not written.
 
 **Rules for `updateItem`:**
-- Mutate `source.system.*` item fields only. Nothing outside `system` is written.
+- Mutate `source.system.*` item fields and the `source.effects` array only. Nothing else is written. Effects follow the
+  rules for `updateActor`.
 - Do NOT add or remove items here — that belongs in `updateActor`.
 - `actorSource` is `null` when migrating a standalone world item.
 
@@ -426,7 +428,7 @@ src/module/migration/runner/migration-base.mjs
 | `version` | `number` | Instance copy of `static version`. |
 | `requiresFlush` | `boolean` | Default `false`. Set to `true` if subsequent migrations depend on this migration's DB writes being committed first. |
 | `async prepare()` | method | Override to read data across documents (see `m18-employer-link.mjs`). Called once, before any pending migration writes anything. |
-| `async updateActor(source, context)` | method | Override to migrate actor data. Receives raw actor plain object. `context.isWorldActor` is false for compendium actors and token deltas. |
+| `async updateActor(source, context)` | method | Override to migrate actor data. Receives raw actor plain object. `context.isWorldActor` is false for compendium actors and token deltas; `context.token` is the unlinked token whose delta this is. |
 | `async updateItem(source, actorSource)` | method | Override to migrate item data. `actorSource` is the parent actor or `null`. |
 | `async report()` | method | Override to tell the GM what could not be converted (see `m17-wage-as-number.mjs`). Called once after all documents, even if the runner stopped on an error. |
 

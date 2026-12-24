@@ -37,18 +37,7 @@
       {{#if system.retainer.enabled}}
 
         <!-- Loyalty -->
-        <div class="form-group flex-1">
-          <a class="rollable-header" data-action="rollLoyalty">
-            <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-            <label class="rollable-header__label" for="{{@root.partId}}-loyalty">
-              {{ localize "ACKS.Loyalty" }}
-            </label>
-          </a>
-          <div class="form-fields">
-            <input type="number" name="system.retainer.loyalty" value="{{system.retainer.loyalty}}"
-                   id="{{@root.partId}}-loyalty" data-dtype="Number"/>
-          </div>
-        </div>
+        {{>loyaltyInput}}
 
         <!-- Wage -->
         {{formGroup actorFields.retainer.fields.wage label="ACKS.RetainerWage" value=system.retainer.wage

@@ -9,6 +9,7 @@ import {
 } from "../../constants.mjs";
 import { prepareHitDice, validateHitDice } from "./templates/hit-dice.mjs";
 import { prepareBaseHealingRate } from "./templates/base-healing-rate.mjs";
+import { LOYALTY_RANGE } from "./templates/loyalty.mjs";
 import { getEffectModifierBreakdown, getEffectMultiplierBreakdown } from "../../effect/effect-modifiers.mjs";
 import ModifiedFormula from "../../roll/modified-formula.mjs";
 
@@ -109,6 +110,24 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
+   * This Hireling's Loyalty: the base, the Active Effects' modifier and the Employer's CHA modifier, from -4 to +4.
+   * Worked out on every read, because the Employer may be prepared after its Hireling.
+   * @type {number}
+   */
+  get loyaltyTotal() {
+    const { base, mod } = this.retainer.loyalty;
+    return Math.clamp(base + mod + this.#employerChaModifier, LOYALTY_RANGE.min, LOYALTY_RANGE.max);
+  }
+
+  /**
+   * CHA modifier of this Hireling's Employer, 0 without one in the world.
+   * @type {number}
+   */
+  get #employerChaModifier() {
+    return this.retainer.managerid?.system.scores.cha.mod ?? 0;
+  }
+
+  /**
    * Whether Humanoid is among this creature's Creature Types.
    * @type {boolean}
    * @protected
@@ -195,6 +214,22 @@ export default class ActorBaseData extends BaseDataModel {
         ["initiative.manual", "initiative.mod"],
         game.i18n.localize("ACKS.initiative.manual"),
       ),
+    ].filter(({ value }) => value);
+  }
+
+  /**
+   * Labelled parts of the Loyalty total, for its tooltip: the base, each Active Effect by name, then the Employer's CHA
+   * modifier. Lines of 0 are left out; the rest add up to `loyaltyTotal` before its limits.
+   * @return {TNumValueWithLabel[]}
+   */
+  getLoyaltyModifiers() {
+    return [
+      ...getEffectModifierBreakdown(
+        this,
+        ["retainer.loyalty.base", "retainer.loyalty.mod"],
+        game.i18n.localize("ACKS.loyalty.base"),
+      ),
+      { label: game.i18n.localize("ACKS.loyalty.employer"), value: this.#employerChaModifier },
     ].filter(({ value }) => value);
   }
 

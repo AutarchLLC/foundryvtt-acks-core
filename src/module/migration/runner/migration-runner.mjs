@@ -126,7 +126,7 @@ export default class MigrationRunner {
     const itemUpdates = [];
     for (const item of game.items) {
       const source = stored.get(item.id);
-      const update = source && (await this.#migrateItem(source, migrations));
+      const update = source && (await this.#migrateItem(item, source, migrations));
       if (update) {
         itemUpdates.push(update);
       }
@@ -142,8 +142,8 @@ export default class MigrationRunner {
    * from the world actor, which is migrated before.
    *
    * A delta whose system data is overridden and behind the target version is migrated in full.
-   * A delta that only adds or overrides effects is migrated for its effects alone: migrations see the
-   * synthetic actor's system data for context, but only effect changes are written.
+   * A delta that only adds or overrides effects, its own or its items', is migrated for them alone: migrations
+   * see the synthetic actor's system data for context, but only effect changes are written.
    * Migrations see the synthetic actor's full effect list (base actor plus delta), and only the
    * effects that change end up in the delta.
    * @param {MigrationBase[]} migrations
@@ -168,15 +168,15 @@ export default class MigrationRunner {
 
         const hasSystem = deltaObj.system && Object.keys(deltaObj.system).length > 0;
         const migrateSystem = hasSystem && MigrationRunner.#storedVersion(deltaObj) < targetVersion;
-        const hasEffects = (deltaObj.effects ?? []).some((e) => !e._tombstone);
+        // Exclude tombstone records before migrating: deltaObj.items holds overridden/added items and tombstones.
+        const originalItems = (deltaObj.items ?? []).filter((i) => !i._tombstone);
+        const hasEffects =
+          (deltaObj.effects ?? []).some((e) => !e._tombstone) || originalItems.some((i) => i.effects?.length);
         const syntheticActor = token.actor;
         if (!migrateSystem && !(hasEffects && syntheticActor)) {
           continue;
         }
 
-        // Build a filtered clone — exclude tombstone records before migrating.
-        // deltaObj.items contains only overridden/added items + tombstone markers.
-        const originalItems = (deltaObj.items ?? []).filter((i) => !i._tombstone);
         const originalEffects = syntheticActor ? syntheticActor.effects.map((e) => e.toObject()) : [];
         const source = foundry.utils.deepClone(deltaObj);
         // A delta stores no actor type; migrations may need it. Not written back.
@@ -191,13 +191,15 @@ export default class MigrationRunner {
         }
 
         // Shared migration core — same loop as world actors.
-        await this.#applyActorMigrations(source, migrations);
+        await this.#applyActorMigrations(source, migrations, { token });
 
         // Sync embedded changes through the synthetic actor.
         if (syntheticActor) {
           await this.#commitEmbedded(syntheticActor, "ActiveEffect", originalEffects, source.effects);
           if (migrateSystem) {
             await this.#commitEmbedded(syntheticActor, "Item", originalItems, source.items);
+          } else {
+            await this.#commitItemEffects(syntheticActor, originalItems, source.items);
           }
         }
 
@@ -246,7 +248,7 @@ export default class MigrationRunner {
           const update =
             documentName === "Actor"
               ? await this.#migrateActor(document, source, migrations)
-              : await this.#migrateItem(source, migrations);
+              : await this.#migrateItem(document, source, migrations);
           if (update) {
             updates.push(update);
           }
@@ -288,15 +290,22 @@ export default class MigrationRunner {
   }
 
   /**
-   * Run the migrations on a standalone item's stored data.
+   * Run the migrations on a standalone item's stored data and write its migrated effects.
+   * The caller writes the item's own data with the returned update.
    *
+   * @param {Item} item      Loaded Item document.
    * @param {object} source  The item's stored data. Mutated in place.
    * @param {MigrationBase[]} migrations
    * @returns {Promise<object|null>}  The item's update (see {@link MigrationRunner.#systemReplacement}),
    *                                  or null if the item was already at the target version.
    */
-  async #migrateItem(source, migrations) {
-    return (await this.#applyItemMigrations(source, migrations)) ? MigrationRunner.#systemReplacement(source) : null;
+  async #migrateItem(item, source, migrations) {
+    const originalEffects = foundry.utils.deepClone(source.effects);
+    if (!(await this.#applyItemMigrations(source, migrations))) {
+      return null;
+    }
+    await this.#commitEmbedded(item, "ActiveEffect", originalEffects, source.effects);
+    return MigrationRunner.#systemReplacement(source);
   }
 
   /**
@@ -401,26 +410,27 @@ export default class MigrationRunner {
    *   - Entry whose data changed → updated. Unchanged entries are not written, so a token delta
    *     gains no needless overrides of its base actor's documents.
    *
-   * Items are updated by replacing their system data, like actors. Effects are updated as a whole with
-   * the usual diff: no `migrateData()` converts them in memory, so the diff keeps their changes.
+   * Items are updated by replacing their system data, like actors, and then their own effects, through
+   * this same method. Effects are updated as a whole with the usual diff: no `migrateData()` converts them
+   * in memory, so the diff keeps their changes.
    *
-   * @param {Actor} actor           Live Actor (or synthetic token actor) document.
+   * @param {Actor|Item} parent     Live Actor (or synthetic token actor), or the Item that holds the effects.
    * @param {string} documentName   Embedded document name, "Item" or "ActiveEffect".
    * @param {object[]} originals    Plain objects before migration.
    * @param {object[]} migrated     Plain objects after migration.
    */
-  async #commitEmbedded(actor, documentName, originals = [], migrated = []) {
+  async #commitEmbedded(parent, documentName, originals = [], migrated = []) {
     const originalById = new Map(originals.map((d) => [d._id, d]));
     const migratedIds = new Set(migrated.filter((d) => d._id).map((d) => d._id));
 
     const deletedIds = [...originalById.keys()].filter((id) => !migratedIds.has(id));
     if (deletedIds.length) {
-      await actor.deleteEmbeddedDocuments(documentName, deletedIds);
+      await parent.deleteEmbeddedDocuments(documentName, deletedIds);
     }
 
     const created = migrated.filter((d) => !d._id);
     if (created.length) {
-      await actor.createEmbeddedDocuments(documentName, created);
+      await parent.createEmbeddedDocuments(documentName, created);
     }
 
     const updated = migrated.filter(
@@ -430,13 +440,29 @@ export default class MigrationRunner {
       return;
     }
     if (documentName === "Item") {
-      await actor.updateEmbeddedDocuments(
+      await parent.updateEmbeddedDocuments(
         documentName,
         updated.map((d) => MigrationRunner.#systemReplacement(d)),
         { diff: false },
       );
+      await this.#commitItemEffects(parent, originals, updated);
     } else {
-      await actor.updateEmbeddedDocuments(documentName, updated);
+      await parent.updateEmbeddedDocuments(documentName, updated);
+    }
+  }
+
+  /**
+   * Write the migrated effects held on an actor's existing items.
+   *
+   * @param {Actor} actor           Live Actor (or synthetic token actor) document.
+   * @param {object[]} originals    Plain items before migration.
+   * @param {object[]} migrated     Plain items after migration. One without a match before migration is skipped.
+   */
+  async #commitItemEffects(actor, originals, migrated) {
+    const originalById = new Map(originals.map((d) => [d._id, d]));
+    for (const { _id, effects } of migrated) {
+      const item = originalById.has(_id) && actor.items.get(_id);
+      if (item) await this.#commitEmbedded(item, "ActiveEffect", originalById.get(_id).effects, effects);
     }
   }
 
