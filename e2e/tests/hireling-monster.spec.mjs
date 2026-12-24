@@ -178,7 +178,7 @@ test.describe("a monster in the Hirelings lists", () => {
     const retainer = { enabled: true, managerid: employerId, loyalty: { base: 1 }, wage: 12.5 };
     const monsterId = await createMonster(page, "Ogre", {
       retainer,
-      details: { morale: 1, xp: { value: 0, next: 6000 } },
+      details: { morale: { base: 1 }, xp: { value: 0, next: 6000 } },
       scores: { cha: { value: 16 } },
     });
     const fighterId = await createCharacter(page, "Borin", {

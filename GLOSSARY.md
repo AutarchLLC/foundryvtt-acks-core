@@ -11,12 +11,20 @@ The first part of a creature's stat block: what it is and how it moves, perceive
 _Avoid_: Main stats, core stats
 
 **Secondary Characteristics**:
-The second part of a monster's stat block, after its Primary Characteristics: its Intelligence, whether it is a Carnivore, its Supply Cost, Training Period and Training Modifier, Battle Rating, Lifespan, Untrained Value and Trained Values. Of these, only Intelligence changes anything else, because a Mindless monster adds no CHA modifier to its morale. Characters have no Secondary Characteristics.
+The second part of a monster's stat block, after its Primary Characteristics: its Intelligence, whether it is a Carnivore, its Supply Cost, Training Period and Training Modifier, Battle Rating, Lifespan, Untrained Value and Trained Values. Of these, only Intelligence changes anything else, because a Mindless monster has no Morale. Characters have no Secondary Characteristics.
 _Avoid_: Details, extra stats, misc
 
 **Encounter Characteristics**:
 The last part of a creature's stat block, after its Secondary Characteristics: how it is met and what it is worth, namely its Lair Chance, Dungeon Encounter and Wilderness Encounter, Alignment, Treasure Types and XP Value.
 _Avoid_: Encounter (on its own it means one setting's Encounter Entries), appearing
+
+**Morale**:
+A creature's confidence in battle, whether or not it is a Hireling. It is the Base Morale plus any Morale Modifiers from items, Conditions, spells and a Leader, and, for a monster, its own CHA modifier. Some creatures, including every Mindless monster, have no Morale and never roll it.
+_Avoid_: Loyalty (a Hireling's fidelity to its Employer), courage
+
+**Base Morale**:
+The part of a creature's Morale that belongs to the creature itself: the stat block value for a monster, 0 to start with for a character. It takes every permanent change over time. A creature without one has no Morale.
+_Avoid_: Starting morale
 
 ### Monster Entry
 
@@ -210,9 +218,13 @@ _Avoid_: Henchman, retinue
 The character a Hireling serves. Only characters can be Employers.
 _Avoid_: Manager, boss, master
 
+**Leader**:
+The character who personally leads a Hireling at the moment, whether or not they are its Employer. Their CHA modifier counts in the Hireling's Morale only while they lead it.
+_Avoid_: Employer (the one a Hireling serves), commander
+
 **Loyalty**:
-How devoted a Hireling is to its Employer, from -4 to +4. It is the Base Loyalty plus the Employer's CHA modifier, whatever kind of Hireling it is, plus any Loyalty Modifiers from items, Conditions and spells. Only this total is limited to that range.
-_Avoid_: Morale (how a creature holds up in a fight)
+A Hireling's fidelity to its Employer. It is the Base Loyalty plus the Employer's CHA modifier, whatever kind of Hireling it is, plus any Loyalty Modifiers from items, Conditions and spells.
+_Avoid_: Morale (confidence in battle)
 
 **Base Loyalty**:
 The part of a Hireling's Loyalty that belongs to the Hireling itself. It starts at 0 and takes every permanent change over time.

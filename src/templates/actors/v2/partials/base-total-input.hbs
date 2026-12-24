@@ -1,0 +1,23 @@
+{{!--
+  Morale or Loyalty in an actor sheet header, laid out like the Initiative: the base to edit, next to the total the
+  label rolls with (read-only, signed), whose tooltip lists what makes it up. Without a total the label does not roll.
+  PARAMS: control - a TBaseTotalControl, from ACKSActorSheetV2#_prepareMorale or #_prepareLoyalty
+--}}
+<div class="form-group flex-1" data-control="{{control.key}}">
+  {{#if control.rollable}}
+    <a class="rollable-header" data-action="{{control.action}}">
+      <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
+      <label class="rollable-header__label" for="{{@root.partId}}-{{control.key}}">{{localize control.label}}</label>
+    </a>
+  {{else}}
+    <label for="{{@root.partId}}-{{control.key}}">{{localize control.label}}</label>
+  {{/if}}
+  <div class="form-fields attribute-value">
+    <input type="text" name="{{control.name}}" value="{{control.base}}" id="{{@root.partId}}-{{control.key}}"
+           class="attribute-value__value" data-dtype="Number" placeholder="{{control.placeholder}}" {{disabled control.disabled}}
+           data-tooltip="{{localize control.baseHint}}"/>
+    {{!-- No name, so nothing is submitted --}}
+    <input type="text" value="{{orDash control.total}}" class="attribute-value__mod" data-total readonly
+           data-tooltip="{{control.tooltip}}" aria-label="{{localize control.totalLabel}}"/>
+  </div>
+</div>

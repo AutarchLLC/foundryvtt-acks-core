@@ -19,25 +19,13 @@
                 data-tooltip="{{localize 'ACKS.roll.reaction'}}"></button>
       </div>
 
-      <!-- Morale: edits the stored morale; the CHA modifier is added on top (MonsterData) -->
-      <div class="form-group flex-1">
-        <a class="rollable-header" data-action="rollMorale">
-          <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-          <label class="rollable-header__label" for="{{@root.partId}}-morale">
-            {{localize 'ACKS.details.morale'}}
-          </label>
-        </a>
-        <div class="form-fields">
-          <input type="number" name="system.details.morale" value="{{source.system.details.morale}}"
-                 id="{{@root.partId}}-morale" data-dtype="Number" placeholder="0"
-                 data-tooltip="{{localize 'ACKS.monster.moraleTotal' total=system.details.morale}}"/>
-        </div>
-      </div>
+      <!-- Morale -->
+      {{>baseTotalInput control=morale}}
 
       {{#if system.retainer.enabled}}
 
         <!-- Loyalty -->
-        {{>loyaltyInput}}
+        {{>baseTotalInput control=loyalty}}
 
         <!-- Wage -->
         {{formGroup actorFields.retainer.fields.wage label="ACKS.RetainerWage" value=system.retainer.wage

@@ -323,7 +323,7 @@ test.describe("encounter tab", () => {
     const header = (await openActorSheet(page, id)).locator(".sheet-header");
 
     await expect(header.locator('[data-action="rollReaction"]')).toHaveCount(1);
-    await expect(header.locator('[name="system.details.morale"]')).toHaveCount(1);
+    await expect(header.locator('[name="system.details.morale.base"]')).toHaveCount(1);
     for (const name of ["system.details.alignment", "system.encounter.xpValue"]) {
       await expect(header.locator(`[name="${name}"]`)).toHaveCount(0);
     }

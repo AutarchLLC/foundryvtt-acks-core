@@ -22,21 +22,10 @@
         {{formGroup actorFields.retainer.fields.wage label="ACKS.RetainerWage" value=system.retainer.wage
                     rootId=@root.partId localize=true classes="flex-1"}}
         <!-- Morale -->
-        <div class="form-group flex-1">
-          <a class="rollable-header" data-action="rollMorale">
-            <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
-            <label class="rollable-header__label" for="{{@root.partId}}-morale">
-              {{ localize "ACKS.details.morale" }}
-            </label>
-          </a>
-          <div class="form-fields">
-            <input type="text" name="system.details.morale" value="{{system.details.morale}}"
-                   id="{{@root.partId}}-morale" data-dtype="Number"/>
-          </div>
-        </div>
+        {{>baseTotalInput control=morale}}
 
         <!-- Loyalty -->
-        {{>loyaltyInput}}
+        {{>baseTotalInput control=loyalty}}
 
         <!-- Employer and Hireling Category -->
         {{>employerInputs}}

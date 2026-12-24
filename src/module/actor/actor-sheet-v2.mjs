@@ -480,6 +480,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     context.hitDice = this._prepareHitDice();
     context.baseHealingRate = this._prepareBaseHealingRate();
     context.initiative = this._prepareInitiative();
+    context.morale = this._prepareMorale();
     context.loyalty = this._prepareLoyalty();
 
     return context;
@@ -618,15 +619,51 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   }
 
   /**
-   * Prepare the Loyalty control: the stored base to edit, and the signed total with its breakdown for the tooltip.
-   * @return {{base: number, total: string, tooltip: string}}
+   * Prepare the Morale control. A creature with no Morale has no total and does not roll; a Mindless monster keeps its
+   * stored base, which can't be edited while it does nothing.
+   * @return {TBaseTotalControl}
+   * @protected
+   */
+  _prepareMorale() {
+    const { system } = this.actor;
+    const { hasMorale, isMindless } = system;
+    return {
+      key: "morale",
+      label: "ACKS.details.morale",
+      action: "rollMorale",
+      rollable: hasMorale,
+      name: "system.details.morale.base",
+      base: system._source.details.morale.base,
+      placeholder: "",
+      baseHint: isMindless ? "ACKS.morale.mindless" : "ACKS.morale.baseHint",
+      disabled: isMindless,
+      total: ModifiedFormula.toSignedValue(system.details.morale.total),
+      totalLabel: "ACKS.morale.total",
+      tooltip: hasMorale
+        ? ACKSActorSheetV2.#modifiersTooltip(system.getMoraleModifiers())
+        : game.i18n.localize("ACKS.morale.none"),
+    };
+  }
+
+  /**
+   * Prepare the Loyalty control.
+   * @return {TBaseTotalControl}
    * @protected
    */
   _prepareLoyalty() {
     const { system } = this.actor;
     return {
+      key: "loyalty",
+      label: "ACKS.Loyalty",
+      action: "rollLoyalty",
+      rollable: true,
+      name: "system.retainer.loyalty.base",
       base: system._source.retainer.loyalty.base,
+      placeholder: "0",
+      baseHint: "ACKS.loyalty.baseHint",
+      disabled: false,
       total: ModifiedFormula.toSignedValue(system.retainer.loyalty.total),
+      totalLabel: "ACKS.loyalty.total",
       tooltip: ACKSActorSheetV2.#modifiersTooltip(system.getLoyaltyModifiers()),
     };
   }

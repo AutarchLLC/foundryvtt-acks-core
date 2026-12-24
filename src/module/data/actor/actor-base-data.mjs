@@ -43,6 +43,8 @@ const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
  * @property {string} hp.bhr.proportional  Base Healing Rate from max HP under Proportional Healing (JJ 401)
  * @property {string} hp.bhr.value  Base Healing Rate in effect, modifiers applied, see {@link prepareBaseHealingRate}
  * @property {string} hitDice.countText  The Hit Dice count as the rules write it: "3", "1/2"
+ * @property {number|null} details.morale.total  Morale: the base, the Active Effects' modifier and a monster's own CHA
+ *   modifier; null when the creature has no Morale, see {@link ActorBaseData#hasMorale}
  * @property {number} initiative.value  Initiative Modifier rolled as `1d6 + @initiative.value`: the DEX modifier plus
  *   `initiative.manual` plus `initiative.mod`, see {@link ActorBaseData#getInitiativeModifiers}
  * @property {TEncumbrance} encumbrance  Encumbrance, Maximum Load and Encumbrance Level, see
@@ -63,6 +65,7 @@ export default class ActorBaseData extends BaseDataModel {
     }
     prepareHitDice(this.hitDice);
     this._prepareTypeData();
+    this._prepareMorale();
     prepareBaseHealingRate(this.hp);
     this._prepareEncumbrance();
     this.initiative.value = this.scores.dex.mod + this.initiative.manual + this.initiative.mod;
@@ -106,6 +109,43 @@ export default class ActorBaseData extends BaseDataModel {
    */
   get earnsExperience() {
     return true;
+  }
+
+  /**
+   * Whether this is a Mindless creature. Only monsters have an Intelligence.
+   * @type {boolean}
+   */
+  get isMindless() {
+    return false;
+  }
+
+  /**
+   * Whether this creature has a Morale to roll: a Mindless one has none, nor has one with an empty base. The stored base
+   * counts too, so an effect can't give Morale to a creature without it.
+   * @type {boolean}
+   */
+  get hasMorale() {
+    return !this.isMindless && this._source.details.morale.base !== null && this.details.morale.base !== null;
+  }
+
+  /**
+   * The creature's own CHA modifier as far as it counts in its Morale: only a monster's does.
+   * @type {number}
+   * @protected
+   */
+  get _moraleChaModifier() {
+    return 0;
+  }
+
+  /**
+   * Derive the Morale total, after Active Effects and the Attribute modifiers.
+   *
+   * The rulebook limits Morale, but its wording is vague, so the system sets no limit and leaves it to the Judge.
+   * @protected
+   */
+  _prepareMorale() {
+    const { morale } = this.details;
+    morale.total = this.hasMorale ? morale.base + morale.mod + this._moraleChaModifier : null;
   }
 
   /**
@@ -195,6 +235,23 @@ export default class ActorBaseData extends BaseDataModel {
         ["initiative.manual", "initiative.mod"],
         game.i18n.localize("ACKS.initiative.manual"),
       ),
+    ].filter(({ value }) => value);
+  }
+
+  /**
+   * Labelled parts of the Morale total, for its tooltip: the base, each Active Effect by name, then a monster's CHA
+   * modifier. Lines of 0 are left out; the rest add up to `details.morale.total`.
+   * @return {TNumValueWithLabel[]}  Empty for a creature with no Morale
+   */
+  getMoraleModifiers() {
+    if (!this.hasMorale) return [];
+    return [
+      ...getEffectModifierBreakdown(
+        this,
+        ["details.morale.base", "details.morale.mod"],
+        game.i18n.localize("ACKS.morale.base"),
+      ),
+      this._attributeModifierLine("cha", this._moraleChaModifier),
     ].filter(({ value }) => value);
   }
 

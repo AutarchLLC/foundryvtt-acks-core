@@ -105,43 +105,43 @@ export default class AcksActor extends Actor {
     // Not short-circuited, because it also remembers the modifier
     const chaChanged = this.#updateRendered("chaModifier", this.system.scores.cha.mod);
     if (chaChanged || changed.name !== undefined) this.#renderHirelingSheets();
-    this.#updateRendered("loyalty", this.#ownLoyalty);
+    this.#updateRendered("listed", this.#listedScores);
     AcksActor.#renderSheets(related);
   }
 
   /**
-   * An Active Effect, on this actor or on one of its items, can change its own loyalty, shown in its Employer's list, or
-   * its CHA modifier, which counts in its Hirelings' loyalty.
+   * An Active Effect, on this actor or on one of its items, can change its own loyalty and morale, shown in its
+   * Employer's list, or its CHA modifier, which counts in its Hirelings' loyalty.
    * @override
    */
   _onEmbeddedDocumentChange() {
     super._onEmbeddedDocumentChange();
     if (!this.#isWorldActor) return;
-    if (this.#updateRendered("loyalty", this.#ownLoyalty)) AcksActor.#renderSheets([this.employerId]);
+    if (this.#updateRendered("listed", this.#listedScores)) AcksActor.#renderSheets([this.employerId]);
     if (this.#updateRendered("chaModifier", this.system.scores.cha.mod)) this.#renderHirelingSheets();
   }
 
   /**
-   * The part of this actor's loyalty that comes from the actor itself. The rest comes from its Employer, whose sheet
-   * re-renders by itself when that changes.
-   * @type {number}
+   * The scores this actor brings to its Employer's list, as one comparable value: its morale and its own part of its
+   * loyalty. The rest of the loyalty comes from the Employer, whose sheet re-renders by itself when that changes.
+   * @type {string}
    */
-  get #ownLoyalty() {
+  get #listedScores() {
     const { base, mod } = this.system.retainer.loyalty;
-    return base + mod;
+    return `${base + mod}/${this.system.details.morale.total}`;
   }
 
   /**
    * The values of this actor that other actors' sheets were last rendered for.
-   * @type {{chaModifier?: number, loyalty?: number}}
+   * @type {{chaModifier?: number, listed?: string}}
    */
   #rendered = {};
 
   /**
    * Remember a value other actors' sheets show, and tell whether they have to re-render for it: when it changed, and the
    * first time. Re-rendering a sheet drops what is being typed into it, so it should not happen without a reason.
-   * @param {"chaModifier"|"loyalty"} key
-   * @param {number} value
+   * @param {"chaModifier"|"listed"} key
+   * @param {number|string} value
    * @return {boolean}
    */
   #updateRendered(key, value) {
@@ -304,7 +304,7 @@ export default class AcksActor extends Actor {
   /**
    * The stored data of this Employer's Hirelings, sorted by name, with what the Hirelings lists need besides: whether
    * the user owns each, whether it earns Experience, and the loyalty and morale totals its
-   * rolls add.
+   * rolls add (a null morale for one that has none).
    * @return {object[]}
    */
   getHenchmen() {
@@ -313,7 +313,7 @@ export default class AcksActor extends Actor {
       isOwner: hireling.isOwner,
       earnsExperience: hireling.system.earnsExperience,
       loyaltyTotal: hireling.system.retainer.loyalty.total,
-      moraleTotal: hireling.system.details.morale,
+      moraleTotal: hireling.system.details.morale.total,
     }));
   }
 
@@ -657,9 +657,20 @@ export default class AcksActor extends Actor {
     });
   }
 
-  rollMorale(options = {}) {
+  /**
+   * Roll 2d6 plus the Morale total. For a creature with no Morale, warn instead.
+   * @param {object} [options]
+   * @param {Event} [options.event]  The event that asked for the roll; its skip-dialog key skips the dialog
+   * @return {Promise<Roll|null>}  null when nothing was rolled
+   */
+  async rollMorale(options = {}) {
+    if (!this.system.hasMorale) {
+      ui.notifications.warn(game.i18n.format("ACKS.morale.noneWarning", { name: this.name }));
+      return null;
+    }
+
     const rollParts = ["2d6"];
-    rollParts.push(this.system.details.morale);
+    rollParts.push(this.system.details.morale.total);
 
     const data = {
       actor: this,

@@ -31,6 +31,21 @@ export default class MigrationUtil {
   }
 
   /**
+   * Point the changes of stored Active Effects at another key, for a field that has moved.
+   * @param {object[]} [effects]  Stored effects. Mutated.
+   * @param {string} oldKey
+   * @param {string} newKey
+   */
+  static retargetEffects(effects, oldKey, newKey) {
+    for (const effect of effects ?? []) {
+      // effects stored before Foundry v14 keep their changes outside `system`
+      for (const change of effect.system?.changes ?? effect.changes ?? []) {
+        if (change.key === oldKey) change.key = newKey;
+      }
+    }
+  }
+
+  /**
    * Read the stored data of every document in a world collection or a compendium pack, as the server
    * holds it.
    *

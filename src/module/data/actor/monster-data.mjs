@@ -16,6 +16,7 @@ import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
 import { migrateEmployerId } from "./templates/employer.mjs";
 import { migrateLoyaltyToBase } from "./templates/loyalty.mjs";
+import { migrateMoraleToBase, moraleField } from "./templates/morale.mjs";
 import { migrateWageText } from "./templates/wage.mjs";
 import { migrateBiographyToEntryNotes, monsterEntryField } from "./templates/monster-entry.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
@@ -33,8 +34,6 @@ import {
  *
  * Derived properties (not part of the stored schema, or overwritten in memory):
  * @property {number} ac.value  Armor Class: the stat block AC as stored, plus the DEX modifier
- * @property {number} details.morale  Morale total: the stored morale plus the CHA modifier (none for Mindless
- *   monsters), clamped to −6…+4
  */
 export default class MonsterData extends ActorBaseData {
   /**
@@ -43,7 +42,7 @@ export default class MonsterData extends ActorBaseData {
    * @return {{scores, showAttributes, canEarnXp, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
    */
   static defineSchema() {
-    const { ArrayField, BooleanField, DocumentUUIDField, NumberField, SchemaField, StringField } = foundry.data.fields;
+    const { ArrayField, BooleanField, DocumentUUIDField, SchemaField, StringField } = foundry.data.fields;
 
     return {
       ...super.defineSchema(),
@@ -101,8 +100,8 @@ export default class MonsterData extends ActorBaseData {
           }),
           { required: true, initial: [] },
         ),
-        // monster morale score, ranges from -6 to +4 (MM 12)
-        morale: new NumberField({ integer: true, min: -6, max: 4, initial: 0 }),
+        // Morale: the stat block value and the Active Effects' modifier; the total also adds the CHA modifier
+        morale: moraleField(),
       }),
       // TODO: not used, remove?
       attacks: new StringField({ blank: true, initial: "" }),
@@ -110,15 +109,25 @@ export default class MonsterData extends ActorBaseData {
   }
 
   /**
-   * The DEX modifier adds to the stat block AC and the CHA modifier to the morale (not for Mindless monsters).
+   * The DEX modifier adds to the stat block AC.
    * @override
    * @protected
    */
   _prepareTypeData() {
     this.ac.value += this.scores.dex.mod;
-    const chaMod = this.intelligence === INTELLIGENCE.MINDLESS ? 0 : this.scores.cha.mod;
-    const { min, max } = this.schema.getField("details.morale");
-    this.details.morale = Math.clamp(this.details.morale + chaMod, min, max);
+  }
+
+  /** @override */
+  get isMindless() {
+    return this.intelligence === INTELLIGENCE.MINDLESS;
+  }
+
+  /**
+   * @override
+   * @protected
+   */
+  get _moraleChaModifier() {
+    return this.scores.cha.mod;
   }
 
   /**
@@ -188,10 +197,6 @@ export default class MonsterData extends ActorBaseData {
    * @inheritDoc
    */
   static migrateData(source) {
-    if (source?.details?.morale && foundry.utils.getType(source.details.morale) === "string") {
-      source.details.morale = Number(source.details.morale) || 0;
-    }
-
     if (isCurrentSchema(source)) {
       return super.migrateData(source);
     }
@@ -222,6 +227,8 @@ export default class MonsterData extends ActorBaseData {
     if (MonsterDetailsMigration.migrateXpValue(source)) delete source.details.xp;
     // Migration 20: loyalty number → its base
     migrateLoyaltyToBase(source);
+    // Migration 21: morale value → its base
+    migrateMoraleToBase(source);
 
     return super.migrateData(source);
   }

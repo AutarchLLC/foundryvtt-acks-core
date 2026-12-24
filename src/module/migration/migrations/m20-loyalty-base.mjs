@@ -70,7 +70,7 @@ export class Migration20LoyaltyBase extends MigrationBase {
    * @inheritDoc
    */
   async updateActor(source, { isWorldActor = false, token = null } = {}) {
-    Migration20LoyaltyBase.#retargetEffects(source.effects);
+    MigrationUtil.retargetEffects(source.effects, OLD_KEY, NEW_KEY);
 
     const loyalty = this.#loyalty.get(isWorldActor ? source._id : token?.uuid);
     if (loyalty === undefined) {
@@ -88,18 +88,6 @@ export class Migration20LoyaltyBase extends MigrationBase {
    * @inheritDoc
    */
   async updateItem(source) {
-    Migration20LoyaltyBase.#retargetEffects(source.effects);
-  }
-
-  /**
-   * @param {object[]} [effects]  Stored effects. Mutated.
-   */
-  static #retargetEffects(effects = []) {
-    for (const effect of effects) {
-      // effects stored before Foundry v14 keep their changes outside `system`
-      for (const change of effect.system?.changes ?? effect.changes ?? []) {
-        if (change.key === OLD_KEY) change.key = NEW_KEY;
-      }
-    }
+    MigrationUtil.retargetEffects(source.effects, OLD_KEY, NEW_KEY);
   }
 }

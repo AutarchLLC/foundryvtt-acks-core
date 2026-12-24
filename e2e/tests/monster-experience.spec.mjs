@@ -122,10 +122,10 @@ test.describe("monster Experience on the sheet", () => {
       system: { canEarnXp: true, retainer: { enabled: true } },
     });
     const header = (await openActorSheet(page, id)).locator(".sheet-header");
-    const row = header.locator(".flexrow").filter({ has: page.locator('[name="system.details.morale"]') });
+    const row = header.locator(".flexrow").filter({ has: page.locator('[name="system.details.morale.base"]') });
     const names = await row.locator("input[name]").evaluateAll((inputs) => inputs.map((input) => input.name));
     expect(names).toEqual([
-      "system.details.morale",
+      "system.details.morale.base",
       "system.retainer.loyalty.base",
       "system.retainer.wage",
       EXPERIENCE,
@@ -258,7 +258,7 @@ test.describe("XP Value migration", () => {
             const { system } = await readStored(page, "Actor", id, pack);
             expect(system.encounter.xpValue, `${id} in ${pack ?? "the world"}`).toBe(xpValue);
             expect(system.details.xp).toEqual(MONSTER_DEFAULTS);
-            expect(system.details.morale).toBe(1);
+            expect(system.details.morale).toEqual({ base: 1 });
           }
         }
 
