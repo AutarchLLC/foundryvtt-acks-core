@@ -13,6 +13,7 @@ import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
 import { migrateEmployerId } from "./templates/employer.mjs";
 import { migrateLoyaltyToBase } from "./templates/loyalty.mjs";
+import { migrateMoraleToBase, moraleField } from "./templates/morale.mjs";
 import { migrateWageText } from "./templates/wage.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
@@ -66,9 +67,8 @@ export default class CharacterData extends ActorBaseData {
         // biography rich text
         // TODO: maybe use HTMLField?
         biography: new StringField({ blank: true, initial: "" }),
-        // Morale score. Can range from -4 to +4.
-        // TODO: why is it here and not in retainer section?
-        morale: new NumberField({ integer: true, min: -4, max: 4, initial: 0 }),
+        // Morale: the base and the Active Effects' modifier. Not a Hireling's field: every creature can have it
+        morale: moraleField(),
         // notes rich text
         // TODO: maybe use HTMLField?
         notes: new StringField({ blank: true, initial: "" }),
@@ -225,6 +225,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 20: loyalty number → its base
     migrateLoyaltyToBase(source);
+
+    // Migration 21: morale number → its base
+    migrateMoraleToBase(source);
 
     return super.migrateData(source);
   }

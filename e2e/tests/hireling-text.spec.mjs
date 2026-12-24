@@ -79,7 +79,7 @@ test.describe("hireling text comes from the language file", () => {
     expect(lines.slice(-3)).toEqual([
       `${MARK}Maximum number of Henchmen: 6`,
       `${MARK}Hireling Loyalty: +2`,
-      `${MARK}Hireling Morale: +2`,
+      `${MARK}Hireling Morale (when personally leading): +2`,
     ]);
   });
 });

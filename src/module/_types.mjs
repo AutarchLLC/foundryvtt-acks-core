@@ -312,3 +312,20 @@
  * @property {number} die - Sides of the Hit Die, at least 2; 8 by default
  * @property {number} modifier - Added once to the rolled total
  */
+
+/**
+ * A score in an actor sheet header that adds modifiers to an editable base, such as Morale or Loyalty.
+ * @typedef {Object} TBaseTotalControl
+ * @property {string} key - Short name, for element ids and the `data-control` hook
+ * @property {string} label - Localisation key of the label
+ * @property {string} action - Sheet action that rolls with the total
+ * @property {boolean} rollable - Whether the label rolls
+ * @property {string} name - Path of the stored base, which the input edits
+ * @property {?number} base - The stored base, without what Active Effects change
+ * @property {string} placeholder - Shown in an empty base; blank where an empty base means something
+ * @property {string} baseHint - Localisation key of the base's tooltip
+ * @property {boolean} disabled - Whether the base can't be edited
+ * @property {string} total - The signed total; blank when there is none
+ * @property {string} totalLabel - Localisation key that names the total
+ * @property {string} tooltip - What makes up the total
+ */

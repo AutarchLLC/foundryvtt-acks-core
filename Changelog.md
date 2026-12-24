@@ -68,6 +68,22 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 - Hiring a henchman over the limit still works, but shows a warning.
 - The Modifiers window now counts Active Effects on attributes, as the rest of the sheet does.
 
+### Morale and Loyalty totals
+- **Morale now has a base, a modifier and a total, and Morale and Loyalty totals are no longer limited.** The sheet shows
+  the Base Morale next to the total, whose tooltip lists what makes it up: the base, Active Effects and a monster's own
+  CHA modifier. The morale roll and the Hirelings lists use the total.
+- A creature with an empty Base Morale, and every Mindless monster, has no morale: it shows a dash and never rolls.
+- Your stored morale scores become the base when your world is updated. Please check:
+  - **Hirelings:** if you added a leader's CHA modifier to morale by hand, remove it and apply it as an Active Effect
+    while they lead.
+  - **Empty morale:** a creature whose morale field is empty now has no morale and never rolls it. Type 0 if it should
+    roll. Mindless monsters never roll morale.
+  - **Active Effects:** effects on morale now change `system.details.morale.mod`. An effect of the "Override" type now
+    replaces only the modifier, not the whole score.
+
+> ⚠️ **Breaking change for macros and modules:** `system.details.morale` is no longer a number. Read
+> `system.details.morale.total` for the total and `system.details.morale.base` for the base.
+
 ### Monsters that earn Experience
 - Actor Tweaks has a new **Can earn XP** switch for monsters, off by default. A monster with it on takes part in Deal XP
   by its Experience Share and Bonus Experience, and shows Experience and Next level in its sheet header. It starts with

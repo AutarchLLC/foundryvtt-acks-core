@@ -61,9 +61,13 @@
 
             <!-- Hireling morale -->
             <div class="item__morale" data-column="morale">
-              <a data-action="hirelingMorale">
-                <i class="fas fa-dice-d20"></i>&nbsp;{{orDash hireling.moraleTotal}}
-              </a>
+              {{#if (eq hireling.moraleTotal null)}}
+                {{orDash null}}
+              {{else}}
+                <a data-action="hirelingMorale">
+                  <i class="fas fa-dice-d20"></i>&nbsp;{{hireling.moraleTotal}}
+                </a>
+              {{/if}}
             </div>
 
             <!-- Hireling wage -->

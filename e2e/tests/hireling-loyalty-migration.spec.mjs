@@ -51,7 +51,7 @@ async function readLoyalty(page, names) {
   const result = {};
   for (const name of names) {
     const { system } = await readStored(page, "Actor", idOf(name));
-    const total = await page.evaluate((id) => game.actors.get(id).system.loyaltyTotal, idOf(name));
+    const total = await page.evaluate((id) => game.actors.get(id).system.retainer.loyalty.total, idOf(name));
     result[name] = [system.retainer.loyalty, total];
   }
   return result;
@@ -268,7 +268,8 @@ test.describe("loyalty migration", () => {
       expect(deltas.EffectOnly.effects.map(changeKeys)).toEqual([[NEW_KEY, OTHER_KEY]]);
       expectRing(deltas.ItemOnly.items[0]);
       const totals = await page.evaluate(
-        (id) => Object.fromEntries(game.scenes.get(id).tokens.map((t) => [t.name, t.actor.system.loyaltyTotal])),
+        (id) =>
+          Object.fromEntries(game.scenes.get(id).tokens.map((t) => [t.name, t.actor.system.retainer.loyalty.total])),
         sceneId,
       );
       expect(totals).toEqual({ Full: 1, EffectOnly: 2, ItemOnly: 2 });
