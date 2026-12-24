@@ -288,6 +288,12 @@
     width: 15px;
   }
 
+  .list-header .item__name.over-limit {
+    /* light, because the error and warning colors are hard to read on the purple header */
+    color: #ffd54f;
+    font-weight: bold;
+  }
+
   .item__inputs {
     flex: unset;
     display: flex;

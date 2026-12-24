@@ -2,6 +2,7 @@
 {{!   category - Hireling Category of the list, a key of CONFIG.ACKS.hireling_categories }}
 {{!   hirelings - array of Hirelings as AcksActor#getHenchmen gives them }}
 {{!   title - string title for the section }}
+{{!   overLimit - boolean: highlight the title, because there are more of these Hirelings than the limit? }}
 {{!   owner - boolean: does the user own the Employer? }}
 <section class="item-list-section" data-category="{{category}}">
 
@@ -13,7 +14,7 @@
       </a>
     </div>
 
-    <div class="item__name">{{title}}</div>
+    <div class="item__name{{#if overLimit}} over-limit{{/if}}">{{title}}</div>
     <div class="item__class">{{localize "ACKS.details.class"}}</div>
     <div class="item__count">{{localize "ACKS.QuantityShort"}}</div>
     <div class="item__loyalty">{{localize "ACKS.Loyalty"}}</div>

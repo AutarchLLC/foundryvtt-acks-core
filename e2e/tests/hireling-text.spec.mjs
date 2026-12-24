@@ -1,5 +1,6 @@
 /* global game, Actor */
 import { createActor, dialog, expect, openActorSheetTab, test } from "../support/foundry.mjs";
+import { hire, startHire } from "../support/hirelings.mjs";
 
 /** Prefix put on every ACKS string, so text that lacks it did not come from the language file. */
 const MARK = "‡";
@@ -7,22 +8,6 @@ const MARK = "‡";
 /** Create a linked character, so hiring is not stopped by its token settings. */
 const createLinkedCharacter = (page, name, system = {}) =>
   createActor(page, { name, type: "character", system, prototypeToken: { actorLink: true } });
-
-/** Hire one actor for another, and wait until it is done. */
-const hire = (page, employerId, hirelingId) =>
-  page.evaluate(({ employerId, hirelingId }) => game.actors.get(employerId).addHenchman(hirelingId), {
-    employerId,
-    hirelingId,
-  });
-
-/** Start a hire that opens a dialog, without waiting for the answer. */
-const startHire = (page, employerId, hirelingId) =>
-  page.evaluate(
-    ({ employerId, hirelingId }) => {
-      void game.actors.get(employerId).addHenchman(hirelingId);
-    },
-    { employerId, hirelingId },
-  );
 
 test.describe("hireling text comes from the language file", () => {
   test.beforeEach(async ({ page }) => {
@@ -71,7 +56,7 @@ test.describe("hireling text comes from the language file", () => {
 
     const tab = await openActorSheetTab(page, employerId, "hirelings");
 
-    for (const heading of ["Henchmen", "Followers", "Mercenaries", "Specialists"]) {
+    for (const heading of ["Henchmen (1 / 4)", "Followers", "Mercenaries", "Specialists"]) {
       await expect(tab.getByText(`${MARK}${heading}`, { exact: true })).toBeVisible();
     }
   });

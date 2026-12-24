@@ -11,8 +11,9 @@
       </section>
 
       {{#if hirelings.henchman}}
-        {{> hirelingList category="henchman" hirelings=hirelings.henchman title=(localize "ACKS.hireling.henchmen")
-                         owner=owner }}
+        {{> hirelingList category="henchman" hirelings=hirelings.henchman
+                         title=(localize "ACKS.hireling.henchmen" count=henchmen.count limit=henchmen.limit)
+                         overLimit=henchmen.isOver owner=owner }}
       {{/if}}
 
       {{#if hirelings.follower}}

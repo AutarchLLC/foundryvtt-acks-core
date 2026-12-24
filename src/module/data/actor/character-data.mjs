@@ -123,6 +123,15 @@ export default class CharacterData extends ActorBaseData {
   }
 
   /**
+   * How many Henchmen an Employer is expected to have at most. The Judge can allow more, so nothing enforces it.
+   * @param {number} chaModifier  The Employer's CHA modifier
+   * @return {number}
+   */
+  static getHenchmenLimit(chaModifier) {
+    return 4 + chaModifier;
+  }
+
+  /**
    * A character always reaches its levels at the character factors, whatever its Creature Types.
    * @override
    * @protected

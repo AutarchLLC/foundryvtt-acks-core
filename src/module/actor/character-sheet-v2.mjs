@@ -132,6 +132,7 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
     const context = {
       ...(await super._prepareContext(options)),
       totalWages: this.actor.getTotalWages(),
+      henchmen: this.actor.getHenchmenLimitStatus(),
       showFatePoints: game.settings.get("acks", "heroicFate"),
     };
     context.enriched = {
@@ -222,7 +223,8 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
    */
   static #showModifiersSummary(_event, _target) {
     const options = {
-      attributes: this.actor.toObject().system.scores,
+      // Prepared, not stored, so that the window counts Active Effects as the rest of the sheet does
+      attributes: this.actor.system.scores,
       actorName: this.actor.name,
     };
 
