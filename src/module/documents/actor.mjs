@@ -1,4 +1,5 @@
 /* global Actor, game, ChatMessage, foundry, ui, Roll */
+import CharacterData from "../data/actor/character-data.mjs";
 import AcksDice from "../roll/dice.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
@@ -338,9 +339,24 @@ export default class AcksActor extends Actor {
   }
 
   /**
+   * How many Henchmen this Employer has, against its limit. Only the Henchman category counts, adding up quantities.
+   * Counts the stored data the Hirelings lists show. Characters only.
+   * @return {{count: number, limit: number, isOver: boolean}}
+   */
+  getHenchmenLimitStatus() {
+    const count = this.getHirelings().henchman.reduce(
+      // An emptied quantity still stands for the creature itself
+      (total, hireling) => total + (hireling.system.retainer.quantity ?? 1),
+      0,
+    );
+    const limit = CharacterData.getHenchmenLimit(this.system.scores.cha.mod);
+    return { count, limit, isOver: count > limit };
+  }
+
+  /**
    * Hire a character or a monster for this Employer. The link is stored on the Hireling, in one update. If the actor's
    * Hireling tweak or token link is off, the user is asked first, and the same update turns them on. When the hire is
-   * not possible the user is told why, and nothing changes.
+   * not possible the user is told why, and nothing changes. A hire over the henchmen limit goes through with a warning.
    * @param {string} subActorId  Id of the world actor to hire
    * @return {Promise<void>}
    */
@@ -357,6 +373,19 @@ export default class AcksActor extends Actor {
       Object.assign(update, { "system.retainer.enabled": true, "prototypeToken.actorLink": true });
     }
     await hireling.update(update);
+    this.#warnOverHenchmenLimit(hireling);
+  }
+
+  /**
+   * Warn the user when an actor just hired as a Henchman leaves this Employer with more Henchmen than its limit.
+   * @param {AcksActor} hireling
+   */
+  #warnOverHenchmenLimit(hireling) {
+    // A module can veto the update
+    if (hireling.employerId !== this.id || hireling.system.retainer.category !== "henchman") return;
+    const { count, limit, isOver } = this.getHenchmenLimitStatus();
+    if (!isOver) return;
+    ui.notifications.warn(game.i18n.format("ACKS.hireling.overHenchmenLimit", { employer: this.name, count, limit }));
   }
 
   /**

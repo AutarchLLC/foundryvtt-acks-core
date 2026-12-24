@@ -61,6 +61,13 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 - The Hirelings lists show a dash where a hireling has no value, such as a monster's class and level, and the morale
   its roll adds, with the CHA modifier for monsters.
 
+### Henchmen limit
+- The Henchmen heading on the Hirelings tab shows how many henchmen the character has and its limit of 4 + CHA modifier,
+  such as "Henchmen (5 / 4)", and is highlighted when there are more than the limit. A henchman entry counts by its
+  quantity; followers, mercenaries and specialists don't count.
+- Hiring a henchman over the limit still works, but shows a warning.
+- The Modifiers window now counts Active Effects on attributes, as the rest of the sheet does.
+
 ### Monsters that earn Experience
 - Actor Tweaks has a new **Can earn XP** switch for monsters, off by default. A monster with it on takes part in Deal XP
   by its Experience Share and Bonus Experience, and shows Experience and Next level in its sheet header. It starts with

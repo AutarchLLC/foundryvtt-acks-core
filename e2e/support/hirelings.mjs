@@ -10,6 +10,34 @@ import { readStored } from "./stored-data.mjs";
 export const storedRetainer = async (page, actorId) => (await readStored(page, "Actor", actorId)).system.retainer;
 
 /**
+ * Hire one actor for another, and wait until it is done.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} employerId
+ * @param {string} hirelingId
+ * @returns {Promise<void>}
+ */
+export const hire = (page, employerId, hirelingId) =>
+  page.evaluate(
+    ([employerId, hirelingId]) => game.actors.get(employerId).addHenchman(hirelingId),
+    [employerId, hirelingId],
+  );
+
+/**
+ * Start a hire that opens a dialog, without waiting for the answer.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} employerId
+ * @param {string} hirelingId
+ * @returns {Promise<void>}
+ */
+export const startHire = (page, employerId, hirelingId) =>
+  page.evaluate(
+    ([employerId, hirelingId]) => {
+      void game.actors.get(employerId).addHenchman(hirelingId);
+    },
+    [employerId, hirelingId],
+  );
+
+/**
  * Locator for the error notifications that contain a text.
  * @param {import("@playwright/test").Page} page
  * @param {string} text

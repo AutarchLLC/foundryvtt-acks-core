@@ -8,7 +8,7 @@ import {
   openActorSheetTab,
   test,
 } from "../support/foundry.mjs";
-import { dropActor, errorMessage, storedRetainer } from "../support/hirelings.mjs";
+import { dropActor, errorMessage, hire, storedRetainer } from "../support/hirelings.mjs";
 import { readStored } from "../support/stored-data.mjs";
 
 /** Fixture user with the Player role (e2e/fixtures/world/users/player.json). */
@@ -26,12 +26,6 @@ const createCharacter = (page, name, { hireling = false, ...data } = {}) =>
     system: { retainer: { enabled: hireling } },
     ...data,
   });
-
-const hire = (page, employerId, hirelingId) =>
-  page.evaluate(
-    ([employerId, hirelingId]) => game.actors.get(employerId).addHenchman(hirelingId),
-    [employerId, hirelingId],
-  );
 
 const release = (page, employerId, hirelingId) =>
   page.evaluate(

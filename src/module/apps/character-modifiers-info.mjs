@@ -52,7 +52,7 @@ export default class CharacterModifiersInfo extends HandlebarsApplicationMixin(A
     context.dungeonbashing = context.attributes.str.modifier * 4;
     context.intBonus = Math.max(0, context.attributes.int.modifier);
     context.literate = context.attributes.int.modifier >= 0 ? "Yes" : "No";
-    context.henchmenMax = 4 + context.attributes.cha.modifier;
+    context.henchmenMax = CharacterData.getHenchmenLimit(context.attributes.cha.modifier);
 
     return context;
   }
