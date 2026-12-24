@@ -15,6 +15,7 @@ import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
 import { migrateEmployerId } from "./templates/employer.mjs";
+import { migrateLoyaltyToBase } from "./templates/loyalty.mjs";
 import { migrateWageText } from "./templates/wage.mjs";
 import { migrateBiographyToEntryNotes, monsterEntryField } from "./templates/monster-entry.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
@@ -219,6 +220,8 @@ export default class MonsterData extends ActorBaseData {
     migrateEmployerId(source);
     // Migration 19: XP Value `details.xp` → `encounter.xpValue`; `details.xp` is now the Experience earned
     if (MonsterDetailsMigration.migrateXpValue(source)) delete source.details.xp;
+    // Migration 20: loyalty number → its base
+    migrateLoyaltyToBase(source);
 
     return super.migrateData(source);
   }

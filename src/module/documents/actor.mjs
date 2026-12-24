@@ -92,7 +92,8 @@ export default class AcksActor extends Actor {
   _onCreate(data, options, userId) {
     super._onCreate(data, options, userId);
     if (!this.#isWorldActor) return;
-    AcksActor.#renderSheets([this.employerId, ...this.#hirelingIds]);
+    AcksActor.#renderSheets([this.employerId]);
+    this.#renderHirelingSheets();
   }
 
   /** @override */
@@ -100,15 +101,49 @@ export default class AcksActor extends Actor {
     super._onUpdate(changed, options, userId);
     if (!this.#isWorldActor) return;
     const related = [this.employerId, options.acks?.previousEmployers?.[this.id]];
-    if (changed.name !== undefined) related.push(...this.#hirelingIds);
+    // Not short-circuited, because it also remembers the modifier
+    const chaChanged = this.#updateRendered("chaModifier", this.system.scores.cha.mod);
+    if (chaChanged || changed.name !== undefined) this.#renderHirelingSheets();
     AcksActor.#renderSheets(related);
+  }
+
+  /**
+   * An Active Effect, on this actor or on one of its items, can change its own loyalty, shown in its Employer's list, or
+   * its CHA modifier, which counts in its Hirelings' loyalty.
+   * @override
+   */
+  _onEmbeddedDocumentChange() {
+    super._onEmbeddedDocumentChange();
+    if (!this.#isWorldActor) return;
+    if (this.#updateRendered("loyalty", this.system.loyaltyTotal)) AcksActor.#renderSheets([this.employerId]);
+    if (this.#updateRendered("chaModifier", this.system.scores.cha.mod)) this.#renderHirelingSheets();
+  }
+
+  /**
+   * The values of this actor that other actors' sheets were last rendered for.
+   * @type {{chaModifier?: number, loyalty?: number}}
+   */
+  #rendered = {};
+
+  /**
+   * Remember a value other actors' sheets show, and tell whether they have to re-render for it: when it changed, and the
+   * first time. Re-rendering a sheet drops what is being typed into it, so it should not happen without a reason.
+   * @param {"chaModifier"|"loyalty"} key
+   * @param {number} value
+   * @return {boolean}
+   */
+  #updateRendered(key, value) {
+    const changed = this.#rendered[key] !== value;
+    this.#rendered[key] = value;
+    return changed;
   }
 
   /** @override */
   _onDelete(options, userId) {
     super._onDelete(options, userId);
     if (!this.#isWorldActor) return;
-    AcksActor.#renderSheets([this.employerId, ...this.#hirelingIds]);
+    AcksActor.#renderSheets([this.employerId]);
+    this.#renderHirelingSheets();
   }
 
   /**
@@ -130,11 +165,13 @@ export default class AcksActor extends Actor {
   }
 
   /**
-   * Ids of the world actors that name this one as their Employer, whether or not it is still in the world.
-   * @return {string[]}
+   * Re-render the open sheets of the actors that name this one as their Employer, whether or not it is still in the
+   * world. Unlinked tokens have actors and sheets of their own.
    */
-  get #hirelingIds() {
-    return game.actors.filter((actor) => actor.employerId === this.id).map((actor) => actor.id);
+  #renderHirelingSheets() {
+    for (const app of foundry.applications.instances.values()) {
+      if (app.document instanceof AcksActor && app.document.employerId === this.id) void app.render();
+    }
   }
 
   /**
@@ -254,7 +291,8 @@ export default class AcksActor extends Actor {
 
   /**
    * The stored data of this Employer's Hirelings, sorted by name, with what the Hirelings lists need besides: whether
-   * the user owns each, whether it earns Experience, and the morale total its roll adds.
+   * the user owns each, whether it earns Experience, and the loyalty and morale totals its
+   * rolls add.
    * @return {object[]}
    */
   getHenchmen() {
@@ -262,6 +300,7 @@ export default class AcksActor extends Actor {
       ...hireling.toObject(),
       isOwner: hireling.isOwner,
       earnsExperience: hireling.system.earnsExperience,
+      loyaltyTotal: hireling.system.loyaltyTotal,
       moraleTotal: hireling.system.details.morale,
     }));
   }
@@ -607,7 +646,7 @@ export default class AcksActor extends Actor {
 
   rollLoyalty(options = {}) {
     const rollParts = ["2d6"];
-    rollParts.push(this.system.retainer.loyalty);
+    rollParts.push(this.system.loyaltyTotal);
 
     const data = {
       actor: this,

@@ -567,6 +567,11 @@
   "ACKS.reaction.Indifferent": "{name} is Indifferent and uninterested",
   "ACKS.reaction.Friendly": "{name} is Friendly and helpful",
 
+  "ACKS.loyalty.base": "Base",
+  "ACKS.loyalty.baseHint": "Base Loyalty: the starting score plus permanent changes",
+  "ACKS.loyalty.mod": "Loyalty Modifier",
+  "ACKS.loyalty.total": "Loyalty total",
+  "ACKS.loyalty.employer": "Employer's CHA Modifier",
   "ACKS.loyalty.check": "Hireling Loyalty Check",
   "ACKS.loyalty.hostility": "Becomes Hostile",
   "ACKS.loyalty.resignation": "Tenders Resignation",

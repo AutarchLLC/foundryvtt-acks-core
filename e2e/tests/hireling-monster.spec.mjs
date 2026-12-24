@@ -175,7 +175,7 @@ test.describe("a hired monster's sheet", () => {
 test.describe("a monster in the Hirelings lists", () => {
   test("shows dashes where it has no value, and its Experience only if it can earn any", async ({ page }) => {
     const employerId = await createCharacter(page, "Aria");
-    const retainer = { enabled: true, managerid: employerId, loyalty: 1, wage: 12.5 };
+    const retainer = { enabled: true, managerid: employerId, loyalty: { base: 1 }, wage: 12.5 };
     const monsterId = await createMonster(page, "Ogre", {
       retainer,
       details: { morale: 1, xp: { value: 0, next: 6000 } },

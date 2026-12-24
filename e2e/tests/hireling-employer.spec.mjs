@@ -153,7 +153,7 @@ test.describe("the Employer link", () => {
     const employerId = await createCharacter(page, "Aria");
     const hirelingId = await createCharacter(page, "Borin", { hireling: true });
     await hire(page, employerId, hirelingId);
-    const kept = { loyalty: 2, wage: 12.5, category: "mercenary" };
+    const kept = { loyalty: { base: 2 }, wage: 12.5, category: "mercenary" };
     await updateActor(page, hirelingId, { "system.retainer": kept });
 
     const updates = await countUpdates(page, () => updateActor(page, hirelingId, { "system.retainer.enabled": false }));

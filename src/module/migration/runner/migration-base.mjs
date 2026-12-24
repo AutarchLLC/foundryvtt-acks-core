@@ -46,6 +46,7 @@ export default class MigrationBase {
    * @param {object} [context]
    * @param {boolean} [context.isWorldActor]  Is this an actor of the world, not one in a compendium or a token delta?
    *                                          Ids do not tell: a compendium actor can share its id with a world actor.
+   * @param {TokenDocument} [context.token]    The unlinked token, when `source` is its delta
    * @return {Promise<void>}
    *
    * @example <caption>A — Rename a field</caption>
@@ -80,6 +81,9 @@ export default class MigrationBase {
   /**
    * Migrate a single item's own fields. Mutate `source` in place.
    * Do NOT add or remove items here — use updateActor for roster changes.
+   *
+   * Only `source.system` and the `source.effects` roster are written back. Effects follow the same rules as an
+   * actor's, see {@link MigrationBase#updateActor}.
    *
    * @param {object} source            Item plain object. Mutate in place.
    * @param {object|null} actorSource  Parent actor plain object (after updateActor ran),

@@ -17,3 +17,4 @@ export { Migration16InitiativeManualModifier } from "./m16-initiative-manual-mod
 export { Migration17WageAsNumber } from "./m17-wage-as-number.mjs";
 export { Migration18EmployerLink } from "./m18-employer-link.mjs";
 export { Migration19MonsterExperience } from "./m19-monster-experience.mjs";
+export { Migration20LoyaltyBase } from "./m20-loyalty-base.mjs";

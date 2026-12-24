@@ -4,6 +4,7 @@ import { CREATURE_SIZE, CREATURE_SIZE_CHOICES } from "../../../constants.mjs";
 import MovementField from "../fields/movement-field.mjs";
 import { baseHealingRateField } from "./base-healing-rate.mjs";
 import { employerField } from "./employer.mjs";
+import { loyaltyField } from "./loyalty.mjs";
 import { wageField } from "./wage.mjs";
 
 const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
@@ -18,8 +19,8 @@ export default class ActorCommonTemplate {
       retainer: new SchemaField({
         // is actor a retainer? Configured via Actor Tweaks
         enabled: new BooleanField({ initial: false }),
-        // loyalty score, can range from -4 to +4
-        loyalty: new NumberField({ integer: true, min: -4, max: 4, initial: 0 }),
+        // Loyalty: the base and the Active Effects' modifier; the total also adds the Employer's CHA modifier
+        loyalty: loyaltyField(),
         // Wage: gp per month for one Hireling
         wage: wageField(),
         // the Employer: the only place the link is stored

@@ -123,10 +123,10 @@ test.describe("monster Experience on the sheet", () => {
     });
     const header = (await openActorSheet(page, id)).locator(".sheet-header");
     const row = header.locator(".flexrow").filter({ has: page.locator('[name="system.details.morale"]') });
-    const names = await row.locator("input").evaluateAll((inputs) => inputs.map((input) => input.name));
+    const names = await row.locator("input[name]").evaluateAll((inputs) => inputs.map((input) => input.name));
     expect(names).toEqual([
       "system.details.morale",
-      "system.retainer.loyalty",
+      "system.retainer.loyalty.base",
       "system.retainer.wage",
       EXPERIENCE,
       NEXT_LEVEL,

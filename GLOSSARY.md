@@ -211,8 +211,12 @@ The character a Hireling serves. Only characters can be Employers.
 _Avoid_: Manager, boss, master
 
 **Loyalty**:
-How devoted a Hireling is to its Employer, from -4 to +4. It starts at 0, changes over time, and adds the Employer's CHA modifier, whatever kind of Hireling it is.
+How devoted a Hireling is to its Employer, from -4 to +4. It is the Base Loyalty plus the Employer's CHA modifier, whatever kind of Hireling it is, plus any Loyalty Modifiers from items, Conditions and spells. Only this total is limited to that range.
 _Avoid_: Morale (how a creature holds up in a fight)
+
+**Base Loyalty**:
+The part of a Hireling's Loyalty that belongs to the Hireling itself. It starts at 0 and takes every permanent change over time.
+_Avoid_: Starting loyalty, loyalty score
 
 **Wage**:
 What one Hireling is paid per month, in gold pieces. It can be zero or a fraction. A Hireling entry that stands for several creatures costs that much for each.

@@ -12,6 +12,7 @@ import { hitDiceField, migrateHitDiceFormula } from "./templates/hit-dice.mjs";
 import { sensesField } from "./templates/senses.mjs";
 import { migrateBaseHealingRate } from "./templates/base-healing-rate.mjs";
 import { migrateEmployerId } from "./templates/employer.mjs";
+import { migrateLoyaltyToBase } from "./templates/loyalty.mjs";
 import { migrateWageText } from "./templates/wage.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import { MovementData } from "./fields/movement-field.mjs";
@@ -212,6 +213,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 18: an empty or malformed Employer id → null; the stored henchmenList is dropped by the schema
     migrateEmployerId(source);
+
+    // Migration 20: loyalty number → its base
+    migrateLoyaltyToBase(source);
 
     return super.migrateData(source);
   }
