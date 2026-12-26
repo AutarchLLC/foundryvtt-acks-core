@@ -1,0 +1,98 @@
+{{! Attack Routines of the actor (#338). The active one expands into its attacks. }}
+{{! PARAMS:  }}
+{{!   routines - from prepareAttackRoutines() }}
+{{!   editable - boolean; without it nothing can be used or edited }}
+<section class="attack-routines">
+
+  <div class="list-header">
+    <div class="list-header__name">{{localize "ACKS.attackRoutine.title"}}</div>
+    {{#if editable}}
+      <div class="list-header__controls">
+        <a class="item-control" data-action="addAttackRoutine" data-tooltip="{{localize 'ACKS.attackRoutine.add'}}"
+           aria-label="{{localize 'ACKS.attackRoutine.add'}}">
+          <i class="fas fa-plus"></i>
+        </a>
+      </div>
+    {{/if}}
+  </div>
+
+  <ul class="unlist">
+    {{#each routines as |routine|}}
+      <li class="attack-routine {{#if routine.isActive}}attack-routine--active{{/if}}" data-routine-id="{{routine.id}}">
+
+        <div class="attack-routine__line">
+          <i class="fas {{#if routine.isActive}}fa-caret-down{{else}}fa-caret-right{{/if}}" inert></i>
+          <div class="attack-routine__label">
+            {{#if routine.name}}<strong>{{routine.name}}:</strong>{{/if}}
+            <span class="attack-routine__summary">{{routine.summary}}</span>
+            {{#if routine.hasProblem}}
+              <i class="fas fa-triangle-exclamation attack-routine__problem"
+                 data-tooltip="{{localize 'ACKS.attackRoutine.problem'}}"></i>
+            {{/if}}
+          </div>
+
+          {{#if @root.editable}}
+            <div class="item__controls">
+              {{#if routine.isActive}}
+                <a class="item-control" data-action="restoreRoutineAttacks"
+                   data-tooltip="{{localize 'ACKS.attackRoutine.restore'}}"
+                   aria-label="{{localize 'ACKS.attackRoutine.restore'}}">
+                  <i class="fas fa-rotate-left"></i>
+                </a>
+                <a class="item-control" data-action="stopAttackRoutine"
+                   data-tooltip="{{localize 'ACKS.attackRoutine.stop'}}"
+                   aria-label="{{localize 'ACKS.attackRoutine.stop'}}">
+                  <i class="fas fa-xmark"></i>
+                </a>
+              {{else}}
+                <button type="button" class="attack-routine__button" data-action="useAttackRoutine">
+                  {{localize "ACKS.attackRoutine.use"}}
+                </button>
+              {{/if}}
+              <a class="item-control" data-action="editAttackRoutine" data-tooltip="{{localize 'ACKS.Edit'}}"
+                 aria-label="{{localize 'ACKS.Edit'}}">
+                <i class="fas fa-edit"></i>
+              </a>
+            </div>
+          {{/if}}
+        </div>
+
+        {{#if routine.isActive}}
+          <div class="attack-routine__attacks">
+            {{#each routine.entries as |entry index|}}
+              <div class="attack-routine__attack" data-entry="{{index}}">
+                {{#if @root.editable}}
+                  {{! With several weapons to choose from, the button opens a menu instead, see the sheet's _onRender }}
+                  <button type="button" class="attack-routine__button" {{disabled entry.blocked}}
+                          {{#if entry.picksWeapon}}data-weapon-menu{{else}}data-action="makeRoutineAttack"{{/if}}>
+                    {{entry.name}}{{#if entry.picksWeapon}} <i class="fas fa-caret-down" inert></i>{{/if}}
+                  </button>
+                {{else}}
+                  <span>{{entry.name}}</span>
+                {{/if}}
+                {{#if entry.problem}}
+                  <span class="attack-routine__problem">{{entry.problem}}</span>
+                {{else}}
+                  <span class="attack-routine__dots">
+                    {{#each entry.dots as |dot|}}
+                      {{#if @root.editable}}
+                        <a class="attack-routine__dot {{#if dot.left}}attack-routine__dot--left{{/if}}"
+                           data-action="setRoutineAttacksLeft" data-left="{{dot.sets}}"
+                           data-tooltip="{{localize 'ACKS.attackRoutine.correct'}}"
+                           aria-label="{{localize 'ACKS.attackRoutine.correct'}}"></a>
+                      {{else}}
+                        <span class="attack-routine__dot {{#if dot.left}}attack-routine__dot--left{{/if}}"></span>
+                      {{/if}}
+                    {{/each}}
+                  </span>
+                {{/if}}
+              </div>
+            {{/each}}
+          </div>
+        {{/if}}
+
+      </li>
+    {{/each}}
+  </ul>
+
+</section>

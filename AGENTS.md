@@ -165,6 +165,7 @@ check by hand with `npm run foundry:test`.
 | Add a game setting | `src/module/settings.mjs` |
 | Change roll behaviour | `src/module/roll/dice.mjs`, `ROLL_TYPE` in `constants.mjs` |
 | Change attack throws | `src/module/throw/attack-throw.mjs`, `dialog/dialog-get-attack-throw-details.mjs` |
+| Change Attack Routines | `AttackRoutinesData` in `src/module/data/actor/templates/attack-routines.mjs`; `ATTACK_ROUTINE_ITEM_TYPES` in `constants.mjs` lists what can be an attack |
 | Add a dialog | new file in `src/module/dialog/`, export from `dialog/index.mjs` |
 | Add a combat hook | `src/module/combat/combat-helper.mjs`, wire it in `acks.mjs` |
 | Add a feature module | a folder in `src/module/` named for what it holds; the root takes only entry-level modules |

@@ -347,6 +347,36 @@ export default class AcksCombat extends Combat {
     this.#cleanStatusForCombatant("delayed", combatant);
   }
 
+  /**
+   * A new round gives every combatant a new choice of Attack Routine. Runs for the active GM only.
+   * @param {CombatRoundEventContext} context
+   * @return {Promise<void>}
+   * @protected
+   * @override
+   */
+  async _onStartRound(context) {
+    await super._onStartRound(context);
+    await this.#clearAttackRoutines();
+  }
+
+  /**
+   * @protected
+   * @override
+   */
+  _onDelete(options, userId) {
+    super._onDelete(options, userId);
+    if (game.user.isActiveGM) void this.#clearAttackRoutines();
+  }
+
+  /**
+   * Stop the Attack Routine of every creature in this combat. Combatants can share a linked actor.
+   * @return {Promise<void>}
+   */
+  async #clearAttackRoutines() {
+    const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
+    await Promise.all([...actors].map((actor) => actor.system.attackRoutines?.stop()));
+  }
+
   /*******************************************************/
   manageGroup(groupTokens) {
     // Check if the tokens are in the current combatant list

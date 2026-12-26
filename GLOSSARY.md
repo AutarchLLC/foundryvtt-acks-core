@@ -114,6 +114,16 @@ _Avoid_: Save bonus (it can be negative), bonus vs magic
 A number added to a creature's 1d6 initiative roll. A positive number helps. The creature's DEX modifier is one. Others come from items, Conditions and spells, or are set for the creature by the Judge. They all add together.
 _Avoid_: Initiative bonus (it can be negative), I.B.
 
+### Attacks
+
+**Attack Routine**:
+A set of attacks a monster can make together in one round, such as two claws and a bite. A monster can have several and uses one of them in a round, or acts in some other way instead. It may have a name of its own. Each of its attacks is either a particular one, such as a bite, or a weapon attack, made with any weapon the monster has that is not a Natural Weapon.
+_Avoid_: Attack pattern, multiattack, attack sequence
+
+**Natural Weapon**:
+A part of a creature's own body that it attacks with, such as its claws, bite, horns or spikes, as opposed to a weapon it wields.
+_Avoid_: Unarmed attack, body weapon
+
 ### Hit Dice and Hit Points
 
 **Hit Dice**:

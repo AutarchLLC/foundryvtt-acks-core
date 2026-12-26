@@ -111,3 +111,29 @@
     font-weight: bold;
   }
 }
+
+.acks2.attack-routine-dialog {
+  .attack-routine-dialog__entries {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .attack-routine-dialog__entry {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    input {
+      flex: 0 0 3.5rem;
+    }
+
+    select {
+      flex: 1;
+    }
+
+    button {
+      flex: none;
+    }
+  }
+}

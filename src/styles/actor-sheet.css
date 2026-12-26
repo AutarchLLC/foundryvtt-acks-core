@@ -176,18 +176,74 @@
     border-width: 3px;
   }
 
-  .item__pattern {
-    --pattern-color: white;
-    flex: 0 0 15px;
-    background: linear-gradient(0.25turn, var(--pattern-color), transparent);
-    block-size: 15px;
-    inline-size: 15px;
-    cursor: var(--cursor-pointer);
+  .item__text {
+    flex: 1;
+  }
+
+  /* Attack Routines, above the item list. The active one shows its attacks with a dot for each one left */
+  .attack-routines {
+    margin-bottom: 0.75rem;
+  }
+
+  .attack-routine {
+    padding: 0.25rem;
+    border-bottom: 1px dotted var(--color-fieldset-border);
+  }
+
+  .attack-routine--active {
+    background: rgb(from var(--acks-purple) r g b / 0.1);
+    border-left: 3px solid var(--acks-purple);
     border-radius: 4px;
   }
 
-  .item__text {
+  .attack-routine__line,
+  .attack-routine__attacks,
+  .attack-routine__attack {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .attack-routine__label {
     flex: 1;
+  }
+
+  .attack-routine__line .item__controls {
+    align-items: center;
+  }
+
+  .attack-routine__attacks {
+    flex-wrap: wrap;
+    padding: 0.5rem 0 0.25rem 1.25rem;
+  }
+
+  .attack-routine__button {
+    width: auto;
+    height: auto;
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+  }
+
+  .attack-routine__dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .attack-routine__dot {
+    width: 12px;
+    height: 12px;
+    /* the text color, because purple is hard to see in the dark theme */
+    border: 1px solid currentcolor;
+    border-radius: 50%;
+  }
+
+  .attack-routine__dot--left {
+    background: currentcolor;
+  }
+
+  .attack-routine__problem {
+    color: var(--color-level-error);
   }
 
   .item__damage {
@@ -212,15 +268,6 @@
 
   .item__count {
     width: 5rem;
-    text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    gap: 0.25rem;
-  }
-
-  .item__attack-count {
-    width: 7rem;
     text-align: center;
     display: flex;
     align-items: center;

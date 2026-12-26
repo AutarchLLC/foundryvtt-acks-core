@@ -4,6 +4,22 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 
 ## Unreleased
 
+### Attack Routines for monsters
+- A monster can have **Attack Routines**, listed above its items: sets of attacks it makes together in one round, such as
+  "3 attacks (2 × Claw, 1 × Bite)". Click **Use** to start one and make its attacks one by one; the dots show how many
+  are left, and an attack with none left is blocked. Click a dot to correct the count.
+- A routine can use the monster's weapons, abilities and spells, and "any weapon": it then asks which one to use.
+- The routine in use is cleared when a new round starts and when combat ends. Attacks made from the item list are never
+  counted, so a monster without routines attacks as before.
+- Weapons have a new category, **Natural Weapon**, for claws, bites and the like. "Any weapon" leaves them out, so set it
+  on your monsters' natural attacks.
+- The colored markers and attack counters on a monster's weapons are gone. When your world is updated, weapons that
+  share a color become a routine if they add up to more than one attack; a white or uncolored weapon becomes one if it
+  has more than one attack. Monsters imported later from the system's own compendium get no routines.
+
+> ⚠️ **Breaking change for macros and modules:** `system.counter` and `system.pattern` on weapons and `system.pattern` on
+> abilities are gone. A monster's routines are in `system.attackRoutines`.
+
 ### Encumbrance by Normal Load
 - Every creature has a **Normal Load**, shown on the Primary Characteristics tab: the most it carries at full speed.
   A monster's is edited there; a character's is always 5 stone, and a house rule can change it with an Active Effect

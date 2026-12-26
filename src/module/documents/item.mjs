@@ -1,7 +1,7 @@
 /* global Item, foundry, ui, ChatMessage, game */
 import AcksDice from "../roll/dice.mjs";
 import { ACKS } from "../config.mjs";
-import { ACTOR_TYPE, ITEM_TYPE } from "../constants.mjs";
+import { ITEM_TYPE } from "../constants.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 
 /**
@@ -42,17 +42,11 @@ export default class AcksItem extends Item {
    * Uses the weapon item to perform an attack roll.
    * @protected
    * @param {TItemRollOptions} options
-   * @return {Promise<void>}
+   * @return {Promise<boolean>} whether the attack was made; false when the dialog was dismissed
    */
   async _useWeapon(options = {}) {
     const result = await this.actor.makeAttackThrow({ item: this, skipDialog: options.skipDialog });
-    if (!result) {
-      return;
-    }
-
-    if (this.actor.type === ACTOR_TYPE.MONSTER) {
-      await this.update({ "system.counter.value": this.system.counter.value - 1 });
-    }
+    return !!result;
   }
 
   /**
@@ -98,7 +92,7 @@ export default class AcksItem extends Item {
    */
   async _useSpell(_options = {}) {
     await this.update({ "system.cast": this.system.cast + 1 });
-    void this.showChatCard();
+    await this.showChatCard();
   }
 
   getTags() {
@@ -143,33 +137,32 @@ export default class AcksItem extends Item {
   /**
    * Tries to use the item, which may involve rolling a formula, spending a spell, or showing a chat card.
    * @param {TItemRollOptions} options
-   * @return {Promise<void>}
+   * @return {Promise<boolean>} whether the item was used; false when its dialog was dismissed or it can't be used
    */
   async use(options = {}) {
     switch (this.type) {
       case ITEM_TYPE.WEAPON:
-        void this._useWeapon(options);
-        break;
+        return this._useWeapon(options);
       case ITEM_TYPE.SPELL:
-        void this._useSpell(options);
-        break;
+        await this._useSpell(options);
+        return true;
       case ITEM_TYPE.PROFICIENCY:
         if (this.system.roll) {
-          void this.rollFormula(options);
+          await this.rollFormula(options);
         } else {
-          void this.showChatCard();
+          await this.showChatCard();
         }
-        break;
+        return true;
       case ITEM_TYPE.ITEM:
       case ITEM_TYPE.ARMOR:
       case ITEM_TYPE.LANGUAGE:
       case ITEM_TYPE.MONEY:
-        void this.showChatCard();
-        break;
+        await this.showChatCard();
+        return true;
       case ITEM_TYPE.BUNDLE:
       default:
         // do nothing
-        break;
+        return false;
     }
   }
 

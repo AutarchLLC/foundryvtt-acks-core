@@ -1,10 +1,9 @@
 /* global foundry, game */
 import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
-import { ACKS } from "../config.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
-import { ENCOUNTER_PLACE, ENCOUNTER_SETTING, ITEM_TYPE, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
+import { ENCOUNTER_PLACE, ENCOUNTER_SETTING, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
 import { encounterEntryExists, referenceableEntries } from "../data/actor/templates/encounter.mjs";
 import { MONSTER_ENTRY_SECTIONS } from "../data/actor/templates/monster-entry.mjs";
 import {
@@ -24,8 +23,13 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
       rollEncounter: ACKSMonsterSheetV2.#rollEncounter,
       rollEncounterEntry: ACKSMonsterSheetV2.#rollEncounterEntry,
       rollHP: ACKSMonsterSheetV2.#rollHP,
-      resetAttacks: ACKSMonsterSheetV2.#resetAttacks,
-      changePattern: ACKSMonsterSheetV2.#changePattern,
+      addAttackRoutine: ACKSMonsterSheetV2.#addAttackRoutine,
+      editAttackRoutine: ACKSMonsterSheetV2.#editAttackRoutine,
+      useAttackRoutine: ACKSMonsterSheetV2.#useAttackRoutine,
+      stopAttackRoutine: ACKSMonsterSheetV2.#stopAttackRoutine,
+      restoreRoutineAttacks: ACKSMonsterSheetV2.#restoreRoutineAttacks,
+      setRoutineAttacksLeft: ACKSMonsterSheetV2.#setRoutineAttacksLeft,
+      makeRoutineAttack: ACKSMonsterSheetV2.#makeRoutineAttack,
       rollReaction: ACKSMonsterSheetV2.#rollReaction,
       generateSaves: ACKSMonsterSheetV2.#generateSaves,
       addTreasureType: ACKSMonsterSheetV2.#addTreasureType,
@@ -145,6 +149,9 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     context.tab = context.tabs[partId];
 
     switch (partId) {
+      case "attributes":
+        context.attackRoutines = this.actor.system.attackRoutines.prepareContext();
+        break;
       case "effects":
         context = await this._prepareEffectsContext(context);
         break;
@@ -324,34 +331,112 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
   }
 
   /**
-   *
-   * @param {PointerEvent} _event
-   * @param {HTMLElement} _target
+   * Ask for a new Attack Routine and add it.
    */
-  static #resetAttacks(_event, _target) {
-    const weapons = this.actor.items.filter((i) => i.type === ITEM_TYPE.WEAPON);
-    for (const weapon of weapons) {
-      weapon.update({
-        "system.counter.value": weapon.system.counter.max,
-      });
+  static async #addAttackRoutine() {
+    const result = await ACKSDialog.editAttackRoutine(this.actor);
+    if (result) await this.actor.system.attackRoutines.save(result);
+  }
+
+  /**
+   * Edit or delete the clicked Attack Routine.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #editAttackRoutine(_event, target) {
+    const id = ACKSMonsterSheetV2.#getRoutineId(target);
+    const result = await ACKSDialog.editAttackRoutine(this.actor, this.actor.system.attackRoutines.get(id));
+    if (result === "delete") {
+      if (game.settings.get("acks", "confirmDeletion") && !(await ACKSDialog.confirmDeletion())) return;
+      await this.actor.system.attackRoutines.delete(id);
+    } else if (result) {
+      await this.actor.system.attackRoutines.save({ id, ...result });
     }
   }
 
   /**
-   *
+   * Use the clicked Attack Routine this round. Switching after attacking with another one needs confirming.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static async #useAttackRoutine(_event, target) {
+    const id = ACKSMonsterSheetV2.#getRoutineId(target);
+    if (this.actor.system.attackRoutines.hasUsedAttacks) {
+      const confirmed = await ACKSDialog.confirm(
+        game.i18n.localize("ACKS.attackRoutine.switch.title"),
+        game.i18n.localize("ACKS.attackRoutine.switch.message"),
+      );
+      if (!confirmed) return;
+    }
+    await this.actor.system.attackRoutines.activate(id);
+  }
+
+  static #stopAttackRoutine() {
+    void this.actor.system.attackRoutines.stop();
+  }
+
+  static #restoreRoutineAttacks() {
+    void this.actor.system.attackRoutines.restore();
+  }
+
+  /**
+   * Correct the attacks left by clicking a dot.
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #setRoutineAttacksLeft(_event, target) {
+    const index = ACKSMonsterSheetV2.#getEntryIndex(target);
+    void this.actor.system.attackRoutines.setAttacksLeft(index, Number(target.dataset.left));
+  }
+
+  /**
    * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
-  static #changePattern(event, target) {
-    const item = AcksHtmlUtil.getActorItemFromDOM(target, this.actor);
-    const currentColor = item.system.pattern;
-    const colors = Object.keys(ACKS.colors);
-    let index = colors.indexOf(currentColor);
-    index = (index + 1) % colors.length;
+  static #makeRoutineAttack(event, target) {
+    this.#attackWithRoutine(event, target);
+  }
 
-    item.update({
-      "system.pattern": colors[index],
-    });
+  /**
+   * Make the attack of the clicked entry of the active Attack Routine.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   * @param {string} [weaponId]  Weapon chosen for the weapon slot
+   */
+  #attackWithRoutine(event, target, weaponId) {
+    const skipDialog = Boolean(event[game.settings.get("acks", "skip-dialog-key")]);
+    const index = ACKSMonsterSheetV2.#getEntryIndex(target);
+    void this.actor.system.attackRoutines.attack(index, { weaponId, skipDialog });
+  }
+
+  /** @return {string} id of the Attack Routine around an element */
+  static #getRoutineId(target) {
+    return target.closest("[data-routine-id]").dataset.routineId;
+  }
+
+  /** @return {number} index of the Attack Routine entry around an element */
+  static #getEntryIndex(target) {
+    return Number(target.closest("[data-entry]").dataset.entry);
+  }
+
+  /** @override */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+
+    // The weapon slot of an Attack Routine asks which weapon to use. The listener goes with the re-rendered block.
+    const routines = this.element.querySelector(".attack-routines");
+    if (routines && this.isEditable) {
+      const weapons = this.actor.system.attackRoutines.slotWeapons.map((weapon) => ({
+        label: weapon.name,
+        onClick: (event, target) => this.#attackWithRoutine(event, target, weapon.id),
+      }));
+      new foundry.applications.ux.ContextMenu.implementation(routines, "[data-weapon-menu]", weapons, {
+        eventName: "click",
+        fixed: true,
+        relative: "target",
+        jQuery: false,
+      });
+    }
   }
 
   /**

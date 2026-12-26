@@ -14,7 +14,7 @@ export default class AbilityData extends ItemBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{description: HTMLField, proficiencytype, favorite, pattern, requirements, roll, rollType, rollTarget, blindroll, save}}
+   * @return {{description: HTMLField, proficiencytype, favorite, requirements, roll, rollType, rollTarget, blindroll, save}}
    */
   static defineSchema() {
     const { BooleanField, NumberField, StringField } = foundry.data.fields;
@@ -27,8 +27,6 @@ export default class AbilityData extends ItemBaseData {
       proficiencytype: new StringField({ choices: ACKS.proficiencyType, required: true, initial: "general" }),
       // is added to favorites
       favorite: new BooleanField({ initial: false }),
-      // ability pattern marker (currently used for monsters only)
-      pattern: new StringField({ required: true, initial: "white" }),
       // Ability / Proficiency requirements
       requirements: new StringField({ blank: true, initial: "" }),
       // Ability roll. Usually 1d20

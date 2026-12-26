@@ -10,3 +10,4 @@ export { default as chooseMonsterHitDice } from "./dialog-choose-monster-hit-dic
 export { default as chooseItemNameAndType } from "./dialog-choose-item-name-and-type.mjs";
 export { default as getAttackThrowDetails } from "./dialog-get-attack-throw-details.mjs";
 export { default as inputCreatureType } from "./dialog-input-creature-type.mjs";
+export { default as editAttackRoutine } from "./dialog-edit-attack-routine.mjs";

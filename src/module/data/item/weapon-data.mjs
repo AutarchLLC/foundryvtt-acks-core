@@ -46,8 +46,6 @@ export default class WeaponData extends ItemBaseData {
       }),
       // is added to favorites
       favorite: new BooleanField({ initial: false }),
-      // attack pattern marker (currently used for monsters only)
-      pattern: new StringField({ required: true, initial: "transparent" }),
       // attack throw and damage bonuses granted by the weapon
       bonus: new SchemaField({
         attack: new NumberField({ initial: 0, label: "ACKS.items.AtkBonus" }),
@@ -55,13 +53,6 @@ export default class WeaponData extends ItemBaseData {
       }),
       // Is weapon equipped
       equipped: new BooleanField({ initial: false }),
-      // counter?
-      counter: new SchemaField({
-        // current value
-        value: new NumberField({ initial: 0, min: 0 }),
-        // max value
-        max: new NumberField({ initial: 0, min: 0 }),
-      }),
 
       // ACKS II
       size: new StringField({
@@ -124,6 +115,14 @@ export default class WeaponData extends ItemBaseData {
    */
   get isRanged() {
     return this.missile || this.special?.thrown;
+  }
+
+  /**
+   * Whether this is a Natural Weapon: a part of the creature's own body, not a weapon it wields.
+   * @return {boolean}
+   */
+  get isNatural() {
+    return this.category === WEAPON_CATEGORY.NATURAL;
   }
 
   /**
