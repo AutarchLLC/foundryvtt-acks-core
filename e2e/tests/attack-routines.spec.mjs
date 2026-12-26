@@ -154,10 +154,11 @@ test.describe("Attack Routines on the monster sheet", () => {
   test("simultaneous attacks can't exceed the attacks left and are all counted", async ({ page }) => {
     const id = await create(page, MANTICORE);
     const made = await page.evaluate(async (id) => {
-      const routines = await import("/systems/acks/module/attack-routine/attack-routine.mjs");
       const actor = game.actors.get(id);
-      await routines.activateAttackRoutine(actor, "melee00000000000");
-      const attacks = [0, 0, 0].map((index) => routines.makeRoutineAttack(actor, index, { skipDialog: true }));
+      // one object throughout, as a macro would: every update replaces the one the actor has
+      const routines = actor.system.attackRoutines;
+      await routines.activate("melee00000000000");
+      const attacks = [0, 0, 0].map((index) => routines.attack(index, { skipDialog: true }));
       return Promise.all(attacks);
     }, id);
     expect(made).toEqual([true, true, false]);
@@ -225,12 +226,11 @@ test.describe("Attack Routines on the monster sheet", () => {
   test("editing the active routine keeps its used attacks", async ({ page }) => {
     const id = await create(page, MANTICORE);
     await page.evaluate(async (id) => {
-      const routines = await import("/systems/acks/module/attack-routine/attack-routine.mjs");
       const actor = game.actors.get(id);
       await actor.update({ "system.attackRoutines": { active: "melee00000000000", used: [2, 1] } });
       const entry = (itemId, count) => ({ itemId, count });
       const entries = [entry("Bite000000000000", 3), entry("Spike00000000000", 1), entry("Claw000000000000", 1)];
-      await routines.saveAttackRoutine(actor, { id: "melee00000000000", name: "", entries });
+      await actor.system.attackRoutines.save({ id: "melee00000000000", name: "", entries });
     }, id);
     await expectState(page, id, "melee", [1, 0, 1]);
   });

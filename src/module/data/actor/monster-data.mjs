@@ -82,7 +82,7 @@ export default class MonsterData extends ActorBaseData {
       ...encounterField(),
 
       // Attack Routines, with the active one and its used attacks
-      ...attackRoutinesField(),
+      attackRoutines: attackRoutinesField(),
 
       // spellcaster actor template
       ...actorSpellcasterSchema(),

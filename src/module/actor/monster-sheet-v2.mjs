@@ -2,19 +2,6 @@
 import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
-import {
-  activateAttackRoutine,
-  clearAttackRoutine,
-  deleteAttackRoutine,
-  getAttackRoutine,
-  getSlotWeapons,
-  hasUsedAttacks,
-  makeRoutineAttack,
-  prepareAttackRoutines,
-  restoreAttacks,
-  saveAttackRoutine,
-  setAttacksLeft,
-} from "../attack-routine/attack-routine.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { ENCOUNTER_PLACE, ENCOUNTER_SETTING, MONSTER_SAVING_THROW_LUT } from "../constants.mjs";
 import { encounterEntryExists, referenceableEntries } from "../data/actor/templates/encounter.mjs";
@@ -163,7 +150,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
 
     switch (partId) {
       case "attributes":
-        context.attackRoutines = prepareAttackRoutines(this.actor);
+        context.attackRoutines = this.actor.system.attackRoutines.prepareContext();
         break;
       case "effects":
         context = await this._prepareEffectsContext(context);
@@ -348,7 +335,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    */
   static async #addAttackRoutine() {
     const result = await ACKSDialog.editAttackRoutine(this.actor);
-    if (result) await saveAttackRoutine(this.actor, result);
+    if (result) await this.actor.system.attackRoutines.save(result);
   }
 
   /**
@@ -358,12 +345,12 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    */
   static async #editAttackRoutine(_event, target) {
     const id = ACKSMonsterSheetV2.#getRoutineId(target);
-    const result = await ACKSDialog.editAttackRoutine(this.actor, getAttackRoutine(this.actor, id));
+    const result = await ACKSDialog.editAttackRoutine(this.actor, this.actor.system.attackRoutines.get(id));
     if (result === "delete") {
       if (game.settings.get("acks", "confirmDeletion") && !(await ACKSDialog.confirmDeletion())) return;
-      await deleteAttackRoutine(this.actor, id);
+      await this.actor.system.attackRoutines.delete(id);
     } else if (result) {
-      await saveAttackRoutine(this.actor, { id, ...result });
+      await this.actor.system.attackRoutines.save({ id, ...result });
     }
   }
 
@@ -374,22 +361,22 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    */
   static async #useAttackRoutine(_event, target) {
     const id = ACKSMonsterSheetV2.#getRoutineId(target);
-    if (hasUsedAttacks(this.actor)) {
+    if (this.actor.system.attackRoutines.hasUsedAttacks) {
       const confirmed = await ACKSDialog.confirm(
         game.i18n.localize("ACKS.attackRoutine.switch.title"),
         game.i18n.localize("ACKS.attackRoutine.switch.message"),
       );
       if (!confirmed) return;
     }
-    await activateAttackRoutine(this.actor, id);
+    await this.actor.system.attackRoutines.activate(id);
   }
 
   static #stopAttackRoutine() {
-    void clearAttackRoutine(this.actor);
+    void this.actor.system.attackRoutines.stop();
   }
 
   static #restoreRoutineAttacks() {
-    void restoreAttacks(this.actor);
+    void this.actor.system.attackRoutines.restore();
   }
 
   /**
@@ -398,7 +385,8 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    * @param {HTMLElement} target
    */
   static #setRoutineAttacksLeft(_event, target) {
-    void setAttacksLeft(this.actor, ACKSMonsterSheetV2.#getEntryIndex(target), Number(target.dataset.left));
+    const index = ACKSMonsterSheetV2.#getEntryIndex(target);
+    void this.actor.system.attackRoutines.setAttacksLeft(index, Number(target.dataset.left));
   }
 
   /**
@@ -417,7 +405,8 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    */
   #attackWithRoutine(event, target, weaponId) {
     const skipDialog = Boolean(event[game.settings.get("acks", "skip-dialog-key")]);
-    void makeRoutineAttack(this.actor, ACKSMonsterSheetV2.#getEntryIndex(target), { weaponId, skipDialog });
+    const index = ACKSMonsterSheetV2.#getEntryIndex(target);
+    void this.actor.system.attackRoutines.attack(index, { weaponId, skipDialog });
   }
 
   /** @return {string} id of the Attack Routine around an element */
@@ -437,7 +426,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
     // The weapon slot of an Attack Routine asks which weapon to use. The listener goes with the re-rendered block.
     const routines = this.element.querySelector(".attack-routines");
     if (routines && this.isEditable) {
-      const weapons = getSlotWeapons(this.actor).map((weapon) => ({
+      const weapons = this.actor.system.attackRoutines.slotWeapons.map((weapon) => ({
         label: weapon.name,
         onClick: (event, target) => this.#attackWithRoutine(event, target, weapon.id),
       }));

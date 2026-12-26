@@ -1,5 +1,4 @@
 /* global foundry, game */
-import { describeAttackRoutine, getRoutineItems } from "../attack-routine/attack-routine.mjs";
 import { ATTACK_ROUTINE_ITEM_TYPES } from "../constants.mjs";
 
 const TEMPLATE = "systems/acks/templates/dialog/attack-routine/editor.hbs";
@@ -13,7 +12,7 @@ const TEMPLATE = "systems/acks/templates/dialog/attack-routine/editor.hbs";
  */
 export default async function editAttackRoutine(actor, routine) {
   // the first item is the likeliest attack; a monster without items can still have a weapon attack
-  const blank = { itemId: getRoutineItems(actor)[0]?.id ?? null, count: 1 };
+  const blank = { itemId: actor.system.attackRoutines.usableItems[0]?.id ?? null, count: 1 };
   const entries = [...(routine?.entries ?? [blank]), blank];
 
   const content = document.createElement("div");
@@ -57,7 +56,7 @@ export default async function editAttackRoutine(actor, routine) {
  */
 function prepareOptions(actor, selectedId) {
   const option = (value, label) => ({ value: value ?? "", label, selected: value === selectedId });
-  const items = getRoutineItems(actor);
+  const items = actor.system.attackRoutines.usableItems;
 
   const general = [option(null, game.i18n.localize("ACKS.attackRoutine.anyWeapon"))];
   if (selectedId !== null && !items.some((item) => item.id === selectedId)) {
@@ -87,7 +86,7 @@ function activateListeners(dialog, actor) {
     element.querySelector('[data-action="save"]').disabled = isEmpty;
     element.querySelector(".attack-routine-dialog__summary").textContent = isEmpty
       ? game.i18n.localize("ACKS.attackRoutine.empty")
-      : describeAttackRoutine(actor, routine);
+      : actor.system.attackRoutines.describe(routine);
   };
 
   element.querySelector("[data-add]").addEventListener("click", () => {

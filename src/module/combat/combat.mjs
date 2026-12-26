@@ -2,7 +2,6 @@
 import { AcksUtility } from "../util/acks-utility.mjs";
 import SurpriseMatrix from "../apps/surprise-matrix.mjs";
 import AcksCombatHelper from "./combat-helper.mjs";
-import { clearAttackRoutine } from "../attack-routine/attack-routine.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 
 export default class AcksCombat extends Combat {
@@ -375,7 +374,7 @@ export default class AcksCombat extends Combat {
    */
   async #clearAttackRoutines() {
     const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
-    await Promise.all([...actors].map(clearAttackRoutine));
+    await Promise.all([...actors].map((actor) => actor.system.attackRoutines?.stop()));
   }
 
   /*******************************************************/
