@@ -16,6 +16,12 @@ export const ITEM_TYPE = Object.freeze({
  */
 export const PHYSICAL_ITEM_TYPES = Object.freeze([ITEM_TYPE.ITEM, ITEM_TYPE.WEAPON, ITEM_TYPE.ARMOR]);
 
+/**
+ * Item types that can be an attack in an Attack Routine, in the order the editor offers them.
+ * @type {ReadonlyArray<string>}
+ */
+export const ATTACK_ROUTINE_ITEM_TYPES = Object.freeze([ITEM_TYPE.WEAPON, ITEM_TYPE.PROFICIENCY, ITEM_TYPE.SPELL]);
+
 export const ACTOR_TYPE = Object.freeze({
   PC: "character",
   MONSTER: "monster",
@@ -660,6 +666,7 @@ export const WEAPON_CATEGORY = Object.freeze({
   BLUDGEONS: "bludgeons",
   SWORDS_DAGGERS: "swordsDaggers",
   SPEARS_POLEARMS: "spearsPolearms",
+  NATURAL: "natural",
   OTHER: "other",
 });
 
@@ -669,6 +676,7 @@ export const WEAPON_CATEGORY_CHOICES = Object.freeze({
   [WEAPON_CATEGORY.BLUDGEONS]: "ACKS.weapon.category.bludgeons",
   [WEAPON_CATEGORY.SWORDS_DAGGERS]: "ACKS.weapon.category.swordsDaggers",
   [WEAPON_CATEGORY.SPEARS_POLEARMS]: "ACKS.weapon.category.spearsPolearms",
+  [WEAPON_CATEGORY.NATURAL]: "ACKS.weapon.category.natural",
   [WEAPON_CATEGORY.OTHER]: "ACKS.weapon.category.other",
 });
 
@@ -949,6 +957,7 @@ export const HB_PARTIAL_NAME = Object.freeze({
   BASE_TOTAL_INPUT: "baseTotalInput",
   ENCOUNTER_NODE: "encounterNode",
   SENSE_FAMILY: "senseFamily",
+  ATTACK_ROUTINES: "attackRoutines",
 });
 
 /**

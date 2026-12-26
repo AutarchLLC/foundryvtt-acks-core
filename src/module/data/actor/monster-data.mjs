@@ -7,6 +7,7 @@ import AttackModifiers from "./templates/attack-modifiers.mjs";
 import { creatureTypesField } from "./templates/creature-types.mjs";
 import { attributesField } from "./templates/attributes.mjs";
 import { secondaryCharacteristicsFields } from "./templates/secondary-characteristics.mjs";
+import { attackRoutinesField } from "./templates/attack-routines.mjs";
 import { encounterField } from "./templates/encounter.mjs";
 import { alignmentField } from "./templates/alignment.mjs";
 import MonsterDetailsMigration from "./templates/monster-details.mjs";
@@ -39,7 +40,7 @@ export default class MonsterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{scores, showAttributes, canEarnXp, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
+   * @return {{scores, showAttributes, canEarnXp, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, attackRoutines, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
    */
   static defineSchema() {
     const { ArrayField, BooleanField, DocumentUUIDField, SchemaField, StringField } = foundry.data.fields;
@@ -79,6 +80,9 @@ export default class MonsterData extends ActorBaseData {
 
       // Lair Chance, XP Value, Dungeon and Wilderness Encounters
       ...encounterField(),
+
+      // Attack Routines, with the active one and its used attacks
+      ...attackRoutinesField(),
 
       // spellcaster actor template
       ...actorSpellcasterSchema(),

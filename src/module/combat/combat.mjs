@@ -2,6 +2,7 @@
 import { AcksUtility } from "../util/acks-utility.mjs";
 import SurpriseMatrix from "../apps/surprise-matrix.mjs";
 import AcksCombatHelper from "./combat-helper.mjs";
+import { clearAttackRoutine } from "../attack-routine/attack-routine.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 
 export default class AcksCombat extends Combat {
@@ -345,6 +346,36 @@ export default class AcksCombat extends Combat {
     this.#cleanStatusForCombatant("done", combatant);
     this.#cleanStatusForCombatant("readied", combatant);
     this.#cleanStatusForCombatant("delayed", combatant);
+  }
+
+  /**
+   * A new round gives every combatant a new choice of Attack Routine. Runs for the active GM only.
+   * @param {CombatRoundEventContext} context
+   * @return {Promise<void>}
+   * @protected
+   * @override
+   */
+  async _onStartRound(context) {
+    await super._onStartRound(context);
+    await this.#clearAttackRoutines();
+  }
+
+  /**
+   * @protected
+   * @override
+   */
+  _onDelete(options, userId) {
+    super._onDelete(options, userId);
+    if (game.user.isActiveGM) void this.#clearAttackRoutines();
+  }
+
+  /**
+   * Stop the Attack Routine of every creature in this combat. Combatants can share a linked actor.
+   * @return {Promise<void>}
+   */
+  async #clearAttackRoutines() {
+    const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
+    await Promise.all([...actors].map(clearAttackRoutine));
   }
 
   /*******************************************************/

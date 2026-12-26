@@ -329,3 +329,16 @@
  * @property {string} totalLabel - Localisation key that names the total
  * @property {string} tooltip - What makes up the total
  */
+
+/**
+ * @typedef {Object} TAttackRoutineEntry
+ * @property {string|null} itemId - One of the actor's own items, or null for the weapon slot
+ * @property {number} count - How many times the routine makes this attack
+ */
+
+/**
+ * @typedef {Object} TAttackRoutine
+ * @property {string} id
+ * @property {string} name - Optional name, may be empty
+ * @property {TAttackRoutineEntry[]} entries
+ */

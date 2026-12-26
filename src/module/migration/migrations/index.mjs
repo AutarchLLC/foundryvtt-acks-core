@@ -19,3 +19,4 @@ export { Migration18EmployerLink } from "./m18-employer-link.mjs";
 export { Migration19MonsterExperience } from "./m19-monster-experience.mjs";
 export { Migration20LoyaltyBase } from "./m20-loyalty-base.mjs";
 export { Migration21MoraleBase } from "./m21-morale-base.mjs";
+export { Migration22AttackRoutines } from "./m22-attack-routines.mjs";

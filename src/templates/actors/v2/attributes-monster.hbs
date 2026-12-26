@@ -14,6 +14,8 @@
 
     <div class="panel stretch flex-4">
 
+      {{> attackRoutines routines=attackRoutines editable=editable}}
+
       <section class="item-list-section">
 
         <div class="list-header">
@@ -21,11 +23,7 @@
           <div class="item__name">{{localize "ACKS.category.abilities"}} & {{localize 'ACKS.category.equipment'}}</div>
 
           {{#if owner}}
-            <div class="list-header__controls controls__armor">
-
-              <a class="item-control" data-tooltip='{{localize "ACKS.items.resetAttacks"}}' data-action="resetAttacks">
-                <i class="fas fa-sync"></i>
-              </a>
+            <div class="list-header__controls">
 
               <a class="item-control" data-tooltip='{{localize "ACKS.Add"}}' data-action="itemCreate"
                  data-type="choice" data-choices="weapon,ability,armor,item">
@@ -43,9 +41,6 @@
             <li class="item draggable" data-item-id="{{item._id}}">
 
               <div class="item-row">
-
-                <div class="item__pattern" data-action="changePattern" style="--pattern-color: {{item.system.pattern}};"
-                     data-tooltip="{{localize 'ACKS.items.pattern'}}"></div>
 
                 <div class="item__icon {{#if item.system.roll}}item-usable{{/if}}" data-action="itemUse">
                   <img src="{{item.img}}" alt="{{item.name}}" class="item__image"/>
@@ -83,12 +78,6 @@
               <li class="item draggable" data-item-id="{{item._id}}">
                 <div class="item-row">
 
-                  {{#if (eq item.type 'weapon')}}
-                    <div class="item__pattern" data-action="changePattern"
-                         style="--pattern-color: {{item.system.pattern}};"
-                         data-tooltip="{{localize 'ACKS.items.pattern'}}"></div>
-                  {{/if}}
-
                   <div class="item__icon {{#if (eq item.type 'weapon')}}item-usable{{/if}}" data-action="itemUse">
                     <img src="{{item.img}}" alt="{{item.name}}" class="item__image"/>
                   </div>
@@ -96,18 +85,6 @@
                   <div class="item__text">
                     <a data-action="toggleSummary">{{item.name}}</a>
                   </div>
-
-                  {{#if (eq item.type 'weapon')}}
-                    <div class="item__attack-count">
-                      <input class="item-input small" type="number" data-name="system.counter.value" data-kind="item"
-                             value="{{item.system.counter.value}}" data-dtype="Number"
-                             data-tooltip="{{localize 'ACKS.items.roundAttacks'}}"/>
-                      <span>/</span>
-                      <input class="item-input small" type="number" data-name="system.counter.max" data-kind="item"
-                             value="{{item.system.counter.max}}" data-dtype="Number"
-                             data-tooltip="{{localize 'ACKS.items.roundAttacksMax'}}"/>
-                    </div>
-                  {{/if}}
 
                   {{#if ../../owner}}
                     <div class="item__controls">

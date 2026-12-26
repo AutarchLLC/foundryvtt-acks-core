@@ -1,0 +1,32 @@
+<div class="form-group">
+  <label for="{{id}}-name">{{localize "ACKS.attackRoutine.name"}}</label>
+  <div class="form-fields">
+    <input type="text" id="{{id}}-name" name="name" value="{{name}}"
+           placeholder="{{localize 'ACKS.attackRoutine.namePlaceholder'}}"/>
+  </div>
+</div>
+
+<ul class="attack-routine-dialog__entries unlist">
+  {{! The last row is the blank one that "Add attack" copies }}
+  {{#each rows as |row|}}
+    <li class="attack-routine-dialog__entry">
+      <input type="number" min="1" step="1" value="{{row.count}}" data-field="count"
+             aria-label="{{localize 'ACKS.attackRoutine.count'}}"/>
+      <span>×</span>
+      <select data-field="itemId" aria-label="{{localize 'ACKS.attackRoutine.attack'}}">
+        {{#each row.groups as |group|}}
+          <optgroup label="{{group.label}}">
+            {{#each group.options as |option|}}
+              <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
+            {{/each}}
+          </optgroup>
+        {{/each}}
+      </select>
+      <button type="button" class="plain icon fas fa-trash" data-remove
+              data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"></button>
+    </li>
+  {{/each}}
+</ul>
+
+<button type="button" data-add><i class="fas fa-plus"></i> {{localize "ACKS.attackRoutine.addAttack"}}</button>
+<p class="attack-routine-dialog__summary hint"></p>
