@@ -223,6 +223,37 @@ test.describe("Attack Routines on the monster sheet", () => {
     await expect(attack(sheet, 1)).toBeEnabled();
   });
 
+  test("methods and getters read current data from an object that was replaced", async ({ page }) => {
+    const id = await create(page, MANTICORE);
+    const result = await page.evaluate(async (id) => {
+      const actor = game.actors.get(id);
+      const routines = actor.system.attackRoutines;
+      const before = routines.activeRoutine;
+      await routines.activate("melee00000000000");
+      await routines.setAttacksLeft(0, 1);
+      await routines.save({ ...routines.get("melee00000000000"), name: "Maul" });
+      return {
+        replaced: routines !== actor.system.attackRoutines,
+        before,
+        name: routines.get("melee00000000000").name,
+        active: [routines.activeRoutine.routine.name, routines.activeRoutine.used],
+        hasUsedAttacks: routines.hasUsedAttacks,
+        context: routines.prepareContext().map(({ name, isActive }) => [name, isActive]),
+      };
+    }, id);
+    expect(result).toEqual({
+      replaced: true,
+      before: null,
+      name: "Maul",
+      active: ["Maul", [1, 0]],
+      hasUsedAttacks: true,
+      context: [
+        ["Maul", true],
+        ["Spike volley", false],
+      ],
+    });
+  });
+
   test("editing the active routine keeps its used attacks", async ({ page }) => {
     const id = await create(page, MANTICORE);
     await page.evaluate(async (id) => {

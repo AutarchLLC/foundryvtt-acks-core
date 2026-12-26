@@ -15,8 +15,9 @@ const DEFAULT_PATTERNS = ["white", "transparent", "", undefined, null];
  *
  * Routines are a visual clue for the Judge. Items used outside of them are never counted.
  *
- * Foundry replaces this object when the actor's data is prepared again. So anything that has to outlive that is static,
- * and the methods that change routines read `#current` rather than `this`: a caller may hold an object already replaced.
+ * Foundry replaces this object when the actor's data is prepared again, and a caller may still hold the old one. So the
+ * methods and getters here always work with the actor's current data (`#current`), while the fields `list`, `active` and
+ * `used` are a snapshot, as in any data model. Anything that has to outlive the object is static.
  */
 export class AttackRoutinesData extends foundry.abstract.DataModel {
   /** Attacks being made right now, by attack: a second click can't make an attack that is no longer left. */
@@ -72,11 +73,21 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
   }
 
   /**
+   * The routine in use this round, and the attacks already made with each of its entries.
+   * @type {{routine: TAttackRoutine, used: number[]}|null}
+   */
+  get activeRoutine() {
+    const current = this.#current;
+    const routine = current.active && current.list.find(({ id }) => id === current.active);
+    return routine ? { routine, used: routine.entries.map((_, index) => current.used[index] ?? 0) } : null;
+  }
+
+  /**
    * Whether the creature has already attacked with its active routine.
    * @type {boolean}
    */
   get hasUsedAttacks() {
-    return !!this.#getActive()?.used.some((used) => used > 0);
+    return !!this.activeRoutine?.used.some((used) => used > 0);
   }
 
   /**
@@ -84,7 +95,7 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
    * @return {TAttackRoutine|undefined}
    */
   get(id) {
-    return this.list.find((routine) => routine.id === id);
+    return this.#current.list.find((routine) => routine.id === id);
   }
 
   /**
@@ -104,9 +115,9 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
    * @return {object[]}
    */
   prepareContext() {
-    const active = this.#getActive();
+    const active = this.activeRoutine;
     const { slotWeapons } = this;
-    return this.list.map((routine) => {
+    return this.#current.list.map((routine) => {
       const isActive = routine.id === active?.routine.id;
       const entries = routine.entries.map((entry, index) => {
         const left = entry.count - (isActive ? active.used[index] : 0);
@@ -140,7 +151,7 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
    * @return {Promise<void>}
    */
   async activate(id) {
-    const routine = this.#current.get(id);
+    const routine = this.get(id);
     if (routine) await this.#update({ active: id, used: routine.entries.map(() => 0) });
   }
 
@@ -169,7 +180,7 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
    */
   async setAttacksLeft(index, left) {
     await AttackRoutinesData.#writes.add(async () => {
-      const active = this.#getActive();
+      const active = this.activeRoutine;
       const entry = active?.routine.entries[index];
       if (!entry) return;
       await this.#update({ used: active.used.with(index, Math.clamp(entry.count - left, 0, entry.count)) });
@@ -186,7 +197,7 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
    * @return {Promise<boolean>} whether the attack was made
    */
   async attack(index, { weaponId, skipDialog = false } = {}) {
-    const active = this.#getActive();
+    const active = this.activeRoutine;
     const entry = active?.routine.entries[index];
     const item = entry && this.#getEntryItem(entry, weaponId);
     if (!item) return false;
@@ -201,7 +212,7 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
       if (!(await item.use({ skipDialog }))) return false;
       await AttackRoutinesData.#writes.add(async () => {
         // the routine may have been stopped, switched or edited while the dialog was open
-        const now = this.#getActive();
+        const now = this.activeRoutine;
         const current = now?.routine.id === active.routine.id ? now.routine.entries[index] : null;
         if (current?.itemId !== entry.itemId) return;
         await this.#update({ used: now.used.with(index, Math.min(now.used[index] + 1, current.count)) });
@@ -228,7 +239,7 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
     }
 
     const changes = { list: list.with(index, routine) };
-    const active = this.#getActive();
+    const active = this.activeRoutine;
     if (active?.routine.id === routine.id) {
       const before = active.routine.entries.map(({ itemId }, i) => ({ itemId, used: active.used[i] }));
       changes.used = routine.entries.map(({ itemId, count }) => {
@@ -256,16 +267,6 @@ export class AttackRoutinesData extends foundry.abstract.DataModel {
    */
   get #current() {
     return this.actor.system.attackRoutines;
-  }
-
-  /**
-   * The active routine and the attacks used in each of its entries.
-   * @return {{routine: TAttackRoutine, used: number[]}|null}
-   */
-  #getActive() {
-    const current = this.#current;
-    const routine = current.active && current.get(current.active);
-    return routine ? { routine, used: routine.entries.map((_, index) => current.used[index] ?? 0) } : null;
   }
 
   /**
