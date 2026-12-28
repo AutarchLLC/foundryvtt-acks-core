@@ -155,17 +155,19 @@ export default class AcksCombat extends Combat {
   }
 
   /**
-   * The turn a round opens with once initiative is rolled. Surprised combatants cannot act in round 1, so it opens with
-   * the first one who is not surprised, or with nobody's turn when there is none.
+   * The turn a round opens with once initiative is rolled: the first combatant who can act. Defeated combatants are
+   * passed over when the combat skips them. Surprised ones cannot act in round 1, which opens with nobody's turn when
+   * there is no one else.
    * @returns {number|null} an index into `turns`
    */
   #getFirstTurn() {
     // Round 0 is the combat being started: its initiative is rolled just before round 1 is set.
-    if (this.round > 1) return 0;
+    const isFirstRound = this.round <= 1;
     const turn = this.turns.findIndex(
-      (t) => !(this.settings.skipDefeated && t.isDefeated) && !t.actor?.hasEffect("surprised"),
+      (t) => !(this.settings.skipDefeated && t.isDefeated) && !(isFirstRound && t.actor?.hasEffect("surprised")),
     );
-    return turn === -1 ? null : turn;
+    if (turn !== -1) return turn;
+    return isFirstRound ? null : 0;
   }
 
   async cleanupStatus(status) {
@@ -279,7 +281,8 @@ export default class AcksCombat extends Combat {
     AcksCombatHelper.resetInitiative(this);
 
     if (this.settings.skipDefeated && turn !== null) {
-      turn = this.turns.findIndex((t) => !t.isDefeated && this.round == 1 && !t.actor.hasEffect("surprised"));
+      // Surprise only lasts for round 1, so whoever was surprised in it can open the next round.
+      turn = this.turns.findIndex((t) => !t.isDefeated);
       if (turn === -1) {
         ui.notifications.warn("COMBAT.NoneRemaining", { localize: true });
         turn = 0;
