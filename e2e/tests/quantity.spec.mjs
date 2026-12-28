@@ -170,10 +170,9 @@ test.describe("bundle drop", () => {
     page,
   }) => {
     const result = await page.evaluate(async () => {
-      const [torch, gold] = await Item.implementation.createDocuments([
-        { name: "Torch", type: "item", system: { weight6: 1 } },
-        { name: "Gold", type: "money", system: { coppervalue: 100 } },
-      ]);
+      // Created one at a time: createDocuments() may return its documents in another order.
+      const torch = await Item.implementation.create({ name: "Torch", type: "item", system: { weight6: 1 } });
+      const gold = await Item.implementation.create({ name: "Gold", type: "money", system: { coppervalue: 100 } });
       const entry = (item, quantity) => ({
         id: item.id,
         uuid: item.uuid,

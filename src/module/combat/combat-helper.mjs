@@ -205,7 +205,7 @@ export default class AcksCombatHelper {
         // Search if the combatant token is inside a group
         let tokenH4 = $(ct).find("strong.name");
         groups.forEach((groupData, index) => {
-          if (groupData.tokens?.includes(combatant.token.id)) {
+          if (groupData.tokens?.includes(combatant.token?.id)) {
             // Add the group ID to the H4 content text
             tokenH4.text(tokenH4.text() + ` [G${index}]`);
           }

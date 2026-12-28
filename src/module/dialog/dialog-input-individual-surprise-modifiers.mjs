@@ -1,9 +1,9 @@
 /* global foundry */
 /**
- *
- * @param combatants
- * @param individualMods
- * @return {Promise<any>}
+ * Ask for a surprise roll modifier for each combatant.
+ * @param {Combatant[]} combatants
+ * @param {Record<string, number>} [individualMods]  Modifiers entered before, by actor UUID
+ * @return {Promise<Record<string, number|null>|null>} modifiers by actor UUID, or null when the dialog is dismissed
  */
 export default async function inputIndividualSurpriseModifiers(combatants, individualMods = {}) {
   const contentParts = [];

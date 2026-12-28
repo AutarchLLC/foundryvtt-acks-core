@@ -257,7 +257,9 @@
   "ACKS.senses.off": "Off",
 
   "ACKS.SurpriseOthers": "Surprise Others",
+  "ACKS.SurpriseOthersHint": "Surprise Others: modifier to opponents' surprise rolls. Negative helps this creature, e.g. -2 if it is stealthy. Only the smallest penalty on a side applies.",
   "ACKS.AvoidSurprise": "Avoid Surprise",
+  "ACKS.AvoidSurpriseHint": "Avoid Surprise: modifier to this creature's own surprise rolls. Positive helps it, e.g. +1 for Alertness.",
 
   "ACKS.ArmorClassNaked": "Naked Armor Class",
   "ACKS.ArmorClass": "Armor Class",

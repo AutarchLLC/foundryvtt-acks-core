@@ -28,9 +28,8 @@ export class AcksUtility {
 
   static setupSocket() {
     game.socket.on("system.acks", async (data) => {
-      if (data.type === "rollInitiative" && game.user.isGM) {
-        let combat = game.combats.get(data.combatId);
-        combat.rollInitiative(data.ids, data.options);
+      if (data.type === "rollInitiative" && game.user.isActiveGM) {
+        await game.combats.get(data.combatId)?.rollInitiative(data.ids, data.options);
       }
     });
   }
