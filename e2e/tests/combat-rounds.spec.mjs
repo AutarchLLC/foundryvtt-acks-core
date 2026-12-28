@@ -80,8 +80,6 @@ test.describe("the first turn of a round, skipping defeated combatants", () => {
     expect(await nextRound(page)).toEqual({ round: 3, current: "B", warnings: [] });
 
     await page.evaluate(() => game.combat.rollInitiative(game.combat.combatants.map((c) => c.id)));
-    // Rolling initiative sets the turn 200 ms after the roll.
-    await page.waitForTimeout(600);
     expect(await page.evaluate(() => [game.combat.turns[0].name, game.combat.combatant.name])).toEqual(["A", "B"]);
   });
 

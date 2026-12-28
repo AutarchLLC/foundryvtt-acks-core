@@ -52,8 +52,6 @@ async function rollSurpriseAndStart(page, matrix) {
   await matrix.locator('[data-adventurer-status="los"][data-monster-status="los"]').click();
   await dialog(page, "Actions declaration").locator('button[data-action="yes"]').click();
   await page.waitForFunction(() => game.combat.round === 1);
-  // Rolling initiative sets the turn once more, 200 ms after the roll.
-  await page.waitForTimeout(600);
 }
 
 const currentName = (page) => page.evaluate(() => game.combat.combatant?.name ?? null);

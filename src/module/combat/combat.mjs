@@ -1,4 +1,4 @@
-/* global Combat, game, Roll, foundry, canvas, CONFIG, ui, Hooks, CONST, ChatMessage */
+/* global Combat, game, foundry, CONFIG, ui, Hooks, CONST, ChatMessage */
 import { AcksUtility } from "../util/acks-utility.mjs";
 import SurpriseMatrix from "../apps/surprise-matrix.mjs";
 import AcksCombatHelper from "./combat-helper.mjs";
@@ -32,97 +32,93 @@ export default class AcksCombat extends Combat {
     return (this.turns = turns);
   }
 
-  /*******************************************************/
-  async rollInitiative(ids, options) {
-    if (!game.user.isGM) {
-      game.socket.emit("system.acks", { type: "rollInitiative", combatId: this.id, ids: ids, options: options });
-      return;
-    }
-    await this.setFlag("acks", "lock-turns", true);
-
+  /**
+   * Roll initiative for one or multiple combatants. Takes the options of Foundry's method, and differs from it in that:
+   * - a player's roll is made by the active GM, as it also updates the combat and the other combatants;
+   * - the members of a group share one roll;
+   * - the side that outnumbers the other is worked out again, as it settles ties;
+   * - `updateTurn` gives the turn to the first combatant who can act, instead of keeping it on the same combatant.
+   * @override
+   */
+  async rollInitiative(ids, options = {}) {
     ids = typeof ids === "string" ? [ids] : ids;
-    let messages = [];
-    let rollMode = game.settings.get("core", "rollMode");
-
-    // Get current groups
-    let groups = this.getFlag("acks", "groups") || [];
-    let maxInit = { value: -1, cId: "" };
-    let updates = [];
-    for (let cId of ids) {
-      const c = this.combatants.get(cId);
-      let id = c._id || c.id;
-      // get the associated token
-      let tokenId = c.token.id;
-      // Check if the current token ID is in a group
-      let groupData = groups.find((groupData) => groupData.tokens.includes(tokenId));
-      let initValue;
-      let showMessage = true;
-      let roll;
-      if (groupData) {
-        if (groupData.initiative > 0) {
-          initValue = groupData.initiative;
-          showMessage = false;
-        } else {
-          roll = new Roll(`1d6+${groupData.initiativeBonus}`);
-          await roll.evaluate();
-          initValue = roll.total;
-          groupData.initiative = initValue;
-        }
-      } else {
-        roll = c.getInitiativeRoll();
-        await roll.evaluate();
-        initValue = roll.total;
+    if (!game.user.isGM) {
+      const owned = ids.filter((id) => this.combatants.get(id)?.isOwner);
+      if (owned.length) {
+        game.socket.emit("system.acks", { type: "rollInitiative", combatId: this.id, ids: owned, options });
       }
-      updates.push({ _id: id, initiative: initValue });
-      if (initValue > maxInit.value) {
-        maxInit.value = initValue;
-        maxInit.cId = id;
-      }
-
-      if (showMessage) {
-        // Determine the roll mode
-        if ((c.token.hidden || c.hidden) && rollMode === "roll") {
-          rollMode = "gmroll";
-        }
-
-        // Construct chat message data
-        const messageData = foundry.utils.mergeObject(
-          {
-            speaker: {
-              scene: canvas.scene._id,
-              actor: c.actor?.id || null,
-              token: c.token.id,
-              alias: c.token.name,
-            },
-            flavor: game.i18n.format("ACKS.roll.individualInit", {
-              name: c.token.name,
-            }),
-          },
-          {},
-        );
-
-        const chatData = await roll.toMessage(messageData, {
-          rollMode,
-          create: false,
-        });
-        if (messages.length > 0) {
-          chatData.sound = null;
-        }
-        messages.push(chatData);
-      }
+      return this;
     }
 
-    await CONFIG.ChatMessage.documentClass.create(messages);
-    this.pools = this.#getCombatantPools();
-    await this.processOutNumbering();
+    const { formula = null, updateTurn = true, messageMode, messageOptions = {} } = options;
+    const groups = this.getFlag("acks", "groups") ?? [];
+    /** The initiative already rolled for a group */
+    const groupInitiative = new Map();
+    const updates = [];
+    const messages = [];
 
-    await this.setFlag("acks", "lock-turns", false);
-    await this.updateEmbeddedDocuments("Combatant", updates);
+    for (const id of ids) {
+      const combatant = this.combatants.get(id);
+      if (!combatant) continue;
 
-    setTimeout(() => this.update({ turn: this.#getFirstTurn() }), 200);
+      const group = groups.find(({ tokens }) => tokens.includes(combatant.token?.id));
+      if (groupInitiative.has(group)) {
+        updates.push({ _id: id, initiative: groupInitiative.get(group) });
+        continue;
+      }
 
+      const roll = combatant.getInitiativeRoll(formula ?? (group ? `1d6 + ${group.initiativeBonus}` : null));
+      await roll.evaluate();
+      updates.push({ _id: id, initiative: roll.total });
+      if (group) groupInitiative.set(group, roll.total);
+
+      const messageData = foundry.utils.mergeObject(
+        {
+          speaker: ChatMessage.implementation.getSpeaker({
+            actor: combatant.actor,
+            token: combatant.token,
+            alias: combatant.name,
+          }),
+          flavor: game.i18n.format("ACKS.roll.individualInit", { name: foundry.utils.escapeHTML(combatant.name) }),
+          flags: { "core.initiativeRoll": true },
+        },
+        messageOptions,
+      );
+      const isHidden = combatant.hidden || combatant.token?.hidden;
+      const chatData = await roll.toMessage(messageData, {
+        messageMode: messageMode ?? (isHidden ? "gm" : undefined),
+        create: false,
+      });
+      // Only play one sound for the whole set.
+      if (messages.length) chatData.sound = null;
+      messages.push(chatData);
+    }
+    if (!updates.length) return this;
+
+    // Updating combatants moves the turn, so the one to keep is read before.
+    const { turn } = this;
+    await this.#updateOutnumbering();
+    await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, combatTurn: turn });
+    if (updateTurn) await this.update({ turn: this.#getFirstTurn() });
+
+    await ChatMessage.implementation.create(messages);
     return this;
   }
+
+  /**
+   * Work out again which side outnumbers the other, keeping the turn order as it is meanwhile.
+   * @returns {Promise<void>}
+   */
+  async #updateOutnumbering() {
+    this.pools = this.#getCombatantPools();
+    await this.setFlag("acks", "lock-turns", true);
+    try {
+      await this.processOutNumbering();
+    } finally {
+      await this.setFlag("acks", "lock-turns", false);
+    }
+  }
+
   /*******************************************************/
   async rollAll(options) {
     if (!this.getFlag("acks", "initDone")) {
@@ -211,7 +207,7 @@ export default class AcksCombat extends Combat {
       if (cbt.isDefeated) {
         continue;
       }
-      switch (cbt.token.disposition) {
+      switch (cbt.token?.disposition) {
         case CONST.TOKEN_DISPOSITIONS.FRIENDLY:
           pools.friendly.push(cbt);
           break;
@@ -311,10 +307,10 @@ export default class AcksCombat extends Combat {
     let friendlyMore = pools.friendly.length > pools.hostile.length;
     for (let cbt of this.combatants) {
       await cbt.setFlag("acks", "outnumbering", false);
-      if (cbt.token.disposition == -1 && hostileMore) {
+      if (cbt.token?.disposition == -1 && hostileMore) {
         await cbt.setFlag("acks", "outnumbering", true);
       }
-      if (cbt.token.disposition == 1 && friendlyMore) {
+      if (cbt.token?.disposition == 1 && friendlyMore) {
         await cbt.setFlag("acks", "outnumbering", true);
       }
     }
@@ -325,7 +321,7 @@ export default class AcksCombat extends Combat {
     if (a.initiative === b.initiative) {
       // No outnumbering at all
       if (!a.getFlag("acks", "outnumbering") && !b.getFlag("acks", "outnumbering")) {
-        if (a.token.disposition == -1) {
+        if (a.token?.disposition == -1) {
           return -1;
         } else {
           return 1;
@@ -394,7 +390,7 @@ export default class AcksCombat extends Combat {
   manageGroup(groupTokens) {
     // Check if the tokens are in the current combatant list
     let combatants = this.combatants;
-    let combatantTokens = combatants.map((c) => c.token.id);
+    let combatantTokens = combatants.map((c) => c.token?.id);
     let missingTokens = groupTokens.filter((t) => !combatantTokens.includes(t.id));
     if (missingTokens.length > 0) {
       ui.notifications.warn("Tokens are not in the combatant list");
@@ -425,7 +421,7 @@ export default class AcksCombat extends Combat {
     groups.forEach(function (groupData, _id) {
       groupData.initiativeBonus = 10000;
       groupTokens.forEach((t) => {
-        let combatant = combatants.find((cb) => cb.token.id == t.id);
+        let combatant = combatants.find((cb) => cb.token?.id == t.id);
         if (combatant.actor.system.initiative.value < groupData.initiativeBonus) {
           groupData.initiativeBonus = combatant.actor.system.initiative.value;
         }
