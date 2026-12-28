@@ -224,8 +224,11 @@ export default class ActorCommonTemplate {
   }
 
   /**
-   * Surprise modifiers.
-   * TODO: figure out and document this, it is very confusing
+   * Modifiers to surprise rolls: 1d6, surprised on 2 or less. Their signs work in opposite directions:
+   * - `surpriseothers` changes the opponents' rolls, so negative helps this creature (a stealthy barbarian has -2).
+   *   Only the smallest penalty on a side applies, so one creature with 0 cancels its allies' penalties;
+   * - `avoidsurprise` changes this creature's own roll, so positive helps it (Alertness gives +1).
+   * @return {{surprise: SchemaField}}
    */
   static get surprise() {
     return {

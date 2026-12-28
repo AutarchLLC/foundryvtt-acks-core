@@ -82,28 +82,22 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
   /**
    * Rolls surprise for a group of combatants against an opposing group.
    *
-   * The surprise penalty applied to this group is determined by the highest
-   * "Surprise Others" value among the opponents. The most positive value is used
-   * because a clumsy or noisy opponent worsens the chance to avoid surprise.
-   * TODO: check if it is intended to be able to have positive Surprise Others.
-   * TODO: make it clear what we expect Surprise Others to be in the UI.
+   * Each combatant adds its own Avoid Surprise. The opponents' Surprise Others applies to the whole group, but only
+   * the smallest penalty among them: one clumsy opponent ruins the ambush. Penalties are negative, so the smallest is
+   * the highest value.
    *
    * @param {object[]} combatants - The group being checked for surprise.
-   * @param {object[]} opponents - The opposing group whose noise/stealth sets the penalty.
+   * @param {object[]} opponents - The opposing group whose Surprise Others sets the penalty.
    * @param {{ modifier: number }} surpriseInfo - The surprise matrix entry for this group.
    * @param {number} globalModifier - The global modifier for this group (friendly or hostile).
    * @param {boolean} hideHidden - Whether to hide the surprise results for hidden combatants.
    * @returns {Promise<void>}
    */
   async #rollSurpriseForGroup(combatants, opponents, surpriseInfo, globalModifier, hideHidden = false) {
-    // We find the highest "Surprise Others" among opponents because:
-    // - Most actors list this as a negative penalty (stealthy = -2).
-    // - A clumsy/noisy actor can have a positive value (+2), which hurts the group more.
-    // - We always take the worst-case (max) value for the defending group.
-    const surprisePenalty = opponents.reduce(
-      (penalty, combatant) => Math.max(penalty, combatant.actor.system.surprise.surpriseothers),
-      -Infinity,
-    );
+    // Math.max() of nothing is -Infinity, which a roll formula cannot hold.
+    const surprisePenalty = opponents.length
+      ? Math.max(...opponents.map((combatant) => combatant.actor.system.surprise.surpriseothers))
+      : 0;
 
     for (const combatant of combatants) {
       const personalMod = this.#individualMods[combatant.actor.uuid] ?? 0;
@@ -136,7 +130,7 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
       await ChatMessage.create(chatData);
 
       if (isSurprised) {
-        AcksUtility.addUniqueStatus(combatant.actor, "surprised");
+        await AcksUtility.addUniqueStatus(combatant.actor, "surprised");
       }
     }
   }
@@ -188,6 +182,8 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
       ...this.options.pools.neutral,
       ...this.options.pools.secret,
     ];
-    this.#individualMods = await ACKSDialog.inputIndividualSurpriseModifiers(combatants, this.#individualMods);
+    // The dialog resolves to null when it is dismissed: keep the modifiers entered before.
+    const modifiers = await ACKSDialog.inputIndividualSurpriseModifiers(combatants, this.#individualMods);
+    if (modifiers) this.#individualMods = modifiers;
   }
 }

@@ -119,10 +119,7 @@ export default class AcksCombat extends Combat {
     await this.setFlag("acks", "lock-turns", false);
     await this.updateEmbeddedDocuments("Combatant", updates);
 
-    setTimeout(function () {
-      const updateData = { turn: 0 };
-      game.combat.update(updateData);
-    }, 200);
+    setTimeout(() => this.update({ turn: this.#getFirstTurn() }), 200);
 
     return this;
   }
@@ -147,15 +144,28 @@ export default class AcksCombat extends Combat {
   async internalStartCombat() {
     await this.setFlag("acks", "initDone", true);
     this._playCombatSound("startEncounter");
-    const updateData = { round: 1, turn: 0, initDone: true };
-
     const isReady = await ACKSDialog.confirmCombatActionDeclaration();
 
     if (isReady) {
       await this.rollAll();
+      const updateData = { round: 1, turn: this.#getFirstTurn(), initDone: true };
       Hooks.callAll("combatStart", this, updateData);
       return this.update(updateData);
     }
+  }
+
+  /**
+   * The turn a round opens with once initiative is rolled. Surprised combatants cannot act in round 1, so it opens with
+   * the first one who is not surprised, or with nobody's turn when there is none.
+   * @returns {number|null} an index into `turns`
+   */
+  #getFirstTurn() {
+    // Round 0 is the combat being started: its initiative is rolled just before round 1 is set.
+    if (this.round > 1) return 0;
+    const turn = this.turns.findIndex(
+      (t) => !(this.settings.skipDefeated && t.isDefeated) && !t.actor?.hasEffect("surprised"),
+    );
+    return turn === -1 ? null : turn;
   }
 
   async cleanupStatus(status) {
