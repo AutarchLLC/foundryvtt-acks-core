@@ -1,4 +1,4 @@
-/* global Roll, game, foundry, canvas, CONFIG, ui, $ */
+/* global Roll, game, canvas, ui, $ */
 import { ACKS } from "../config.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 
@@ -47,89 +47,6 @@ export default class AcksCombatHelper {
     }
 
     combat.resetAll();
-  }
-
-  /*******************************************************/
-  static async rollCombatantInitiative(combat, combatant, updates, messages, id, index) {
-    const roll = combatant.getInitiativeRoll();
-    await roll.evaluate();
-    let value = roll.total;
-
-    if (combat.settings.skipDefeated && combatant.defeated) {
-      value = -790;
-    }
-
-    updates.push({
-      combatantId: id,
-      _id: id,
-      initiative: value,
-      turn: 1,
-    });
-
-    // Determine the roll mode
-    let rollMode = game.settings.get("core", "rollMode");
-    if ((combatant.token.hidden || combatant.hidden) && rollMode === "roll") {
-      rollMode = "gmroll";
-    }
-
-    // Construct chat message data
-    const messageData = foundry.utils.mergeObject(
-      {
-        speaker: {
-          scene: canvas.scene._id,
-          actor: combatant.actor?.id || null,
-          token: combatant.token.id,
-          alias: combatant.token.name,
-        },
-        flavor: game.i18n.format("ACKS.roll.individualInit", {
-          name: combatant.token.name,
-        }),
-      },
-      {},
-    );
-
-    const chatData = await roll.toMessage(messageData, {
-      rollMode,
-      create: false,
-    });
-
-    // Only play one sound for the whole set.
-    if (index > 0) {
-      chatData.sound = null;
-    }
-
-    messages.push(chatData);
-  }
-  /*******************************************************/
-  static async individualInitiative(combat, data) {
-    const updates = [];
-    const messages = [];
-
-    let index = 0;
-
-    for (const [id, combatant] of combat.combatants.entries()) {
-      this.rollCombatantInitiative(combat, combatant, updates, messages, id, index);
-      ++index;
-    }
-
-    setTimeout(function () {
-      combat.updateEmbeddedDocuments("Combatant", updates);
-    }, 400);
-    await CONFIG.ChatMessage.documentClass.create(messages);
-
-    // Now setup the first turn of the first round (ie surprised management)
-    let turn = 0;
-    if (data) {
-      if (data.round == 1) {
-        for (let i = 0; i < combat.turns.length; i++) {
-          if (!combat.turns[i].actor.hasEffect("surprised")) {
-            turn = i;
-            break;
-          }
-        }
-      }
-      data.turn = turn;
-    }
   }
 
   /*******************************************************/
