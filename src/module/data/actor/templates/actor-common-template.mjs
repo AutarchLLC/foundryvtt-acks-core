@@ -1,6 +1,10 @@
 /* global foundry */
-import { ACKS } from "../../../config.mjs";
-import { CREATURE_SIZE, CREATURE_SIZE_CHOICES } from "../../../constants.mjs";
+import {
+  CREATURE_SIZE,
+  CREATURE_SIZE_CHOICES,
+  HIRELING_CATEGORY,
+  HIRELING_CATEGORY_CHOICES,
+} from "../../../constants.mjs";
 import MovementField from "../fields/movement-field.mjs";
 import { baseHealingRateField } from "./base-healing-rate.mjs";
 import { employerField } from "./employer.mjs";
@@ -26,7 +30,11 @@ export default class ActorCommonTemplate {
         // the Employer: the only place the link is stored
         managerid: employerField(),
         // Hireling Category
-        category: new StringField({ choices: ACKS.hireling_categories, required: true, initial: "henchman" }),
+        category: new StringField({
+          choices: HIRELING_CATEGORY_CHOICES,
+          required: true,
+          initial: HIRELING_CATEGORY.HENCHMAN,
+        }),
         // number of hirelings of this type?
         quantity: new NumberField({ initial: 1 }),
       }),

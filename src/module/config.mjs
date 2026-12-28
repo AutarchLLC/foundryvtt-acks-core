@@ -291,12 +291,6 @@ export const ACKS = {
     reload: "systems/acks/assets/reload.png",
     charge: "systems/acks/assets/charge.png",
   },
-  hireling_categories: {
-    henchman: "ACKS.hireling.henchman",
-    follower: "ACKS.hireling.follower",
-    mercenary: "ACKS.hireling.mercenary",
-    specialist: "ACKS.hireling.specialist",
-  },
   item_subtypes: {
     item: "ACKS.items.item",
     clothing: "ACKS.items.clothing",
