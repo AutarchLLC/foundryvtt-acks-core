@@ -4,7 +4,7 @@ import AcksDice from "../roll/dice.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
-import { ACTOR_TYPE, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
+import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builder.mjs";
 import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
@@ -331,13 +331,13 @@ export default class AcksActor extends Actor {
 
     for (const hireling of hirelings) {
       switch (hireling.system.retainer.category) {
-        case "follower":
+        case HIRELING_CATEGORY.FOLLOWER:
           follower.push(hireling);
           break;
-        case "mercenary":
+        case HIRELING_CATEGORY.MERCENARY:
           mercenary.push(hireling);
           break;
-        case "specialist":
+        case HIRELING_CATEGORY.SPECIALIST:
           specialist.push(hireling);
           break;
         default:
@@ -393,7 +393,7 @@ export default class AcksActor extends Actor {
    */
   #warnOverHenchmenLimit(hireling) {
     // A module can veto the update
-    if (hireling.employerId !== this.id || hireling.system.retainer.category !== "henchman") return;
+    if (hireling.employerId !== this.id || hireling.system.retainer.category !== HIRELING_CATEGORY.HENCHMAN) return;
     const { count, limit, isOver } = this.getHenchmenLimitStatus();
     if (!isOver) return;
     ui.notifications.warn(game.i18n.format("ACKS.hireling.overHenchmenLimit", { employer: this.name, count, limit }));

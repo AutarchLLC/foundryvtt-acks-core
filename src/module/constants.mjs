@@ -822,6 +822,22 @@ export const ALIGNMENT_CHOICES = Object.freeze(
 );
 
 /**
+ * Hireling Category: what kind of Hireling a creature is. Every Hireling has exactly one.
+ * @readonly
+ * @enum {string}
+ */
+export const HIRELING_CATEGORY = Object.freeze({
+  HENCHMAN: "henchman",
+  FOLLOWER: "follower",
+  MERCENARY: "mercenary",
+  SPECIALIST: "specialist",
+});
+
+export const HIRELING_CATEGORY_CHOICES = Object.freeze(
+  Object.fromEntries(Object.values(HIRELING_CATEGORY).map((category) => [category, `ACKS.hireling.${category}`])),
+);
+
+/**
  * Where a creature can be encountered: the setting of a Dungeon or Wilderness Encounter.
  * @readonly
  * @enum {string}
