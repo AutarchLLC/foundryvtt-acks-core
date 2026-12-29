@@ -6,6 +6,7 @@ import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
+import { planPayment } from "../money/wage-payment.mjs";
 import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builder.mjs";
 import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
 import { getTargetLabels } from "../throw/target-visibility.mjs";
@@ -487,42 +488,53 @@ export default class AcksActor extends Actor {
     return Math.round(total * 100) / 100;
   }
 
-  payWages() {
+  /**
+   * Pay all Hirelings their monthly wages out of Carried Money: exactly the total, or nothing.
+   * @return {Promise<void>}
+   */
+  async payWages() {
     if (this.type !== ACTOR_TYPE.PC) {
       return;
     }
 
-    // Both in whole copper pieces: in gp, fractions leave floating-point leftovers
-    let totalWages = Math.round(this.getTotalWages() * 100);
-    const totalMoney = Math.round(this.getTotalMoneyGC() * 100);
-    if (totalWages > totalMoney) {
+    const wages = this.getTotalWages();
+    if (wages > this.getTotalMoneyGC()) {
       ui.notifications.error(game.i18n.localize("ACKS.error.NotEnoughMoney"));
       return;
     }
-    // Get GC item
-    const moneyItems = this.items.filter((i) => i.type === ITEM_TYPE.MONEY);
-    // Sort money items per coppervalue, descending order
-    moneyItems.sort((a, b) => a.system.coppervalue - b.system.coppervalue);
-    // Loop through money items and decrement the totalWages value (expressed in copper)
-    for (const item of moneyItems) {
-      let quantity = Math.floor(totalWages / item.system.coppervalue);
-      if (quantity > item.system.quantity) {
-        quantity = item.system.quantity;
-      }
-      totalWages -= quantity * item.system.coppervalue;
-      item.update({ "system.quantity": item.system.quantity - quantity });
-      if (totalWages === 0) {
-        break;
+
+    const coins = this.items
+      .filter((i) => i.type === ITEM_TYPE.MONEY)
+      .map((i) => ({ id: i.id, value: i.system.coppervalue, quantity: i.system.quantity }));
+    // In whole copper pieces: in gp, fractions leave floating-point leftovers
+    const payment = planPayment(coins, Math.round(wages * 100));
+    if (!payment) {
+      ui.notifications.error("ACKS.error.NoCoinsForChange", { format: { wages: String(wages), name: this.name } });
+      return;
+    }
+
+    if (payment.broken) {
+      const isAccepted = await ACKSDialog.confirmBreakingCoin({
+        name: this.name,
+        wages,
+        broken: this.items.get(payment.broken).name,
+        change: payment.change.map(({ id, quantity }) => ({ name: this.items.get(id).name, quantity })),
+      });
+      if (!isAccepted) return;
+      // The coins may have changed while the dialog was open: then the offer no longer holds
+      if (coins.some(({ id, quantity }) => this.items.get(id)?.system.quantity !== quantity)) {
+        return this.payWages();
       }
     }
-    // Send result chat message
-    const speaker = ChatMessage.getSpeaker({ actor: this });
-    ChatMessage.create({
-      content: game.i18n.format("ACKS.messages.PayWages", {
-        name: this.name,
-        value: this.getTotalWages(),
-      }),
-      speaker,
+
+    const updates = coins
+      .filter(({ id, quantity }) => payment.quantities.get(id) !== quantity)
+      .map(({ id }) => ({ _id: id, "system.quantity": payment.quantities.get(id) }));
+    await this.updateEmbeddedDocuments("Item", updates);
+
+    await ChatMessage.create({
+      content: game.i18n.format("ACKS.messages.PayWages", { name: this.name, value: wages }),
+      speaker: ChatMessage.getSpeaker({ actor: this }),
     });
   }
 

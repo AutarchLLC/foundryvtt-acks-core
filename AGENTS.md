@@ -58,6 +58,7 @@ src/module/
   roll/                   ← rolls that are not throws: AcksDice (dispatches on ROLL_TYPE), ModifiedFormula
                             (formula + labelled modifiers), AcksDamageRoll, and encounter rolls (an Encounter
                             Entry's dice formula expanded through the entries it counts)
+  money/                  ← how to pay an exact amount out of a set of coins, breaking one into change if needed
   combat/                 ← AcksCombat and AcksCombatHelper: ACKS combat / initiative rules
   chat/                   ← chat message buttons and handlers (apply damage)
   macros/                 ← hotbar macros (rollItem, createACKSMacro)

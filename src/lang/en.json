@@ -155,6 +155,10 @@
   "ACKS.totalWages": "Total Wages",
   "ACKS.availableMoney": "Available Money",
   "ACKS.payWages": "Pay Wages",
+  "ACKS.wages.noExactCoins": "{name} doesn't have the exact coins to pay {wages} gp in wages.",
+  "ACKS.wages.breakOffer": "Break 1 {coin} and get {change} back?",
+  "ACKS.wages.breakCoins": "Break coins",
+  "ACKS.wages.dontPay": "Don't pay",
 
   "ACKS.scores.str.long": "Strength",
   "ACKS.scores.str.short": "STR",
@@ -659,6 +663,7 @@
   "ACKS.error.HenchmanCharacter": "Hireling must be dropped on a character only",
   "ACKS.error.HirelingNotInWorld": "Only an actor in the world can be a Hireling. Import it into the world first.",
   "ACKS.error.NotEnoughMoney": "Not enough money !",
+  "ACKS.error.NoCoinsForChange": "Can't pay {wages} gp exactly: {name} has no smaller coins to take as change.",
   "ACKS.error.ActorLinked": "Actor must be a linked Actor (see Token settings of the actor)",
   "ACKS.error.HenchmanAlready": "Hireling already added to another actor",
   "ACKS.error.EmployerNotInWorld": "{employer} is in a compendium. Import it into the world before it hires anyone.",

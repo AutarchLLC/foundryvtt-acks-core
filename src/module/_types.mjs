@@ -342,3 +342,19 @@
  * @property {string} name - Optional name, may be empty
  * @property {TAttackRoutineEntry[]} entries
  */
+
+/**
+ * Carried coins of one kind.
+ * @typedef {Object} TCoins
+ * @property {string} id - Id of the Money entry
+ * @property {number} value - What one coin is worth, in copper pieces
+ * @property {number} quantity
+ */
+
+/**
+ * How to pay an exact amount.
+ * @typedef {Object} TCoinPayment
+ * @property {Map<string, number>} quantities - How many coins of each Money entry are left, by its id
+ * @property {string|null} broken - Id of the Money entry one coin of which is broken into change, if any
+ * @property {{id: string, quantity: number}[]} change - The coins returned for the broken one, the largest first
+ */

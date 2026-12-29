@@ -63,6 +63,11 @@ This is the change history for the FoundryVTT ACKS II core system module (search
   can't be read, such as "5 sp" or "2d6", becomes 0, and a chat message to the GM lists those actors with their old
   wage.
 
+- **Pay Wages** takes exactly the wages or nothing. It used to spend the smallest coins first and could take less than
+  it announced. Now the largest coins go first, and when the exact amount can't be made up it asks whether to break a
+  coin into smaller ones. Change is given only in coins the character already has an entry for; without any that fit,
+  nothing is paid.
+
 > ⚠️ **Breaking change for macros and modules:** `system.retainer.wage` is a number, not text.
 
 ### Followers
