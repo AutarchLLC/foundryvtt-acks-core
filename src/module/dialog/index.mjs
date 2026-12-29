@@ -1,5 +1,6 @@
 export { default as confirmDeletion } from "./dialog-confirm-deletion.mjs";
 export { default as confirm } from "./dialog-confirm.mjs";
+export { default as confirmBreakingCoin } from "./dialog-confirm-breaking-coin.mjs";
 export { default as inputIndividualSurpriseModifiers } from "./dialog-input-individual-surprise-modifiers.mjs";
 export { default as confirmCombatActionDeclaration } from "./dialog-confirm-combat-action-declaration.mjs";
 export { default as getRollDetails } from "./dialog-get-roll-details.mjs";

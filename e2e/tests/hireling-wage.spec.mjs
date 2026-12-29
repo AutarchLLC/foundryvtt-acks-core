@@ -1,5 +1,5 @@
 /* global Actor, foundry, game */
-import { createActor, enter, expect, openActorSheet, openActorSheetTab, test } from "../support/foundry.mjs";
+import { createActor, dialog, enter, expect, openActorSheet, openActorSheetTab, test } from "../support/foundry.mjs";
 import { migrateWorldFrom, readStored, reloadWorld, storeRaw } from "../support/stored-data.mjs";
 
 /** The schema version before wages became numbers. */
@@ -144,6 +144,193 @@ test.describe("total wages and paying them", () => {
     await payWages(page, id);
     await expect.poll(() => readCoins(page, id)).toEqual({ Silver: 0 });
     await expect.poll(() => chatContents(page)).toEqual(["Boss paid 0.3 gp in wages"]);
+  });
+
+  test("the largest coins go first, so the exact wage is taken", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [
+        { name: "Gold", coppervalue: 100, quantity: 20 },
+        { name: "Silver", coppervalue: 10, quantity: 7 },
+      ],
+      hirelings: [{ wage: 12.5 }],
+    });
+    await payWages(page, id);
+    await expect.poll(() => readCoins(page, id)).toEqual({ Gold: 8, Silver: 2 });
+    await expect.poll(() => chatContents(page)).toEqual(["Boss paid 12.5 gp in wages"]);
+  });
+
+  test("an exact payment is found even when it has to leave a larger coin unused", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [
+        { name: "Crown", coppervalue: 70, quantity: 1 },
+        { name: "Mark", coppervalue: 60, quantity: 2 },
+      ],
+      hirelings: [{ wage: 1.2 }],
+    });
+    await payWages(page, id);
+    await expect.poll(() => readCoins(page, id)).toEqual({ Crown: 1, Mark: 0 });
+    await expect.poll(() => chatContents(page)).toEqual(["Boss paid 1.2 gp in wages"]);
+  });
+
+  /** Gold to pay with, and an empty Silver entry that change can go to. */
+  const goldOnly = [
+    { name: "Gold", coppervalue: 100, quantity: 20 },
+    { name: "Silver", coppervalue: 10, quantity: 0 },
+  ];
+
+  test("breaking a coin is offered when the exact wage can't be made up", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: goldOnly,
+      hirelings: [{ wage: 12.5 }],
+    });
+    await payWages(page, id);
+    const offer = dialog(page, "Pay Wages");
+    await expect(offer).toContainText("Boss doesn't have the exact coins to pay 12.5 gp in wages.");
+    await expect(offer).toContainText("Break 1 Gold and get 5 Silver back?");
+    expect(await readCoins(page, id)).toEqual({ Gold: 20, Silver: 0 });
+
+    await offer.getByRole("button", { name: "Break coins" }).click();
+    await expect.poll(() => readCoins(page, id)).toEqual({ Gold: 7, Silver: 5 });
+    await expect.poll(() => chatContents(page)).toEqual(["Boss paid 12.5 gp in wages"]);
+  });
+
+  const refusals = {
+    "Don't pay": (offer) => offer.getByRole("button", { name: "Don't pay" }).click(),
+    "closing the dialog": (offer) => offer.locator('[data-action="close"]').click(),
+  };
+  for (const [name, refuse] of Object.entries(refusals)) {
+    test(`${name} takes no coins and posts nothing`, async ({ page }) => {
+      const id = await createEmployer(page, {
+        coins: goldOnly,
+        hirelings: [{ wage: 12.5 }],
+      });
+      await payWages(page, id);
+      const offer = dialog(page, "Pay Wages");
+      await refuse(offer);
+      await expect(offer).toHaveCount(0);
+      expect(await readCoins(page, id)).toEqual({ Gold: 20, Silver: 0 });
+      expect(await chatContents(page)).toEqual([]);
+    });
+  }
+
+  test("custom coins are broken and given as change, and Banked coins stay banked", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [
+        { name: "Temple Crown", coppervalue: 100, quantity: 2, quantitybank: 7 },
+        { name: "Temple Token", coppervalue: 25, quantity: 0, quantitybank: 9 },
+      ],
+      hirelings: [{ wage: 1.5 }],
+    });
+    await payWages(page, id);
+    const offer = dialog(page, "Pay Wages");
+    await expect(offer).toContainText("Break 1 Temple Crown and get 2 Temple Token back?");
+    await offer.getByRole("button", { name: "Break coins" }).click();
+    await expect.poll(() => readCoins(page, id)).toEqual({ "Temple Crown": 0, "Temple Token": 2 });
+    const banked = await page.evaluate((id) => game.actors.get(id).items.map((i) => i.system.quantitybank), id);
+    expect(banked.sort()).toEqual([7, 9]);
+  });
+
+  test("coins changed while the dialog is open are not overwritten", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: goldOnly,
+      hirelings: [{ wage: 12.5 }],
+    });
+    await payWages(page, id);
+    const offer = dialog(page, "Pay Wages");
+    await expect(offer).toBeVisible();
+    // the player spends coins meanwhile: too few are left to pay
+    await page.evaluate((id) => game.actors.get(id).items.getName("Gold").update({ "system.quantity": 3 }), id);
+    await offer.getByRole("button", { name: "Break coins" }).click();
+    await expect(
+      page.locator("#notifications .notification.error").filter({ hasText: "Not enough money" }),
+    ).toBeVisible();
+    expect(await readCoins(page, id)).toEqual({ Gold: 3, Silver: 0 });
+    expect(await chatContents(page)).toEqual([]);
+  });
+
+  test("a coin's value changed while the dialog is open makes it ask again", async ({ page }) => {
+    const id = await createEmployer(page, { coins: goldOnly, hirelings: [{ wage: 12.5 }] });
+    await payWages(page, id);
+    const offer = dialog(page, "Pay Wages");
+    await expect(offer).toContainText("get 5 Silver back?");
+    await page.evaluate((id) => game.actors.get(id).items.getName("Silver").update({ "system.coppervalue": 25 }), id);
+    await offer.getByRole("button", { name: "Break coins" }).click();
+    // the first dialog may still be closing
+    const newOffer = offer.filter({ hasText: "get 2 Silver back?" });
+    await expect(newOffer).toBeVisible();
+    expect(await readCoins(page, id)).toEqual({ Gold: 20, Silver: 0 });
+    await newOffer.getByRole("button", { name: "Break coins" }).click();
+    await expect.poll(() => readCoins(page, id)).toEqual({ Gold: 7, Silver: 2 });
+  });
+
+  test("change is given in the fewest coins", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [
+        { name: "Gold", coppervalue: 100, quantity: 1 },
+        { name: "Forty", coppervalue: 40, quantity: 0 },
+        { name: "Thirty", coppervalue: 30, quantity: 0 },
+        { name: "Copper", coppervalue: 1, quantity: 0 },
+      ],
+      hirelings: [{ wage: 0.4 }],
+    });
+    await payWages(page, id);
+    const offer = dialog(page, "Pay Wages");
+    await expect(offer).toContainText("Break 1 Gold and get 2 Thirty back?");
+    await offer.getByRole("button", { name: "Break coins" }).click();
+    await expect.poll(() => readCoins(page, id)).toEqual({ Gold: 0, Forty: 0, Thirty: 2, Copper: 0 });
+  });
+
+  test("of two kinds with the same value, the one listed first is spent", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [
+        { name: "Gold", coppervalue: 100, quantity: 5 },
+        { name: "Temple Crown", coppervalue: 100, quantity: 5 },
+      ],
+      hirelings: [{ wage: 3 }],
+    });
+    const tab = await openActorSheetTab(page, id, "inventory");
+    const [first, second] = (await tab.locator('[data-section="coins"] li .item__name').allInnerTexts()).map((name) =>
+      name.trim(),
+    );
+    await payWages(page, id);
+    await expect.poll(() => readCoins(page, id)).toEqual({ [first]: 2, [second]: 5 });
+  });
+
+  test("coins worth a fraction of a copper piece can pay with exactly enough", async ({ page }) => {
+    // 45 * 1.4 is 62.99999999999999, less than the 63 cp owed
+    const id = await createEmployer(page, {
+      coins: [{ name: "Bit", coppervalue: 1.4, quantity: 45 }],
+      hirelings: [{ wage: 0.63 }],
+    });
+    await payWages(page, id);
+    await expect.poll(() => readCoins(page, id)).toEqual({ Bit: 0 });
+  });
+
+  test("Banked coins do not count towards the wages", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [{ name: "Gold", coppervalue: 100, quantity: 5, quantitybank: 50 }],
+      hirelings: [{ wage: 6 }],
+    });
+    await payWages(page, id);
+    await expect(
+      page.locator("#notifications .notification.error").filter({ hasText: "Not enough money" }),
+    ).toBeVisible();
+    expect(await readCoins(page, id)).toEqual({ Gold: 5 });
+  });
+
+  test("nothing is paid when no coin can be broken into exact change", async ({ page }) => {
+    const id = await createEmployer(page, {
+      coins: [{ name: "Gold", coppervalue: 100, quantity: 20 }],
+      hirelings: [{ wage: 12.5 }],
+    });
+    await payWages(page, id);
+    await expect(page.locator("#notifications .notification.error")).toContainText(
+      "Can't pay 12.5 gp exactly: Boss has no smaller coins to take as change.",
+    );
+    await expect(dialog(page, "Pay Wages")).toHaveCount(0);
+    // no Silver entry is created either
+    expect(await readCoins(page, id)).toEqual({ Gold: 20 });
+    expect(await chatContents(page)).toEqual([]);
   });
 
   test("paying is refused when there is not enough money", async ({ page }) => {
