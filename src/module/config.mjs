@@ -244,15 +244,6 @@ export const ACKS = {
     heavy: "ACKS.armor.heavy",
     shield: "ACKS.armor.shield",
   },
-  colors: {
-    green: "ACKS.colors.green",
-    red: "ACKS.colors.red",
-    yellow: "ACKS.colors.yellow",
-    purple: "ACKS.colors.purple",
-    blue: "ACKS.colors.blue",
-    orange: "ACKS.colors.orange",
-    white: "ACKS.colors.white",
-  },
   proficiencyType: {
     general: "ACKS.proficiencyType.general",
     class: "ACKS.proficiencyType.class",

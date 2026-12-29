@@ -1,44 +1,7 @@
-/* global Roll, game, canvas, ui, $ */
-import { ACKS } from "../config.mjs";
+/* global game, canvas, ui, $ */
 import { AcksUtility } from "../util/acks-utility.mjs";
 
 export default class AcksCombatHelper {
-  /*******************************************************/
-  static async rollInitiative(combat, data) {
-    // Initialize groups.
-    data.combatants = [];
-    let groups = {};
-    combat.combatants.forEach((cbt) => {
-      groups[cbt.flags.acks.group] = { present: true };
-      data.combatants.push(cbt);
-    });
-
-    // Roll initiative for each group.
-    for (const group in groups) {
-      const roll = new Roll("1d6");
-      await roll.evaluate();
-      await roll.toMessage({
-        flavor: game.i18n.format("ACKS.roll.initiative", {
-          group: ACKS.colors[group],
-        }),
-      });
-
-      groups[group].initiative = roll.total;
-    }
-
-    // Set the inititative for each group combatant.
-    for (const combatant of data.combatants) {
-      if (!combatant.actor) {
-        return;
-      }
-
-      await combatant.update({
-        initiative: groups[combatant.flags.acks.group].initiative,
-      });
-    }
-    //combat.setupTurns();
-  }
-
   /*******************************************************/
   static async resetInitiative(combat, _data) {
     const reroll = game.settings.get("acks", "initiativePersistence");
@@ -135,46 +98,7 @@ export default class AcksCombatHelper {
   }
 
   /*******************************************************/
-  static updateCombatant(combat, combatant, data) {
-    let init = "individual"; //UNUSED game.settings.get("acks", "initiative");
-    // Why do you reroll ?
-    if (data.initiative && init == "group") {
-      let groupInit = data.initiative;
-      // Check if there are any members of the group with init
-      combat.combatants.forEach((ct) => {
-        if (
-          ct.initiative &&
-          ct.initiative != "-789.00" &&
-          ct._id != data._id &&
-          ct.flags.acks.group == combatant.flags.acks.group
-        ) {
-          groupInit = ct.initiative;
-          // Set init
-          data.initiative = parseInt(groupInit);
-        }
-      });
-    }
-  }
-
-  /*******************************************************/
   static announceListener(html) {
-    html.find(".combatant-control.hold-turn").click(async (event) => {
-      event.preventDefault();
-
-      // Toggle hold announcement
-      const id = $(event.currentTarget).closest(".combatant")[0].dataset.combatantId;
-      const isActive = event.currentTarget.classList.contains("active");
-      const combatant = game.combat.combatants.get(id);
-      await combatant.update({
-        _id: id,
-        flags: {
-          acks: {
-            holdTurn: !isActive,
-          },
-        },
-      });
-    });
-
     html.find(".combatant-control.prepare-spell").click(async (event) => {
       event.preventDefault();
 
@@ -275,80 +199,4 @@ export default class AcksCombatHelper {
       game.combat.manageGroup(groupTokens);
     });
   }
-
-  /*******************************************************/
-  static addListeners(html) {
-    // Cycle through colors
-    html.find(".combatant-control.flag").click(async (event) => {
-      event.preventDefault();
-
-      if (!game.user.isGM) {
-        return;
-      }
-
-      const currentColor = event.currentTarget.style.color;
-      const colors = Object.keys(ACKS.colors);
-      let index = colors.indexOf(currentColor);
-      if (index + 1 == colors.length) {
-        index = 0;
-      } else {
-        index++;
-      }
-
-      const id = $(event.currentTarget).closest(".combatant")[0].dataset.combatantId;
-      const combatant = game.combat.combatants.get(id);
-      await combatant.update({
-        combatantId: id,
-        _id: id,
-        flags: {
-          acks: {
-            group: colors[index],
-          },
-        },
-      });
-    });
-
-    html.find('.combat-control[data-control="reroll"]').click(async (event) => {
-      event.preventDefault();
-
-      if (!game.combat) {
-        return;
-      }
-
-      const data = {};
-      AcksCombatHelper.rollInitiative(game.combat, data);
-
-      await game.combat.update({
-        data: data,
-      });
-
-      game.combat.setupTurns();
-    });
-  }
-
-  /*******************************************************/
-  static activateCombatant(li) {
-    const turn = game.combat.turns.findIndex((turn) => turn._id === li.data("combatant-id"));
-    game.combat.update({ turn: turn });
-  }
-
-  /*******************************************************/
-  static addContextEntry(html, options) {
-    options.unshift({
-      name: "Set Active",
-      icon: '<i class="fas fa-star-of-life"></i>',
-      callback: AcksCombatHelper.activateCombatant,
-    });
-  }
-
-  /*******************************************************/
-  static combatTurn(_combat, _data, _options) {}
-
-  /*******************************************************/
-  static combatRound(_combat, _data, _options) {
-    // Cleanup surprised effects
-  }
-
-  /*******************************************************/
-  static async preUpdateCombat(_combat, _data, _diff, _id) {}
 }

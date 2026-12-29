@@ -111,10 +111,7 @@ export default class ACKSChatMessage extends ChatMessage {
       targets = this.#getChatCardTargets(card);
     }
 
-    // Attack and Damage Rolls
-    if (action === "damage") {
-      await item.rollDamage({ event: e });
-    } else if (action === "formula") {
+    if (action === "formula") {
       await item.rollFormula({ event: e });
     }
     // Saving Throws for card targets

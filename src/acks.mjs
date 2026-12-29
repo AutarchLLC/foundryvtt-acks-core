@@ -147,7 +147,7 @@ AcksPolyglot.init();
  */
 Hooks.once("setup", function () {
   // Localize CONFIG objects once up-front
-  const toLocalize = ["saves_short", "saves_long", "scores", "armor", "colors", "tags"];
+  const toLocalize = ["saves_short", "saves_long", "scores", "armor", "tags"];
   for (let o of toLocalize) {
     ACKS[o] = Object.entries(ACKS[o]).reduce((obj, e) => {
       obj[e[0]] = game.i18n.localize(e[1]);
@@ -169,12 +169,7 @@ Hooks.once("ready", async () => {
 });
 
 // License and KOFI infos
-Hooks.on("preUpdateCombatant", AcksCombatHelper.updateCombatant);
 Hooks.on("renderCombatTracker", AcksCombatHelper.format);
-Hooks.on("preUpdateCombat", AcksCombatHelper.preUpdateCombat);
-Hooks.on("getCombatTrackerEntryContext", AcksCombatHelper.addContextEntry);
-Hooks.on("combatTurn", AcksCombatHelper.combatTurn);
-Hooks.on("combatRound", AcksCombatHelper.combatRound);
 
 Hooks.on("renderChatMessageHTML", chat.addChatMessageButtons);
 
