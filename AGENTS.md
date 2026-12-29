@@ -136,7 +136,7 @@ check by hand with `npm run foundry:test`.
   Never use the AppV1 classes (`Application`, `FormApplication`, `foundry.appv1.*`).
 - **Dialogs** use `foundry.applications.api.DialogV2`. Add a new dialog as its own file in
   `dialog/` and re-export it from `dialog/index.mjs`.
-- **Data models** extend `BaseDataModel` (items extend `ItemBaseData`; never `TypeDataModel` directly) and build `defineSchema()`
+- **Data models** extend `BaseDataModel` (items extend `ItemBaseData`, Physical Items `PhysicalItemData`; never `TypeDataModel` directly) and build `defineSchema()`
   from `foundry.data.fields.*`. Shared schema pieces live in `data/*/templates/`.
 - **Rolls**: roll types are centralised in `ROLL_TYPE`; general roll logic belongs in `roll/dice.mjs`.
   Attack throws are modelled by `AcksAttackThrow` (`throw/attack-throw.mjs`).

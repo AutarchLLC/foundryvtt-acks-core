@@ -343,6 +343,10 @@ test.describe("monster encumbrance", () => {
     await expect(coins).toBeVisible();
     await expect(coins.locator("li[data-item-id]", { hasText: "Gold" })).toBeVisible();
     expect(await page.evaluate((id) => game.actors.get(id).items.getName("Gold").system.quantity, actorId)).toBe(500);
+    // only full thousands of coins weigh anything
+    await expect(coins.locator(".list-header")).toContainText("(0 stones)");
+    await page.evaluate((id) => game.actors.get(id).items.getName("Gold").update({ "system.quantity": 2500 }), actorId);
+    await expect(coins.locator(".list-header")).toContainText("(2 stones)");
     await expect(coins.locator('[data-action="itemCreate"][data-type="money"]')).toHaveCount(1);
   });
 

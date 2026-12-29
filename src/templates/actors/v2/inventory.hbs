@@ -104,7 +104,7 @@
                   </div>
 
                   <!-- Weapon Weight in 1/6th stones -->
-                  <div class="item__weight">{{stoneWeight (mult item.system.weight6 item.system.quantity)}}</div>
+                  <div class="item__weight">{{stoneWeight item.system.totalWeight6}}</div>
 
                   <!-- Weapon Controls -->
                   {{#if ../owner}}
@@ -213,7 +213,7 @@
                   </div>
 
                   <!-- Armor Weight in 1/6th stones -->
-                  <div class="item__weight">{{stoneWeight (mult item.system.weight6 item.system.quantity)}}</div>
+                  <div class="item__weight">{{stoneWeight item.system.totalWeight6}}</div>
 
                   <!-- Armor Controls -->
                   {{#if ../owner}}
@@ -304,7 +304,7 @@
                   </div>
 
                   <!-- Item Weight in 1/6th stones -->
-                  <div class="item__weight">{{stoneWeight (mult item.system.weight6 item.system.quantity)}}</div>
+                  <div class="item__weight">{{stoneWeight item.system.totalWeight6}}</div>
 
                   <!-- Item Controls -->
                   {{#if ../owner}}
@@ -383,7 +383,7 @@
                   </div>
 
                   <!-- Item Weight in 1/6th stones -->
-                  <div class="item__weight">{{stoneWeight (mult item.system.weight6 item.system.quantity)}}</div>
+                  <div class="item__weight">{{stoneWeight item.system.totalWeight6}}</div>
 
                   <!-- Item Controls -->
                   {{#if ../owner}}
@@ -424,7 +424,7 @@
 
             <div class="item__name">{{localize "ACKS.moneytitle"}}</div>
 
-            <div>Total: {{totalMoneyGC}} gp ({{moneyEncumbrance.stone}} stones)</div>
+            <div>Total: {{totalMoneyGC}} gp ({{moneyStones}} stones)</div>
 
             <div class="money__count">{{localize "ACKS.money.quantity"}}</div>
 
