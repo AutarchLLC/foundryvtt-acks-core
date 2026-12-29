@@ -1,4 +1,4 @@
-/* global Actor, CONST, Hooks, game, setTimeout */
+/* global Actor, CONST, Hooks, game */
 import { createActor, expect, joinWorld, test } from "../support/foundry.mjs";
 
 /** Fixture user with the Player role (e2e/fixtures/world/users/player.json). */

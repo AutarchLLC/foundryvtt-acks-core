@@ -1,4 +1,4 @@
-/* global DragEvent, RollTable, game, ui */
+/* global RollTable, game, ui */
 import {
   createActor,
   enter,

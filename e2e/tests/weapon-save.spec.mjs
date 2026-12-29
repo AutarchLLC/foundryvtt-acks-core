@@ -1,4 +1,4 @@
-/* global canvas, CONFIG, document, game, ui */
+/* global canvas, CONFIG, game, ui */
 import { createActor, dialog, expect, latestChatMessage, placeToken, test } from "../support/foundry.mjs";
 
 /**

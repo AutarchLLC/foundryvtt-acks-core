@@ -1,4 +1,4 @@
-/* global Actor, DataTransfer, DragEvent, Item, foundry, game */
+/* global Actor, Item, foundry, game */
 import { createActor, expect, openActorSheet, test } from "../support/foundry.mjs";
 import { migrateWorldFrom, readStored, reloadWorld, storeRaw } from "../support/stored-data.mjs";
 

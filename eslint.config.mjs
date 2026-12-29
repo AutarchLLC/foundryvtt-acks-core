@@ -58,6 +58,26 @@ export default defineConfig([
     },
   },
   {
+    files: ["e2e/**/*.{js,mjs,cjs}"],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+      },
+    },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            ":matches(VariableDeclarator[id.elements.length>1], AssignmentExpression[left.elements.length>1]) > " +
+            "AwaitExpression > " +
+            "CallExpression[callee.property.name=/^create(Embedded)?Documents$/]",
+          message: "Foundry may return the created documents in another order. Create them one at a time.",
+        },
+      ],
+    },
+  },
+  {
     files: ["scripts/**/*.{js,mjs,cjs}"],
     languageOptions: {
       globals: {

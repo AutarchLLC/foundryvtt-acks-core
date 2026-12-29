@@ -1,4 +1,4 @@
-/* global Actor, Scene, canvas, fetch, foundry, game, localStorage, ui */
+/* global Actor, Scene, canvas, foundry, game, ui */
 import { test as base, expect } from "@playwright/test";
 import { TEST_USER } from "../scripts/foundry-env.mjs";
 

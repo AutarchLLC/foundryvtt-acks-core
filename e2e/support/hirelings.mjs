@@ -1,4 +1,4 @@
-/* global DataTransfer, DragEvent, game */
+/* global game */
 import { readStored } from "./stored-data.mjs";
 
 /**
