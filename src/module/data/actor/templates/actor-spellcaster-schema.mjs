@@ -5,7 +5,7 @@
  */
 export default function actorSpellcasterSchema() {
   const { BooleanField, NumberField, SchemaField } = foundry.data.fields;
-
+  // TODO: improve spellcasting support in 14.4.0
   return {
     spells: new SchemaField({
       // is actor a spellcaster? configured via Actor Tweaks

@@ -79,11 +79,11 @@ export default class CharacterData extends ActorBaseData {
         alignment: alignmentField(),
         // level. should it be required?
         level: new NumberField({ initial: 1 }),
-        // TODO: not used. remove?
+        // TODO: improve spellcasting support in 14.4.0
         casterlevel: new NumberField({ initial: 0 }),
         // Age in years
         age: new NumberField({ initial: 18 }),
-        // TODO: not used. remove?
+        // TODO: Improve support (See JJ 395 Heroic Fate). For now, just store it as a number.
         fatepoints: new NumberField({ initial: 0 }),
         // Experience, always earned
         xp: experienceField(),
