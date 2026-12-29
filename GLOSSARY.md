@@ -114,6 +114,26 @@ _Avoid_: Save bonus (it can be negative), bonus vs magic
 A number added to a creature's 1d6 initiative roll. A positive number helps. The creature's DEX modifier is one. Others come from items, Conditions and spells, or are set for the creature by the Judge. They all add together.
 _Avoid_: Initiative bonus (it can be negative), I.B.
 
+### Surprise
+
+**Surprise Roll**:
+A 1d6 roll that shows whether a creature is caught unready when an encounter begins. Only creatures on a side that could be surprised make one, which depends on each side's Foreknowledge and Line of Sight. The creature adds its own Avoid Surprise, the opposing side's Surprise Others and any modifier for the situation or from the Judge. On a total of 2 or less it is Surprised, a Condition; otherwise it is attentive.
+_Avoid_: Surprise check, surprise throw
+
+**Surprise Others**:
+A number a creature adds to its opponents' Surprise Rolls, not its own. A negative number helps the creature. Only one applies per side, the one that helps that side least, so a single member with 0 cancels the penalties of the rest.
+_Avoid_: Surprise bonus (a negative number is the helpful one), S.O.
+
+**Avoid Surprise**:
+A number a creature adds to its own Surprise Roll. A positive number helps. Several bonuses on the same creature add together, but they never extend to the rest of its side.
+_Avoid_: Surprise bonus (it can be negative), A.S.
+
+**Foreknowledge**:
+What a side has when it detected its opponents by any means, such as sight, sound or smell, just before the encounter began.
+
+**Line of Sight** (Surprise):
+What a side has when it can see at least one opponent as the encounter begins.
+
 ### Attacks
 
 **Attack Routine**:
