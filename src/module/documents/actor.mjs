@@ -1,10 +1,10 @@
-/* global Actor, game, ChatMessage, foundry, ui, Roll */
+/* global Actor, Item, game, ChatMessage, foundry, ui, Roll */
 import CharacterData from "../data/actor/character-data.mjs";
 import AcksDice from "../roll/dice.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
-import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
+import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { planPayment } from "../money/coin-payment.mjs";
 import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builder.mjs";
@@ -225,16 +225,85 @@ export default class AcksActor extends Actor {
     });
   }
 
-  manageMoney(name, quantity) {
-    let money = this.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
-    if (!money) {
-      return;
+  /**
+   * The first Money entry holding one kind of coin. Two entries are the same kind when their names match, ignoring
+   * case, and their values are equal.
+   * @param {string} name
+   * @param {number} coppervalue  What one coin is worth, in copper pieces
+   * @return {AcksItem|undefined}
+   */
+  findMoney(name, coppervalue) {
+    return this.items.find(
+      (i) =>
+        i.type === ITEM_TYPE.MONEY &&
+        i.name.toLowerCase() === name.toLowerCase() &&
+        i.system.coppervalue === coppervalue,
+    );
+  }
+
+  /**
+   * Add coins to this actor's Carried Money: to its first entry of the same kind of coin, or to a new entry. The given
+   * item keeps its coins.
+   * @param {AcksItem} money     A Money item from anywhere: the world, a compendium or an actor
+   * @param {number} [quantity]  Coins to add. By default the item's Carried coins, or 1 if it has none; an item this
+   *   actor already owns then adds nothing.
+   * @return {Promise<AcksItem|null>}  The entry that holds the coins, or null when nothing was added
+   */
+  async addMoney(money, quantity) {
+    if (quantity === undefined) {
+      if (money.parent?.uuid === this.uuid) return null;
+      quantity = money.system.quantity || 1;
     }
-    let newValue = Number(money.system.quantity) + Number(quantity);
-    if (newValue < 0) {
-      newValue = 0;
+
+    const entry = this.findMoney(money.name, money.system.coppervalue);
+    if (entry) {
+      await entry.update({ "system.quantity": entry.system.quantity + quantity });
+      return entry;
     }
-    money.update({ "system.quantity": newValue });
+    return this.#createItemCopy(money, { quantity, quantitybank: 0 });
+  }
+
+  /**
+   * Add the contents of a Bundle to this actor's inventory. A Money entry adds its Quantity to this actor's coins, see
+   * {@link addMoney}. Every other entry becomes one new item, never merged into one the actor already has. Entries whose
+   * item no longer exists are skipped, with one warning that names them.
+   * @param {AcksItem} bundle
+   * @return {Promise<AcksItem[]>}  The items created or given coins
+   */
+  async addBundle(bundle) {
+    const added = [];
+    const missing = [];
+    // One at a time: two entries can add to the same coins
+    for (const { uuid, quantity, name } of bundle.system.itemList) {
+      const item = await foundry.utils.fromUuid(uuid);
+      if (!item) {
+        missing.push(name);
+      } else if (item.type === ITEM_TYPE.MONEY) {
+        added.push(await this.addMoney(item, quantity));
+      } else {
+        // Items that are not Physical Items (e.g. spells) have no Quantity
+        added.push(await this.#createItemCopy(item, PHYSICAL_ITEM_TYPES.includes(item.type) ? { quantity } : {}));
+      }
+    }
+    if (missing.length) {
+      ui.notifications.warn("ACKS.bundle.missingItems", {
+        format: { bundle: bundle.name, items: missing.join(", ") },
+      });
+    }
+    return added.filter(Boolean);
+  }
+
+  /**
+   * Create one owned copy of an item, under the same id if this actor has no item with it yet.
+   * @param {AcksItem} item
+   * @param {object} system  Changes to the copy's system data
+   * @return {Promise<AcksItem|null>}
+   */
+  async #createItemCopy(item, system) {
+    const keepId = !this.items.has(item.id);
+    const data = item.inCompendium ? game.items.fromCompendium(item, { clearFolder: true, keepId }) : item.toObject();
+    Object.assign(data.system, system);
+    return (await Item.implementation.create(data, { parent: this, keepId })) ?? null;
   }
 
   /**
@@ -500,7 +569,7 @@ export default class AcksActor extends Actor {
     const wages = this.getTotalWages();
     // In whole copper pieces: in gp, fractions leave floating-point leftovers
     const owed = Math.round(wages * 100);
-    if (owed > Math.round(this.getTotalMoneyGC() * 100)) {
+    if (owed > Math.round(this.getCarriedMoneyValue() * 100)) {
       ui.notifications.error(game.i18n.localize("ACKS.error.NotEnoughMoney"));
       return;
     }
@@ -547,14 +616,32 @@ export default class AcksActor extends Actor {
       .map((i) => ({ id: i.id, value: i.system.coppervalue, quantity: i.system.quantity }));
   }
 
-  getTotalMoneyGC() {
-    let total = 0;
-    this.items.forEach((item) => {
-      if (item.type === ITEM_TYPE.MONEY) {
-        total += item.system.quantity * item.system.coppervalue;
-      }
-    });
-    return total / 100;
+  /**
+   * What this actor's Carried coins are worth. Only these pay wages.
+   * @return {number}  In gold pieces
+   */
+  getCarriedMoneyValue() {
+    return this.#sumMoneyValue(({ quantity }) => quantity);
+  }
+
+  /**
+   * What all of this actor's coins are worth, Carried plus Banked.
+   * @return {number}  In gold pieces
+   */
+  getTotalMoneyValue() {
+    return this.#sumMoneyValue(({ quantity, quantitybank }) => quantity + quantitybank);
+  }
+
+  /**
+   * @param {function(MoneyData): number} countCoins  How many coins of an entry count
+   * @return {number}  In gold pieces
+   */
+  #sumMoneyValue(countCoins) {
+    let copper = 0;
+    for (const { type, system } of this.items) {
+      if (type === ITEM_TYPE.MONEY) copper += countCoins(system) * system.coppervalue;
+    }
+    return copper / 100;
   }
 
   /**

@@ -424,7 +424,10 @@
 
             <div class="item__name">{{localize "ACKS.moneytitle"}}</div>
 
-            <div>Total: {{totalMoneyGC}} gp ({{moneyStones}} stones)</div>
+            <div class="money__totals">
+              <div>{{localize "ACKS.money.carriedValue" value=carriedMoneyValue stones=moneyStones}}</div>
+              <div>{{localize "ACKS.money.totalValue" value=totalMoneyValue}}</div>
+            </div>
 
             <div class="money__count">{{localize "ACKS.money.quantity"}}</div>
 

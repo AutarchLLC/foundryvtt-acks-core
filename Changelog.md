@@ -56,6 +56,23 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 > divisor 2; `system.hitDice.countText` gives the count as the book writes it, "3" or "1/2".
 > `system.hp.temp` holds Temporary Hit Points.
 
+### Adding Money and Item Bundles
+- Dropping Money on a character or monster adds all the coins the dropped item carries, or one coin if it has none.
+  They go to the entry with the same name and value; only without one is a new entry made. Before, dropping 500 Gold
+  could create a second Gold entry with 501 coins, and dropping another character's Gold added a single coin.
+- The item you drop keeps its coins, and its Banked coins are not copied. Dropping Money on its own character's sheet
+  changes nothing.
+- An Item Bundle with an entry whose item was deleted now adds everything else, and a warning names what is missing.
+- The Money header on the Inventory tab shows the value of the Carried coins, with their weight, and the total with the
+  Banked coins.
+- Gold rolled in the Scores Generator goes to the character's Gold entry. Without one, a warning says how much to add.
+
+> ⚠️ **Breaking change for macros and modules:** `actor.manageMoney()` is gone. Use
+> `actor.addMoney(moneyItem, quantity)` to add coins and `actor.addBundle(bundleItem)` to add a Bundle's contents;
+> `actor.findMoney(name, coppervalue)` finds an entry. `actor.getTotalMoneyGC()` is now
+> `actor.getCarriedMoneyValue()`, and `actor.getTotalMoneyValue()` includes Banked coins. On Money items
+> `system.unitweight` is gone and `system.totalvalue` is calculated, not stored.
+
 ### Hireling wages as numbers
 - A hireling's **Wage** is now a number of gold pieces per month, zero or more, fractions allowed. A wage such as
   "10 gp" no longer turns the employer's total wages into `NaN`, and fractional wages are paid to the copper piece.

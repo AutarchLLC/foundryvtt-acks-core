@@ -1,11 +1,5 @@
-/* global foundry, game, ui, Item */
-import {
-  CREATURE_TYPE_CHOICES,
-  ITEM_TYPE,
-  OTHER_SENSE_CHOICES,
-  PHYSICAL_ITEM_TYPES,
-  VISUAL_SENSE_CHOICES,
-} from "../constants.mjs";
+/* global foundry, game, ui */
+import { CREATURE_TYPE_CHOICES, ITEM_TYPE, OTHER_SENSE_CHOICES, VISUAL_SENSE_CHOICES } from "../constants.mjs";
 import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
 import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
 import { DEFAULT_BASE_HEALING_RATE, isProportionalHealing } from "../data/actor/templates/base-healing-rate.mjs";
@@ -461,7 +455,8 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
 
     await this._prepareItems(context);
 
-    context.totalMoneyGC = this.actor.getTotalMoneyGC();
+    context.carriedMoneyValue = this.actor.getCarriedMoneyValue();
+    context.totalMoneyValue = this.actor.getTotalMoneyValue();
     context.moneyStones = this.actor.system.getMoneyStones();
     context.showCoins = this._alwaysShowCoins || context.owned.money.length > 0;
 
@@ -802,10 +797,6 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
 
     // Sort money according to the 'coppervalue' field
     money.sort((a, b) => b.system.coppervalue - a.system.coppervalue);
-    // Compute total money value
-    for (const m of money) {
-      m.system.totalvalue = (m.system.coppervalue * (m.system.quantity + m.system.quantitybank)) / 100;
-    }
 
     context.slots = {
       used: slots,
@@ -904,74 +895,11 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     }
     switch (item.type) {
       case ITEM_TYPE.BUNDLE:
-        return await this._onDropItemBundle(event, item);
+        return this.actor.addBundle(item);
       case ITEM_TYPE.MONEY:
-        return await this._onDropItemMoney(event, item, 1);
+        return this.actor.addMoney(item);
       default:
         return super._onDropItem(event, item);
-    }
-  }
-
-  /**
-   * Handle a dropped Item Bundle on the Actor Sheet.
-   * Each money entry adds its quantity to the actor's coins. Every other entry becomes one new item holding
-   * the entry's quantity; it is never merged into an item the actor already has.
-   * @param {DragEvent} event The initiating drop event
-   * @param {Item} item The dropped Item document
-   * @protected
-   */
-  async _onDropItemBundle(event, item) {
-    const result = [];
-    for (const bundleItemData of item.system.itemList) {
-      /** @type Item */
-      const bundleItem = await foundry.utils.fromUuid(bundleItemData.uuid);
-      const quantity = bundleItemData.quantity ?? 1;
-      if (bundleItem.type === ITEM_TYPE.MONEY) {
-        await this._onDropItemMoney(event, bundleItem, quantity);
-      } else {
-        result.push(await this._createBundleEntryItem(bundleItem, quantity));
-      }
-    }
-    return result;
-  }
-
-  /**
-   * Create one owned copy of a Bundle entry's item, holding the entry's quantity.
-   * @param {Item} item The entry's item
-   * @param {number} quantity The entry's quantity
-   * @returns {Promise<Item|null>}
-   * @protected
-   */
-  async _createBundleEntryItem(item, quantity) {
-    const keepId = !this.actor.items.has(item.id);
-    const data = item.inCompendium ? game.items.fromCompendium(item, { clearFolder: true, keepId }) : item.toObject();
-    // items that are not Physical Items (e.g. spells) have no quantity
-    if (PHYSICAL_ITEM_TYPES.includes(item.type)) {
-      data.system.quantity = quantity;
-    }
-    const result = await Item.implementation.create(data, { parent: this.actor, keepId });
-    return result ?? null;
-  }
-
-  /**
-   * Handle a dropped Money Item on the Actor Sheet. It can be from Item bundle - in that case quantity might be more than 1.
-   * @param {DragEvent} event The initiating drop event
-   * @param {Item} item The dropped Item document
-   * @param {number} quantity Quantity of money items to add (default: 1)
-   * @protected
-   */
-  async _onDropItemMoney(event, item, quantity = 1) {
-    // let's check if actor already has this money item.
-    const existingMoneyItem = this.actor.items.get(item.id);
-    if (existingMoneyItem) {
-      // update the amount of existing money item
-      await existingMoneyItem.update({ "system.quantity": existingMoneyItem.system.quantity + quantity });
-      return existingMoneyItem;
-    } else {
-      const itemObject = item.toObject();
-      itemObject.system.quantity += quantity;
-      const result = await Item.implementation.create(itemObject, { parent: this.actor, keepId: true });
-      return result ?? null;
     }
   }
 }
