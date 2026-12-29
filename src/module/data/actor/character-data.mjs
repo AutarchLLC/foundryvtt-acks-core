@@ -36,7 +36,7 @@ export default class CharacterData extends ActorBaseData {
    * @return {{size, bodyWeight6, encumbrance, retainer, hp, ac, damage, attack, saves, save, movement, senses, initiative, surprise, spells, details, adventuring, fight, scores}}
    */
   static defineSchema() {
-    const { NumberField, SchemaField, StringField } = foundry.data.fields;
+    const { HTMLField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
     return {
       ...super.defineSchema(),
@@ -65,13 +65,11 @@ export default class CharacterData extends ActorBaseData {
       // character details
       details: new SchemaField({
         // biography rich text
-        // TODO: maybe use HTMLField?
-        biography: new StringField({ blank: true, initial: "" }),
+        biography: new HTMLField({ required: true, blank: true, initial: "" }),
         // Morale: the base and the Active Effects' modifier. Not a Hireling's field: every creature can have it
         morale: moraleField(),
         // notes rich text
-        // TODO: maybe use HTMLField?
-        notes: new StringField({ blank: true, initial: "" }),
+        notes: new HTMLField({ required: true, blank: true, initial: "" }),
         // class name
         class: new StringField({ blank: true, initial: "" }),
         // title

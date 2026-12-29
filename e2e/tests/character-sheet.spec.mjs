@@ -1,5 +1,17 @@
 /* global game */
-import { createActor, dialog, expect, latestChatMessage, openActorSheet, test } from "../support/foundry.mjs";
+import {
+  createActor,
+  dialog,
+  expect,
+  joinWorld,
+  latestChatMessage,
+  openActorSheet,
+  openActorSheetTab,
+  test,
+} from "../support/foundry.mjs";
+
+/** Fixture user with the Player role (e2e/fixtures/world/users/player.json). */
+const PLAYER_USER = "Player";
 
 test.describe("character sheet", () => {
   test("opens and switches tabs", async ({ page }) => {
@@ -75,6 +87,61 @@ test.describe("character sheet", () => {
     }, actorId);
 
     expect(isNew).toBe(true);
+  });
+});
+
+test.describe("character biography and notes", () => {
+  const EDITORS = ["biography", "notes"];
+  const editor = (tab, key) => tab.locator(`prose-mirror[name="system.details.${key}"]`);
+
+  test("an owner sees secret blocks, an observer does not", async ({ page, browser }, testInfo) => {
+    const playerId = await page.evaluate((name) => game.users.getName(name).id, PLAYER_USER);
+    const text = (key) =>
+      `<p>Public ${key}.</p><section class="secret" id="secret-${key}"><p>Hidden ${key}.</p></section>`;
+    const id = await createActor(page, {
+      name: "Secretive Fighter",
+      type: "character",
+      ownership: { default: 0, [playerId]: 2 },
+      system: { details: { biography: text("biography"), notes: text("notes") } },
+    });
+
+    const gmTab = await openActorSheetTab(page, id, "notes");
+    for (const key of EDITORS) {
+      await expect(editor(gmTab, key)).toContainText(`Public ${key}.`);
+      await expect(editor(gmTab, key)).toContainText(`Hidden ${key}.`);
+    }
+
+    const { baseURL, viewport } = testInfo.project.use;
+    const context = await browser.newContext({ baseURL, viewport });
+    try {
+      const playerPage = await context.newPage();
+      await joinWorld(playerPage, PLAYER_USER);
+      const tab = await openActorSheetTab(playerPage, id, "notes");
+      for (const key of EDITORS) {
+        await expect(editor(tab, key)).toContainText(`Public ${key}.`);
+        await expect(editor(tab, key)).not.toContainText(`Hidden ${key}.`);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("relative links resolve against the character", async ({ page }) => {
+    const id = await createActor(page, { name: "Linked Fighter", type: "character" });
+    const uuid = await page.evaluate(async (id) => {
+      const actor = game.actors.get(id);
+      const [item] = await actor.createEmbeddedDocuments("Item", [{ name: "Heirloom", type: "item" }]);
+      const link = `<p>@UUID[.Item.${item.id}]</p>`;
+      await actor.update({ "system.details": { biography: link, notes: link } });
+      return item.uuid;
+    }, id);
+
+    const tab = await openActorSheetTab(page, id, "notes");
+    for (const key of EDITORS) {
+      const link = editor(tab, key).locator("a.content-link");
+      await expect(link).toHaveText("Heirloom");
+      await expect(link).toHaveAttribute("data-uuid", uuid);
+    }
   });
 });
 
