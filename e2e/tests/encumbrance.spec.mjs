@@ -330,14 +330,13 @@ test.describe("monster encumbrance", () => {
     await expect(tab.locator('[data-section="coins"]')).toHaveCount(0);
     await expect(tab.locator('[data-action="itemCreate"][data-type="money"]')).toHaveCount(0);
 
-    // what dropping a Money item from the sidebar on the sheet does
     await page.evaluate(async (id) => {
       const gold = await Item.implementation.create({
         name: "Gold",
         type: "money",
-        system: { coppervalue: 100, quantity: 499 },
+        system: { coppervalue: 100, quantity: 500 },
       });
-      await game.actors.get(id).sheet._onDropItem(new DragEvent("drop"), gold);
+      await game.actors.get(id).addMoney(gold);
     }, actorId);
     const coins = tab.locator('[data-section="coins"]');
     await expect(coins).toBeVisible();

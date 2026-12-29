@@ -165,7 +165,7 @@ test.describe("item sheets", () => {
   }
 });
 
-test.describe("bundle drop", () => {
+test.describe("adding a bundle", () => {
   test("a bundle entry becomes one item holding the entry's quantity, and money adds to the coins", async ({
     page,
   }) => {
@@ -193,8 +193,7 @@ test.describe("bundle drop", () => {
         items: [{ name: "Torch", type: "item", system: { quantity: 2 } }],
       });
 
-      // what dropping the bundle on the character sheet does
-      await actor.sheet._onDropItem(new DragEvent("drop"), bundle);
+      await actor.addBundle(bundle);
 
       return {
         torches: actor.items.filter((i) => i.name === "Torch").map((i) => i.system.quantity),

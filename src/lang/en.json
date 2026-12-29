@@ -149,6 +149,11 @@
   "ACKS.money.quantitybank": "Quantity (Bank)",
   "ACKS.money.valuecopper": "Value (CP)",
   "ACKS.money.valuegold": "Value (gp)",
+  "ACKS.money.carriedValue": "Carried: {value} gp ({stones} stones)",
+  "ACKS.money.totalValue": "Total: {value} gp",
+  "ACKS.money.noGoldEntry": "{name} has no Gold entry. Add the {amount} gp rolled by hand.",
+
+  "ACKS.bundle.missingItems": "{bundle}: these items no longer exist and were skipped: {items}",
 
   "ACKS.RetainerWage": "Wage",
   "ACKS.Loyalty": "Loyalty",

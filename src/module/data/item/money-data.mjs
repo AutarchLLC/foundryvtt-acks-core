@@ -10,7 +10,7 @@ export default class MoneyData extends ItemBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{description: HTMLField, coppervalue, quantity, quantitybank, unitweight, totalvalue}}
+   * @return {{description: HTMLField, coppervalue, quantity, quantitybank, totalvalue}}
    */
   static defineSchema() {
     const { NumberField } = foundry.data.fields;
@@ -25,12 +25,18 @@ export default class MoneyData extends ItemBaseData {
       quantity: new NumberField({ required: true, initial: 0, min: 0, integer: true, nullable: false }),
       // Banked coins: how much you have in bank
       quantitybank: new NumberField({ required: true, initial: 0, min: 0, integer: true, nullable: false }),
-      // TODO: unused
-      unitweight: new NumberField({ required: true, initial: 0, min: 0, nullable: false }),
-      // total value (on person and in bank)
-      // TODO: move to derived data? no point in storing in DB, we can calculate this on client
-      totalvalue: new NumberField({ required: true, initial: 0, min: 0, nullable: false }),
+      // Derived: what the Carried and Banked coins are worth together, in gold pieces
+      totalvalue: new NumberField({ required: true, initial: 0, min: 0, nullable: false, persisted: false }),
     };
+  }
+
+  /**
+   * @inheritDoc
+   * @override
+   */
+  prepareDerivedData() {
+    super.prepareDerivedData();
+    this.totalvalue = (this.coppervalue * (this.quantity + this.quantitybank)) / 100;
   }
 
   /**

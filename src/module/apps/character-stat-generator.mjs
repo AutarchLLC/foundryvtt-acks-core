@@ -1,8 +1,11 @@
-/* global foundry, game, ChatMessage */
+/* global foundry, game, ui, ChatMessage */
 import { ACKS } from "../config.mjs";
 import AcksDice from "../roll/dice.mjs";
 import { ROLL_TYPE } from "../constants.mjs";
 import CharacterData from "../data/actor/character-data.mjs";
+
+/** The coin that rolled gold is counted in; its value is in copper pieces. */
+const GOLD_COIN = Object.freeze({ name: "Gold", coppervalue: 100 });
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -78,10 +81,24 @@ export default class CharacterStatGenerator extends HandlebarsApplicationMixin(A
 
     await this.options.actor.update(updateData);
 
-    const gold = scores.gold;
-    if (gold) {
-      this.options.actor.manageMoney("Gold", gold);
+    if (scores.gold) {
+      await this.#addGold(scores.gold);
     }
+  }
+
+  /**
+   * Add rolled gold to the actor's Gold entry. Without one, only warn.
+   * @param {number} amount
+   * @return {Promise<void>}
+   */
+  async #addGold(amount) {
+    const { actor } = this.options;
+    const gold = actor.findMoney(GOLD_COIN.name, GOLD_COIN.coppervalue);
+    if (!gold) {
+      ui.notifications.warn("ACKS.money.noGoldEntry", { format: { name: actor.name, amount: String(amount) } });
+      return;
+    }
+    await actor.addMoney(gold, amount);
   }
 
   /**
