@@ -111,6 +111,12 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 > ⚠️ **Breaking change for macros and modules:** a monster's `system.details.xp` changed from a number to an object with
 > `value`, `next`, `share` and `bonus`, the same as a character's. Read `system.encounter.xpValue` for its XP Value.
 
+### Armor Class modifiers on monsters
+- A monster's Armor Class now counts Conditions and other Active Effects on `system.ac.mod`, as a character's does, so
+  attack throws against it use the right number. The sheet still shows and edits the stat block value; its tooltip
+  shows the total.
+- A bonus already stored in a monster's `system.ac.mod`, for example by a macro, now counts too.
+
 ## Release 14.2.0
 
 > Your world's data is updated automatically the first time a GM loads it. **Back up your world before upgrading.**
