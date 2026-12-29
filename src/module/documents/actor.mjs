@@ -274,7 +274,8 @@ export default class AcksActor extends Actor {
     const added = [];
     const missing = [];
     // One at a time: two entries can add to the same coins
-    for (const { uuid, quantity, name } of bundle.system.itemList) {
+    for (const { uuid, quantity: storedQuantity, name } of bundle.system.itemList) {
+      const quantity = storedQuantity ?? 1;
       const item = await foundry.utils.fromUuid(uuid);
       if (!item) {
         missing.push(name);

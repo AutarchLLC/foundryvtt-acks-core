@@ -315,6 +315,10 @@
     text-align: center;
   }
 
+  .money__totals {
+    line-height: 1.4;
+  }
+
   .money__count,
   .money__count input.small,
   .money__count-bank,

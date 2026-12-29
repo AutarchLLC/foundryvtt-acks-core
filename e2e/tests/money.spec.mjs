@@ -340,14 +340,14 @@ test.describe("Money totals", () => {
   });
 
   test("the Inventory tab shows the Carried and total values, the Hirelings tab the Carried one", async ({ page }) => {
-    // copies of creation data with items keep them as they are: no starting coins are added
+    // a character created with items gets no starting coins
     const actorId = await createActor(page, { name: "Employer", type: "character", items });
 
     const inventory = await openActorSheetTab(page, actorId, "inventory");
-    const header = inventory.locator('[data-section="coins"] .list-header');
+    const header = inventory.locator("[data-money-totals]");
     await expect(header).toContainText("Carried: 2000.5 gp (2 stones)");
     await expect(header).toContainText("Total: 2060.5 gp");
-    await expect(inventory.locator("li[data-item-id]", { hasText: "Gold" }).locator(".money__value")).toHaveText(
+    await expect(inventory.locator("li[data-item-id]", { hasText: "Gold" }).locator("[data-money-value]")).toHaveText(
       "2050",
     );
 

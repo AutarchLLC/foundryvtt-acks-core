@@ -424,7 +424,7 @@
 
             <div class="item__name">{{localize "ACKS.moneytitle"}}</div>
 
-            <div class="money__totals">
+            <div class="money__totals" data-money-totals>
               <div>{{localize "ACKS.money.carriedValue" value=carriedMoneyValue stones=moneyStones}}</div>
               <div>{{localize "ACKS.money.totalValue" value=totalMoneyValue}}</div>
             </div>
@@ -472,7 +472,7 @@
                              value="{{item.system.quantitybank}}" data-dtype="Number"/>
                     </div>
 
-                    <div class="money__value">{{item.system.totalvalue}}</div>
+                    <div class="money__value" data-money-value>{{item.system.totalvalue}}</div>
 
                     <!-- Item Controls -->
                     {{#if ../owner}}
