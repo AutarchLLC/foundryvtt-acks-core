@@ -415,7 +415,7 @@ How many identical objects one inventory entry stands for, such as 20 arrows or 
 _Avoid_: Count, amount, stack size
 
 **Money**:
-Coins of one denomination, such as gold or copper pieces. Each kind has a value in copper pieces and is split into a Carried part and a Banked part.
+Coins of one denomination, such as gold or copper pieces. Each kind has a value in copper pieces and is split into a Carried part and a Banked part. Two entries are the same kind of coin when both their name and their value match, so a temple crown worth as much as a gold piece is still its own kind.
 _Avoid_: Treasure (treasure includes things that are not coins)
 
 **Carried**:
