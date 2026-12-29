@@ -1002,51 +1002,6 @@ export default class AcksActor extends Actor {
     }
   }
 
-  rollDamage(attData, options = {}) {
-    const data = this.system;
-
-    const rollData = {
-      actor: this,
-      item: attData.item,
-      roll: {
-        type: "damage",
-      },
-    };
-
-    const dmgParts = [];
-    if (!attData.roll.dmg) {
-      dmgParts.push("1d6");
-    } else {
-      dmgParts.push(attData.roll.dmg);
-    }
-
-    // Add Str to damage
-    if (attData.roll.type === "melee") {
-      dmgParts.push(data.scores.str.mod);
-    }
-
-    // Add Melee mod to damage
-    if (attData.roll.type === "melee") {
-      dmgParts.push(data.damage.mod.melee);
-    }
-
-    // Add Missile mod to damage
-    if (attData.roll.type === "missile") {
-      dmgParts.push(data.damage.mod.missile);
-    }
-
-    // Damage roll
-    return AcksDice.roll({
-      event: options.event,
-      parts: dmgParts,
-      data: rollData,
-      skipDialog: true,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: `${attData.label} - ${game.i18n.localize("ACKS.Damage")}`,
-      title: `${attData.label} - ${game.i18n.localize("ACKS.Damage")}`,
-    });
-  }
-
   /**
    * Make an attack throw against the user's first targeted token. Shows the Attack Throw dialog unless
    * `skipDialog` is set, in which case the default choices are used. Rolls the attack throw, resolves hit, miss or
@@ -1112,9 +1067,5 @@ export default class AcksActor extends Actor {
 
   getFavorites() {
     return this.items.filter((i) => i.system.favorite);
-  }
-
-  buildFavoriteActions() {
-    return this.getFavorites();
   }
 }

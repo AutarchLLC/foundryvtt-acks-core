@@ -71,7 +71,6 @@
   "ACKS.roll.attribute": "{attribute} check",
   "ACKS.roll.details.attribute": "Roll 1d20 <= {score} for success",
   "ACKS.roll.reaction": "Reaction roll",
-  "ACKS.roll.initiative": "Group {group} rolls for Initiative!",
   "ACKS.roll.individualInit": "{name} rolls for Initiative!",
   "ACKS.roll.bhr": "Healing roll",
   "ACKS.roll.details.adventuring": "Roll 1d20 >= {adventuring} for success",
@@ -585,14 +584,6 @@
   "ACKS.messages.Roll": "Roll",
   "ACKS.messages.ConditionRecovery": "Condition & Recovery",
   "ACKS.messages.Effect": "Effect",
-
-  "ACKS.colors.green": "Green",
-  "ACKS.colors.red": "Red",
-  "ACKS.colors.yellow": "Yellow",
-  "ACKS.colors.purple": "Purple",
-  "ACKS.colors.blue": "Blue",
-  "ACKS.colors.orange": "Orange",
-  "ACKS.colors.white": "White",
 
   "ACKS.reaction.check": "Reaction Check",
   "ACKS.reaction.Hostile": "{name} is Hostile and attacks",

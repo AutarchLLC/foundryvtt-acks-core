@@ -1,4 +1,4 @@
-/* global ChatMessage, game, ui */
+/* global ChatMessage, canvas, game, ui */
 import { createActor, expect, placeToken, test } from "../support/foundry.mjs";
 
 /**
@@ -84,5 +84,31 @@ test.describe("damage", () => {
         }, id),
       )
       .toEqual({ value: 7, temp: 0 });
+  });
+
+  test("the damage button on an attack card stored by 14.0.x damages the controlled token", async ({ page }) => {
+    const id = await createWounded(page, { value: 10, max: 10, temp: 0 });
+    const tokenId = await placeToken(page, id);
+    const messageId = await page.evaluate(async (tokenId) => {
+      const content = `<div class="acks chat-card item-card"><div class="acks chat-block">
+        <div class="blindable" data-blind="">
+          <div class="damage-roll"><div class="dice-roll"><div class="dice-result">
+            <div class="dice-formula">1d6 + 1</div><h4 class="dice-total">6</h4>
+          </div></div></div>
+        </div>
+      </div></div>`;
+      const message = await ChatMessage.implementation.create({ content });
+      ui.sidebar.expand();
+      ui.sidebar.changeTab("chat", "primary");
+      canvas.tokens.get(tokenId).control();
+      return message.id;
+    }, tokenId);
+
+    const damageRoll = page.locator(`#chat .chat-log li[data-message-id="${messageId}"] .damage-roll`);
+    // The button only shows while the pointer is over the roll.
+    await damageRoll.hover();
+    await damageRoll.locator("button").click();
+
+    await expect.poll(() => page.evaluate((id) => game.actors.get(id)._source.system.hp.value, id)).toBe(4);
   });
 });

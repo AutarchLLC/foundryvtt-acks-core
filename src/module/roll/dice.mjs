@@ -120,7 +120,6 @@ export default class AcksDice {
       chatData.whisper = [game.user.id];
     } else if (rollMode === "blindroll") {
       chatData.blind = true;
-      options.data.roll.blindroll = true;
     }
 
     templateData.result = AcksDice.#digestResult(options.data, roll);
