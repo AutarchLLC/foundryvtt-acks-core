@@ -119,7 +119,7 @@ export default class ActorCommonTemplate {
       ac: new SchemaField({
         // AC Value
         value: new NumberField({ initial: 0 }),
-        // AC bonus modifier, currently only set via Actor Tweaks
+        // AC bonus modifier, set via Actor Tweaks and changed by Active Effects such as Conditions
         mod: new NumberField({ initial: 0 }),
       }),
     };

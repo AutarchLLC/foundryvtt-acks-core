@@ -1,5 +1,5 @@
 /* global game */
-import { createActor, expect, test } from "../support/foundry.mjs";
+import { createActor, expect, placeToken, test } from "../support/foundry.mjs";
 
 /**
  * Toggle Conditions on an actor from the token HUD's code path and read the values they modify.
@@ -32,6 +32,47 @@ test.describe("condition modifiers", () => {
 
     const off = await toggleConditions(page, actorId, { disordered: false, queasy: false });
     expect(off).toEqual(before);
+  });
+
+  test("a Condition changes a monster's Armor Class while it is on", async ({ page }) => {
+    const actorId = await createActor(page, {
+      name: "Disordered Orc",
+      type: "monster",
+      system: { ac: { value: 5 } },
+    });
+
+    expect(await toggleConditions(page, actorId, { disordered: true })).toMatchObject({ ac: 3 });
+    expect(await toggleConditions(page, actorId, { disordered: false })).toMatchObject({ ac: 5 });
+  });
+
+  test("an attack throw against a monster uses its Armor Class with the Condition", async ({ page }) => {
+    const attackerId = await createActor(page, {
+      name: "Orc Slayer",
+      type: "character",
+      system: { attack: { throw: 10 } },
+    });
+    const targetId = await createActor(page, {
+      name: "Targeted Orc",
+      type: "monster",
+      system: { ac: { value: 5 } },
+    });
+    const tokenId = await placeToken(page, targetId);
+
+    const targetValues = await page.evaluate(
+      async ({ attackerId, tokenId }) => {
+        const { buildAttackThrow } = await import("/systems/acks/module/throw/attack-throw-builder.mjs");
+        const attacker = game.actors.get(attackerId);
+        const token = game.scenes.find((s) => s.tokens.has(tokenId)).tokens.get(tokenId);
+        const targetValue = () => buildAttackThrow(attacker, null, { attackType: "melee" }, token).attack.targetValue;
+
+        const before = targetValue();
+        await token.actor.toggleStatusEffect("disordered", { active: true });
+        return { before, disordered: targetValue() };
+      },
+      { attackerId, tokenId },
+    );
+
+    expect(targetValues).toEqual({ before: 15, disordered: 13 });
   });
 
   test("Conditions that modify the same value add together", async ({ page }) => {

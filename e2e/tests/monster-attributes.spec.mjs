@@ -49,23 +49,42 @@ test.describe("monster attributes", () => {
     expect(result).toEqual({ ac: 7, storedAC: 5, initiative: 3 });
   });
 
-  test("the monster header edits the stat block AC, not the AC with DEX", async ({ page }) => {
+  test("the Armor Class Bonus adds to AC once, on top of the stat block and DEX", async ({ page }) => {
+    const id = await createActor(page, {
+      name: "Warded Cat",
+      type: "monster",
+      system: { ac: { value: 5, mod: 1 }, scores: { dex: { value: 16 } } },
+    });
+
+    const result = await page.evaluate((id) => {
+      const actor = game.actors.get(id);
+      return { ac: actor.system.ac.value, storedAC: actor._source.system.ac.value };
+    }, id);
+
+    expect(result).toEqual({ ac: 8, storedAC: 5 });
+  });
+
+  test("the monster header edits the stat block AC, not the total AC", async ({ page }) => {
     const id = await createActor(page, {
       name: "Clumsy Ox",
       type: "monster",
-      system: { ac: { value: 4 }, scores: { dex: { value: 3 } } },
+      system: { ac: { value: 4, mod: 2 }, scores: { dex: { value: 3 } } },
     });
     const sheet = await openActorSheet(page, id);
     const acInput = sheet.locator('input[name="system.ac.value"]');
     await expect(acInput).toHaveValue("4");
+    await expect(acInput).toHaveAttribute("data-tooltip", "Stat block AC. Total with all modifiers: 3");
 
     // Submitting the sheet must not store the derived AC back
     await sheet.locator('input[name="system.initiative.manual"]').fill("2");
     await sheet.locator('input[name="system.initiative.manual"]').press("Enter");
     await expect.poll(() => page.evaluate((id) => game.actors.get(id).system.initiative.manual, id)).toBe(2);
 
-    const ac = await page.evaluate((id) => game.actors.get(id).system.ac.value, id);
-    expect(ac).toBe(1);
+    const ac = await page.evaluate((id) => {
+      const actor = game.actors.get(id);
+      return { total: actor.system.ac.value, stored: actor._source.system.ac.value };
+    }, id);
+    expect(ac).toEqual({ total: 3, stored: 4 });
   });
 
   test("STR is not added to missile damage", async ({ page }) => {
