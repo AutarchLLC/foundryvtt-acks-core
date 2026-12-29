@@ -95,7 +95,10 @@ export default class AcksCombat extends Combat {
     }
     if (!updates.length) return this;
 
-    // Updating combatants moves the turn, so the one to keep is read before.
+    // Updating combatants moves the turn to follow the combatant who has it. Foundry does that in the static
+    // `Combatant._preUpdateOperation()` (client/documents/combatant.mjs), by calling `setupTurns()` on a copy of the
+    // combat. While `lock-turns` is set, ours leaves the copy without turns, so the turn goes to 0 instead. That is why
+    // the turn to keep is read before the outnumbering is updated, and passed on as `combatTurn`.
     const { turn } = this;
     await this.#updateOutnumbering();
     await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, combatTurn: turn });
