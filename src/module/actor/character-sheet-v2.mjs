@@ -135,9 +135,11 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
       henchmen: this.actor.getHenchmenLimitStatus(),
       showFatePoints: game.settings.get("acks", "heroicFate"),
     };
+    const { biography, notes } = this.actor.system.details;
+    const enrichment = { relativeTo: this.actor, secrets: this.actor.isOwner };
     context.enriched = {
-      biography: await TextEditor.implementation.enrichHTML(this.actor.system.details.biography),
-      notes: await TextEditor.implementation.enrichHTML(this.actor.system.details.notes),
+      biography: await TextEditor.implementation.enrichHTML(biography, enrichment),
+      notes: await TextEditor.implementation.enrichHTML(notes, enrichment),
     };
     return context;
   }
