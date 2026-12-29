@@ -34,14 +34,14 @@ test.describe("monster attributes", () => {
     const id = await createActor(page, {
       name: "Nimble Cat",
       type: "monster",
-      system: { ac: { value: 5 }, initiative: { manual: 1 }, scores: { dex: { value: 16 } } },
+      system: { ac: { base: 5 }, initiative: { manual: 1 }, scores: { dex: { value: 16 } } },
     });
 
     const result = await page.evaluate((id) => {
       const actor = game.actors.get(id);
       return {
         ac: actor.system.ac.value,
-        storedAC: actor._source.system.ac.value,
+        storedAC: actor._source.system.ac.base,
         initiative: actor.system.initiative.value,
       };
     }, id);
@@ -53,12 +53,12 @@ test.describe("monster attributes", () => {
     const id = await createActor(page, {
       name: "Warded Cat",
       type: "monster",
-      system: { ac: { value: 5, mod: 1 }, scores: { dex: { value: 16 } } },
+      system: { ac: { base: 5, mod: 1 }, scores: { dex: { value: 16 } } },
     });
 
     const result = await page.evaluate((id) => {
       const actor = game.actors.get(id);
-      return { ac: actor.system.ac.value, storedAC: actor._source.system.ac.value };
+      return { ac: actor.system.ac.value, storedAC: actor._source.system.ac.base };
     }, id);
 
     expect(result).toEqual({ ac: 8, storedAC: 5 });
@@ -68,10 +68,10 @@ test.describe("monster attributes", () => {
     const id = await createActor(page, {
       name: "Clumsy Ox",
       type: "monster",
-      system: { ac: { value: 4, mod: 2 }, scores: { dex: { value: 3 } } },
+      system: { ac: { base: 4, mod: 2 }, scores: { dex: { value: 3 } } },
     });
     const sheet = await openActorSheet(page, id);
-    const acInput = sheet.locator('input[name="system.ac.value"]');
+    const acInput = sheet.locator('input[name="system.ac.base"]');
     await expect(acInput).toHaveValue("4");
     await expect(acInput).toHaveAttribute("data-tooltip", "Stat block AC. Total with all modifiers: 3");
 
@@ -82,7 +82,7 @@ test.describe("monster attributes", () => {
 
     const ac = await page.evaluate((id) => {
       const actor = game.actors.get(id);
-      return { total: actor.system.ac.value, stored: actor._source.system.ac.value };
+      return { total: actor.system.ac.value, stored: actor._source.system.ac.base };
     }, id);
     expect(ac).toEqual({ total: 3, stored: 4 });
   });

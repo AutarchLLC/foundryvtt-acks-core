@@ -138,6 +138,14 @@ This is the change history for the FoundryVTT ACKS II core system module (search
   attack throws against it use the right number. The sheet still shows and edits the stat block value; its tooltip
   shows the total.
 - A bonus already stored in a monster's `system.ac.mod`, for example by a macro, now counts too.
+- A monster's stat block AC is now stored apart from the total, so saving the total can no longer change it. Totals stay
+  the same when your world is updated.
+- **Active Effects** on `system.ac.value` now change `system.ac.base`, except those applied in the final phase, which
+  still act on the total. An effect on a character's `system.ac.value` that did nothing before may now change its AC.
+
+> ⚠️ **Breaking change for macros and modules:** `system.ac.value` is still the total Armor Class of characters and
+> monsters, but it can't be written. Macros that set a monster's AC, or create monsters with one, must use
+> `system.ac.base`.
 
 ## Release 14.2.0
 

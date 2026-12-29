@@ -74,7 +74,7 @@
       {{>baseHealingRateInput}}
 
       <!-- AC: edits the stat block AC; the modifiers are added on top (MonsterData) -->
-      {{formGroup actorFields.ac.fields.value label="ACKS.AscArmorClassShort" value=source.system.ac.value
+      {{formGroup actorFields.ac.fields.base label="ACKS.AscArmorClassShort" value=source.system.ac.base
                   rootId=@root.partId localize=true
                   dataset=(object tooltip=(localize "ACKS.monster.acTotal" total=system.ac.value))}}
 

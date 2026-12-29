@@ -38,7 +38,7 @@ test.describe("condition modifiers", () => {
     const actorId = await createActor(page, {
       name: "Disordered Orc",
       type: "monster",
-      system: { ac: { value: 5 } },
+      system: { ac: { base: 5 } },
     });
 
     expect(await toggleConditions(page, actorId, { disordered: true })).toMatchObject({ ac: 3 });
@@ -54,7 +54,7 @@ test.describe("condition modifiers", () => {
     const targetId = await createActor(page, {
       name: "Targeted Orc",
       type: "monster",
-      system: { ac: { value: 5 } },
+      system: { ac: { base: 5 } },
     });
     const tokenId = await placeToken(page, targetId);
 

@@ -35,12 +35,17 @@ export default class MigrationUtil {
    * @param {object[]} [effects]  Stored effects. Mutated.
    * @param {string} oldKey
    * @param {string} newKey
+   * @param {object} [options]
+   * @param {string} [options.phase]  Only move changes applied in this phase, or stored without one. By default every
+   *   change is moved.
    */
-  static retargetEffects(effects, oldKey, newKey) {
+  static retargetEffects(effects, oldKey, newKey, { phase } = {}) {
     for (const effect of effects ?? []) {
       // effects stored before Foundry v14 keep their changes outside `system`
       for (const change of effect.system?.changes ?? effect.changes ?? []) {
-        if (change.key === oldKey) change.key = newKey;
+        if (change.key !== oldKey) continue;
+        if (phase && change.phase && change.phase !== phase) continue;
+        change.key = newKey;
       }
     }
   }

@@ -150,7 +150,7 @@ test.describe("actor aac to ac", () => {
   });
 
   for (const type of ["character", "monster"]) {
-    test(`legacy ${type} data loads aac as ac`, async ({ page }) => {
+    test(`legacy ${type} data loads aac as the new ac`, async ({ page }) => {
       const system = await page.evaluate(
         async ({ type, aac }) => {
           const actor = await Actor.implementation.create({
@@ -165,7 +165,8 @@ test.describe("actor aac to ac", () => {
         { type, aac: LEGACY_AAC },
       );
 
-      expect(system.ac).toEqual(LEGACY_AAC);
+      // a character has no base of its own
+      expect(system.ac).toEqual(type === "monster" ? { base: 5, mod: 1 } : { mod: 1 });
       expect(system).not.toHaveProperty("aac");
     });
   }
