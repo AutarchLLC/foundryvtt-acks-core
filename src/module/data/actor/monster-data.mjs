@@ -40,7 +40,7 @@ export default class MonsterData extends ActorBaseData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
-   * @return {{scores, showAttributes, canEarnXp, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, attackRoutines, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details, attacks}}
+   * @return {{scores, showAttributes, canEarnXp, size, bodyWeight6, encumbrance, intelligence, carnivore, supplyCost, battleRating, training, lifespan, untrainedValue, trainedValues, encounter, attackRoutines, retainer, hp, ac, damage, attack, saves, save, movement, initiative, surprise, spells, details}}
    */
   static defineSchema() {
     const { ArrayField, BooleanField, DocumentUUIDField, SchemaField, StringField } = foundry.data.fields;
@@ -107,8 +107,6 @@ export default class MonsterData extends ActorBaseData {
         // Morale: the stat block value and the Active Effects' modifier; the total also adds the CHA modifier
         morale: moraleField(),
       }),
-      // TODO: not used, remove?
-      attacks: new StringField({ blank: true, initial: "" }),
     };
   }
 
