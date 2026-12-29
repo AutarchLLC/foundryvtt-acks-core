@@ -2,15 +2,15 @@
 import { createActor, expect, placeToken, test } from "../support/foundry.mjs";
 
 /**
- * Create a round 1 combat with one combatant per entry. A higher `manual` wins initiative.
+ * Create a round 1 combat with one combatant per entry. A higher `base` wins initiative.
  * @param {import("@playwright/test").Page} page
- * @param {{name: string, manual?: number, hidden?: boolean, tokenless?: boolean}[]} entries
+ * @param {{name: string, base?: number, hidden?: boolean, tokenless?: boolean}[]} entries
  * @returns {Promise<string[]>} combatant ids, in the order of `entries`
  */
 async function createCombat(page, entries) {
   const combatants = [];
-  for (const { name, manual = 0, hidden = false, tokenless = false } of entries) {
-    const actorId = await createActor(page, { name, type: "monster", system: { initiative: { manual } } });
+  for (const { name, base = 0, hidden = false, tokenless = false } of entries) {
+    const actorId = await createActor(page, { name, type: "monster", system: { initiative: { base } } });
     const tokenId = tokenless ? null : await placeToken(page, actorId, { token: { name, hidden } });
     combatants.push({ actorId, tokenId, hidden });
   }
@@ -31,11 +31,7 @@ async function createCombat(page, entries) {
 
 test.describe("Combat#rollInitiative", () => {
   test("the turn is set by the time it resolves", async ({ page }) => {
-    const ids = await createCombat(page, [
-      { name: "Slow" },
-      { name: "Middle", manual: 20 },
-      { name: "Fast", manual: 40 },
-    ]);
+    const ids = await createCombat(page, [{ name: "Slow" }, { name: "Middle", base: 20 }, { name: "Fast", base: 40 }]);
     const result = await page.evaluate(async (ids) => {
       // the winner is surprised, so round 1 opens with the next one
       await game.combat.combatants.get(ids[2]).actor.toggleStatusEffect("surprised", { active: true });
@@ -56,7 +52,7 @@ test.describe("Combat#rollInitiative", () => {
   });
 
   test("it accepts Foundry's options", async ({ page }) => {
-    const ids = await createCombat(page, [{ name: "One" }, { name: "Two", manual: 20 }]);
+    const ids = await createCombat(page, [{ name: "One" }, { name: "Two", base: 20 }]);
     const result = await page.evaluate(async ([one, two]) => {
       await game.combat.update({ turn: 1 });
       await game.combat.rollInitiative([one, two], {
@@ -128,9 +124,9 @@ test.describe("Combat#rollInitiative", () => {
 
   test("a group shares one roll and one message, also when the total is below 1", async ({ page }) => {
     const ids = await createCombat(page, [
-      { name: "Zombie A", manual: -20 },
-      { name: "Zombie B", manual: -20 },
-      { name: "Zombie C", manual: -20 },
+      { name: "Zombie A", base: -20 },
+      { name: "Zombie B", base: -20 },
+      { name: "Zombie C", base: -20 },
     ]);
     const result = await page.evaluate(async (ids) => {
       const tokens = canvas.scene.tokens.map((t) => t.id);

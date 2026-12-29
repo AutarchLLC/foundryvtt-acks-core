@@ -120,7 +120,8 @@ This is the change history for the FoundryVTT ACKS II core system module (search
     replaces only the modifier, not the whole score.
 
 > ⚠️ **Breaking change for macros and modules:** `system.details.morale` is no longer a number. Read
-> `system.details.morale.total` for the total and `system.details.morale.base` for the base.
+> `system.details.morale.value` for the total and `system.details.morale.base` for the base. A Hireling's loyalty has
+> the same fields in `system.retainer.loyalty`.
 
 ### Monsters that earn Experience
 - Actor Tweaks has a new **Can earn XP** switch for monsters, off by default. A monster with it on takes part in Deal XP
@@ -146,6 +147,15 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 > ⚠️ **Breaking change for macros and modules:** `system.ac.value` is still the total Armor Class of characters and
 > monsters, but it can't be written. Macros that set a monster's AC, or create monsters with one, must use
 > `system.ac.base`.
+
+### One set of names for Armor Class, Initiative, Morale and Loyalty
+- The four scores now have the same fields: `base` is the number typed on the sheet, `mod` is changed by Active Effects,
+  and `value` is the total. Nothing changes on the sheet, and no total changes when your world is updated.
+
+> ⚠️ **Breaking change for macros and modules:** the Initiative Modifier typed on the sheet is now in
+> `system.initiative.base`; in 14.2.0 it was in `system.initiative.mod`, which is now for Active Effects. The totals are
+> `system.ac.value`, `system.initiative.value`, `system.details.morale.value` and `system.retainer.loyalty.value`. They
+> are never stored, so writing one changes nothing.
 
 ## Release 14.2.0
 

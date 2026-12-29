@@ -41,7 +41,7 @@ const updateActor = (page, id, changes) =>
     [id, changes],
   );
 
-const total = (page, id) => page.evaluate((id) => game.actors.get(id).system.retainer.loyalty.total, id);
+const total = (page, id) => page.evaluate((id) => game.actors.get(id).system.retainer.loyalty.value, id);
 
 const plus = (key, value) => ({ key, type: "add", value });
 const LOYALTY_MOD = "system.retainer.loyalty.mod";

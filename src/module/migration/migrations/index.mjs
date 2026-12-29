@@ -22,3 +22,4 @@ export { Migration21MoraleBase } from "./m21-morale-base.mjs";
 export { Migration22AttackRoutines } from "./m22-attack-routines.mjs";
 export { Migration23MoneyDerivedValue } from "./m23-money-derived-value.mjs";
 export { Migration24ArmorClassBase } from "./m24-armor-class-base.mjs";
+export { Migration25InitiativeBase } from "./m25-initiative-base.mjs";

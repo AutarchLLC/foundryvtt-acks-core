@@ -1,28 +1,20 @@
 /* global foundry */
+import { scoreFields } from "./score.mjs";
 
-const { NumberField, SchemaField } = foundry.data.fields;
+const { SchemaField } = foundry.data.fields;
 
 /**
  * Morale of a creature (`system.details.morale`):
  * - `base`: the starting score or stat block value plus permanent changes, edited on the sheet; null means the creature
  *   has no Morale;
- * - `mod`: changed only by Active Effects (ADR 0010), 0 before them. Never stored, like the Loyalty modifier.
- *
- * The derived `total` is not part of the schema, see {@link ActorBaseData#_prepareMorale}.
+ * - `mod`: changed only by Active Effects (ADR 0010), 0 before them. Never stored, like the Loyalty modifier;
+ * - `value`: the total, null without Morale, derived in {@link ActorBaseData#_prepareMorale} and never stored.
  * @return {SchemaField}
  */
 export function moraleField() {
-  return new SchemaField({
-    base: new NumberField({ required: true, nullable: true, integer: true, initial: 0 }),
-    mod: new NumberField({
-      required: true,
-      nullable: false,
-      integer: true,
-      initial: 0,
-      persisted: false,
-      label: "ACKS.morale.mod",
-    }),
-  });
+  return new SchemaField(
+    scoreFields({ integer: true, baseNullable: true, modPersisted: false, modLabel: "ACKS.morale.mod" }),
+  );
 }
 
 /**

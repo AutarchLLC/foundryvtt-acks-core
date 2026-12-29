@@ -43,10 +43,10 @@ const HUMANOID_LOAD_FACTORS = Object.freeze([1, 1.5, 2]);
  * @property {string} hp.bhr.proportional  Base Healing Rate from max HP under Proportional Healing (JJ 401)
  * @property {string} hp.bhr.value  Base Healing Rate in effect, modifiers applied, see {@link prepareBaseHealingRate}
  * @property {string} hitDice.countText  The Hit Dice count as the rules write it: "3", "1/2"
- * @property {number|null} details.morale.total  Morale: the base, the Active Effects' modifier and a monster's own CHA
+ * @property {number|null} details.morale.value  Morale: the base, the Active Effects' modifier and a monster's own CHA
  *   modifier; null when the creature has no Morale, see {@link ActorBaseData#hasMorale}
  * @property {number} initiative.value  Initiative Modifier rolled as `1d6 + @initiative.value`: the DEX modifier plus
- *   `initiative.manual` plus `initiative.mod`, see {@link ActorBaseData#getInitiativeModifiers}
+ *   `initiative.base` plus `initiative.mod`, see {@link ActorBaseData#getInitiativeModifiers}
  * @property {TEncumbrance} encumbrance  Encumbrance, Maximum Load and Encumbrance Level, see
  *   {@link ActorBaseData#_prepareEncumbrance}
  * @property {MovementData} movement  Every speed, derived from the stored Speeds, the DEX and CON modifiers of
@@ -68,7 +68,7 @@ export default class ActorBaseData extends BaseDataModel {
     this._prepareMorale();
     prepareBaseHealingRate(this.hp);
     this._prepareEncumbrance();
-    this.initiative.value = this.scores.dex.mod + this.initiative.manual + this.initiative.mod;
+    this.initiative.value = this.scores.dex.mod + this.initiative.base + this.initiative.mod;
     this.movement.prepareDerivedData(this.encumbrance.level, this._movementModifiers);
   }
 
@@ -145,7 +145,7 @@ export default class ActorBaseData extends BaseDataModel {
    */
   _prepareMorale() {
     const { morale } = this.details;
-    morale.total = this.hasMorale ? morale.base + morale.mod + this._moraleChaModifier : null;
+    morale.value = this.hasMorale ? morale.base + morale.mod + this._moraleChaModifier : null;
   }
 
   /**
@@ -222,53 +222,53 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
-   * Labelled parts of the initiative total, for its tooltip: DEX, the manual modifier ("Manual"), then each Active
+   * Labelled parts of the initiative total, for its tooltip: DEX, the base ("Manual"), then each Active
    * Effect by name, and "Other Effects" for whatever effects changed that cannot be listed. Lines of 0 are left out;
    * the rest add up to `initiative.value`.
    * @return {TNumValueWithLabel[]}
    */
   getInitiativeModifiers() {
-    return [
-      this._attributeModifierLine("dex"),
-      ...getEffectModifierBreakdown(
-        this,
-        ["initiative.manual", "initiative.mod"],
-        game.i18n.localize("ACKS.initiative.manual"),
-      ),
-    ].filter(({ value }) => value);
+    return this.#scoreModifiers("initiative", "ACKS.initiative.base", { before: [this._attributeModifierLine("dex")] });
   }
 
   /**
    * Labelled parts of the Morale total, for its tooltip: the base, each Active Effect by name, then a monster's CHA
-   * modifier. Lines of 0 are left out; the rest add up to `details.morale.total`.
+   * modifier. Lines of 0 are left out; the rest add up to `details.morale.value`.
    * @return {TNumValueWithLabel[]}  Empty for a creature with no Morale
    */
   getMoraleModifiers() {
     if (!this.hasMorale) return [];
-    return [
-      ...getEffectModifierBreakdown(
-        this,
-        ["details.morale.base", "details.morale.mod"],
-        game.i18n.localize("ACKS.morale.base"),
-      ),
-      this._attributeModifierLine("cha", this._moraleChaModifier),
-    ].filter(({ value }) => value);
+    return this.#scoreModifiers("details.morale", "ACKS.morale.base", {
+      after: [this._attributeModifierLine("cha", this._moraleChaModifier)],
+    });
   }
 
   /**
    * Labelled parts of the Loyalty total, for its tooltip: the base, each Active Effect by name, then the Employer's CHA
-   * modifier. Lines of 0 are left out; the rest add up to `retainer.loyalty.total`.
+   * modifier. Lines of 0 are left out; the rest add up to `retainer.loyalty.value`.
    * @return {TNumValueWithLabel[]}
    */
   getLoyaltyModifiers() {
-    return [
-      ...getEffectModifierBreakdown(
-        this,
-        ["retainer.loyalty.base", "retainer.loyalty.mod"],
-        game.i18n.localize("ACKS.loyalty.base"),
-      ),
-      { label: game.i18n.localize("ACKS.loyalty.employer"), value: this.retainer.loyalty.employerModifier },
-    ].filter(({ value }) => value);
+    const employer = {
+      label: game.i18n.localize("ACKS.loyalty.employer"),
+      value: this.retainer.loyalty.employerModifier,
+    };
+    return this.#scoreModifiers("retainer.loyalty", "ACKS.loyalty.base", { after: [employer] });
+  }
+
+  /**
+   * Labelled parts of the total of a score built by {@link scoreFields}: its base and each Active Effect on the base or
+   * the modifier, with what the score adds by itself before or after them. Lines of 0 are left out.
+   * @param {string} path  Path of the score under `system`
+   * @param {string} baseLabel  Localisation key of the base
+   * @param {object} [parts]
+   * @param {TNumValueWithLabel[]} [parts.before]
+   * @param {TNumValueWithLabel[]} [parts.after]
+   * @return {TNumValueWithLabel[]}
+   */
+  #scoreModifiers(path, baseLabel, { before = [], after = [] } = {}) {
+    const breakdown = getEffectModifierBreakdown(this, [`${path}.base`, `${path}.mod`], game.i18n.localize(baseLabel));
+    return [...before, ...breakdown, ...after].filter(({ value }) => value);
   }
 
   /**

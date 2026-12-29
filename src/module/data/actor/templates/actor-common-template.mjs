@@ -9,6 +9,7 @@ import MovementField from "../fields/movement-field.mjs";
 import { baseHealingRateField } from "./base-healing-rate.mjs";
 import { employerField } from "./employer.mjs";
 import { loyaltyField } from "./loyalty.mjs";
+import { scoreFields } from "./score.mjs";
 import { wageField } from "./wage.mjs";
 
 const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
@@ -117,16 +118,12 @@ export default class ActorCommonTemplate {
    * - `mod`: the Armor Class modifier, set via Actor Tweaks and changed by Active Effects such as Conditions;
    * - `value`: the total, derived by each actor type and never stored.
    * @param {object} [options]
-   * @param {boolean} [options.persisted=true]  Store the base
+   * @param {boolean} [options.basePersisted=true]  Store the base
    * @return {{ac: SchemaField}}
    */
-  static ac({ persisted = true } = {}) {
+  static ac({ basePersisted = true } = {}) {
     return {
-      ac: new SchemaField({
-        base: new NumberField({ required: true, nullable: false, initial: 0, persisted }),
-        mod: new NumberField({ initial: 0 }),
-        value: new NumberField({ required: true, nullable: false, initial: 0, persisted: false }),
-      }),
+      ac: new SchemaField(scoreFields({ basePersisted })),
     };
   }
 
@@ -210,7 +207,7 @@ export default class ActorCommonTemplate {
 
   /**
    * Initiative Modifiers (ADR 0011):
-   * - `manual`: the standing modifier the Judge types on the sheet;
+   * - `base`: the standing modifier the Judge types on the sheet;
    * - `mod`: changed only by Active Effects;
    * - `value`: the total rolled as `1d6 + @initiative.value`, derived in {@link ActorBaseData#prepareDerivedData} and
    *   never stored.
@@ -218,18 +215,15 @@ export default class ActorCommonTemplate {
    */
   static get initiative() {
     return {
-      initiative: new SchemaField({
-        manual: new NumberField({ required: true, nullable: false, initial: 0 }),
-        mod: new NumberField({ required: true, nullable: false, initial: 0, label: "ACKS.initiative.mod" }),
-        value: new NumberField({ required: true, nullable: false, initial: 0, persisted: false }),
-      }),
+      initiative: new SchemaField(scoreFields({ modLabel: "ACKS.initiative.mod" })),
     };
   }
 
   /**
    * Move a stored Initiative Modifier into the manual one, in place: the old `initiative.mod` was set by hand (Actor
    * Tweaks, the monster header), and `mod` is now left to Active Effects. Acts only on data the old schema stored, which
-   * always carried the total `initiative.value`, so update data that only sets `mod` passes through.
+   * always carried the total `initiative.value`, so update data that only sets `mod` passes through. So does data that
+   * already has the typed modifier, under this name or as the later `base`.
    * @param {object} source  Actor system source data
    * @param {object} [options]
    * @param {boolean} [options.requireTotal=true]  Act only when the stored total is there too. Off for the migration
@@ -238,11 +232,23 @@ export default class ActorCommonTemplate {
    */
   static migrateInitiativeToManual(source, { requireTotal = true } = {}) {
     const initiative = source?.initiative;
-    if (!initiative || initiative.manual !== undefined || initiative.mod === undefined) return false;
+    if (!initiative || initiative.mod === undefined) return false;
+    if (initiative.manual !== undefined || initiative.base !== undefined) return false;
     if (requireTotal && initiative.value === undefined) return false;
     initiative.manual = Number(initiative.mod) || 0;
     initiative.mod = 0;
     return true;
+  }
+
+  /**
+   * Copy the typed Initiative Modifier `initiative.manual` to `initiative.base`, in place (#389). A base that is already
+   * there is kept.
+   * @param {object} source  Actor system source data. Mutated.
+   */
+  static migrateInitiativeManualToBase(source) {
+    const initiative = source?.initiative;
+    if (initiative?.manual === undefined || initiative.base !== undefined) return;
+    initiative.base = initiative.manual;
   }
 
   /**

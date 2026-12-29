@@ -213,8 +213,8 @@
   "ACKS.bhr.proportionalHint": "Proportional Healing sets the Base Healing Rate from maximum Hit Points",
   "ACKS.bhr.mod.multiplier": "Base Healing Rate Multiplier",
   "ACKS.bhr.mod.flat": "Base Healing Rate Bonus",
-  "ACKS.initiative.manual": "Manual",
-  "ACKS.initiative.manualHint": "Manual Initiative Modifier",
+  "ACKS.initiative.base": "Manual",
+  "ACKS.initiative.baseHint": "Manual Initiative Modifier",
   "ACKS.initiative.mod": "Initiative Modifier",
 
   "ACKS.movement.label": "Movement",

@@ -233,6 +233,8 @@ export default class MonsterData extends ActorBaseData {
     migrateMoraleToBase(source);
     // Migration 24: stat block AC `ac.value` → `ac.base`; the total is dropped by the schema
     ActorCommonTemplate.migrateAcValueToBase(source);
+    // Migration 25: typed Initiative Modifier `initiative.manual` → `initiative.base`
+    ActorCommonTemplate.migrateInitiativeManualToBase(source);
 
     return super.migrateData(source);
   }

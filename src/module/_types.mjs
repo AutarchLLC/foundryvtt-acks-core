@@ -314,12 +314,14 @@
  */
 
 /**
- * A score in an actor sheet header that adds modifiers to an editable base, such as Morale or Loyalty.
+ * A score on an actor sheet that adds modifiers to an editable base: Initiative, Morale or Loyalty.
  * @typedef {Object} TBaseTotalControl
  * @property {string} key - Short name, for element ids and the `data-control` hook
  * @property {string} label - Localisation key of the label
- * @property {string} action - Sheet action that rolls with the total
+ * @property {string} [labelHint] - Localisation key of the label's tooltip, for a short label
+ * @property {string} [action] - Sheet action that rolls with the total, for a label that can roll
  * @property {boolean} rollable - Whether the label rolls
+ * @property {boolean} grow - Whether the control takes a share of the free width of its row
  * @property {string} name - Path of the stored base, which the input edits
  * @property {?number} base - The stored base, without what Active Effects change
  * @property {string} placeholder - Shown in an empty base; blank where an empty base means something

@@ -1,27 +1,19 @@
 /* global foundry */
+import { scoreFields } from "./score.mjs";
 
-const { EmbeddedDataField, NumberField } = foundry.data.fields;
+const { EmbeddedDataField } = foundry.data.fields;
 
 /**
  * Loyalty of a Hireling (`system.retainer.loyalty`):
  * - `base`: the starting score plus permanent changes, edited on the sheet;
  * - `mod`: changed only by Active Effects (ADR 0010), 0 before them. Unlike the fields that ADR describes it is never
- *   stored, so a stale value can't be left behind.
+ *   stored, so a stale value can't be left behind;
+ * - `value`: the total, see {@link LoyaltyData#value}.
  */
 export class LoyaltyData extends foundry.abstract.DataModel {
   /** @override */
   static defineSchema() {
-    return {
-      base: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
-      mod: new NumberField({
-        required: true,
-        nullable: false,
-        integer: true,
-        initial: 0,
-        persisted: false,
-        label: "ACKS.loyalty.mod",
-      }),
-    };
+    return scoreFields({ integer: true, modPersisted: false, modLabel: "ACKS.loyalty.mod", valueField: false });
   }
 
   /**
@@ -31,7 +23,7 @@ export class LoyaltyData extends foundry.abstract.DataModel {
    * The rulebook limits Loyalty, but its wording is vague, so the system sets no limit and leaves it to the Judge.
    * @type {number}
    */
-  get total() {
+  get value() {
     return this.base + this.mod + this.employerModifier;
   }
 

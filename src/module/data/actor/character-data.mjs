@@ -50,7 +50,7 @@ export default class CharacterData extends ActorBaseData {
       ...ActorCommonTemplate.hp,
       ...hitDiceField(),
       // Armor Class: no base of its own, it comes from armor; house rules change it with Active Effects
-      ...ActorCommonTemplate.ac({ persisted: false }),
+      ...ActorCommonTemplate.ac({ basePersisted: false }),
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
@@ -229,6 +229,9 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 21: morale number → its base
     migrateMoraleToBase(source);
+
+    // Migration 25: typed Initiative Modifier `initiative.manual` → `initiative.base`
+    ActorCommonTemplate.migrateInitiativeManualToBase(source);
 
     return super.migrateData(source);
   }

@@ -52,7 +52,7 @@ async function readMorale(page, names) {
   const result = {};
   for (const name of names) {
     const { system } = await readStored(page, "Actor", idOf(name));
-    const total = await page.evaluate((id) => game.actors.get(id).system.details.morale.total, idOf(name));
+    const total = await page.evaluate((id) => game.actors.get(id).system.details.morale.value, idOf(name));
     result[name] = [system.details.morale, total];
   }
   return result;
@@ -159,7 +159,7 @@ test.describe("morale migration", () => {
       expectBanner(deltas.ItemOnly.items[0]);
       const totals = await page.evaluate(
         (id) =>
-          Object.fromEntries(game.scenes.get(id).tokens.map((t) => [t.name, t.actor.system.details.morale.total])),
+          Object.fromEntries(game.scenes.get(id).tokens.map((t) => [t.name, t.actor.system.details.morale.value])),
         sceneId,
       );
       // the CHA modifier is 2, and 1 for the one with its own score; each effect adds 1

@@ -10,8 +10,8 @@ import { migrateWorldFrom, readStored, reloadWorld, storeRaw } from "../support/
 function readInitiative(page, id) {
   return page.evaluate((id) => {
     const actor = game.actors.get(id);
-    const { manual, mod, value } = actor.system.initiative;
-    return { stored: actor.toObject().system.initiative, manual, mod, value };
+    const { base, mod, value } = actor.system.initiative;
+    return { stored: actor.toObject().system.initiative, base, mod, value };
   }, id);
 }
 
@@ -41,16 +41,16 @@ const QUICK = { scores: { dex: { value: 16 } } };
 
 test.describe("initiative data", () => {
   for (const type of ["character", "monster"]) {
-    test(`a ${type}'s total is DEX + manual + effects, and is never stored`, async ({ page }) => {
+    test(`a ${type}'s total is DEX + base + effects, and is never stored`, async ({ page }) => {
       const id = await createActor(page, {
         name: `Quick ${type}`,
         type,
-        system: { ...QUICK, initiative: { manual: 1 } },
+        system: { ...QUICK, initiative: { base: 1 } },
       });
-      expect(await readInitiative(page, id)).toEqual({ stored: { manual: 1, mod: 0 }, manual: 1, mod: 0, value: 3 });
+      expect(await readInitiative(page, id)).toEqual({ stored: { base: 1, mod: 0 }, base: 1, mod: 0, value: 3 });
 
       await addItemWithEffect(page, id, "Boots of Speed", [plus(2)]);
-      expect(await readInitiative(page, id)).toEqual({ stored: { manual: 1, mod: 0 }, manual: 1, mod: 2, value: 5 });
+      expect(await readInitiative(page, id)).toEqual({ stored: { base: 1, mod: 0 }, base: 1, mod: 2, value: 5 });
 
       // a write to the derived total is ignored
       await page.evaluate((id) => game.actors.get(id).update({ "system.initiative.value": 9 }), id);
@@ -59,7 +59,7 @@ test.describe("initiative data", () => {
   }
 
   test("a monster at the default DEX of 10 keeps its stat block initiative", async ({ page }) => {
-    const id = await createActor(page, { name: "Plain Wolf", type: "monster", system: { initiative: { manual: 1 } } });
+    const id = await createActor(page, { name: "Plain Wolf", type: "monster", system: { initiative: { base: 1 } } });
     expect((await readInitiative(page, id)).value).toBe(1);
   });
 
@@ -67,7 +67,7 @@ test.describe("initiative data", () => {
     const id = await createActor(page, {
       name: "Sluggish Zombie",
       type: "monster",
-      system: { scores: { dex: { value: 3 } }, initiative: { manual: -1 } },
+      system: { scores: { dex: { value: 3 } }, initiative: { base: -1 } },
     });
     expect((await readInitiative(page, id)).value).toBe(-4);
   });
@@ -78,7 +78,7 @@ test.describe("initiative data", () => {
     expect(await breakdown()).toEqual([]);
 
     await page.evaluate(
-      (id) => game.actors.get(id).update({ "system.scores.dex.value": 16, "system.initiative.manual": -1 }),
+      (id) => game.actors.get(id).update({ "system.scores.dex.value": 16, "system.initiative.base": -1 }),
       id,
     );
     await addItemWithEffect(page, id, "Boots of Speed", [plus(2)]);
@@ -115,7 +115,7 @@ test.describe("initiative rolls", () => {
     const slowId = await createActor(page, {
       name: "Slow One",
       type: "monster",
-      system: { initiative: { manual: -2 } },
+      system: { initiative: { base: -2 } },
     });
     await placeToken(page, quickId);
     await placeToken(page, slowId, { token: { x: 500 } });
@@ -137,38 +137,53 @@ test.describe("initiative rolls", () => {
 
 test.describe("initiative on the sheet", () => {
   for (const type of ["character", "monster"]) {
-    test(`the ${type} sheet edits the manual modifier and shows the signed total`, async ({ page }) => {
+    test(`the ${type} sheet edits the base and shows the signed total`, async ({ page }) => {
       const id = await createActor(page, { name: `Sheet ${type}`, type, system: QUICK });
       await addItemWithEffect(page, id, "Boots of Speed", [plus(1)]);
       const sheet = await openActorSheet(page, id);
-      const control = sheet.locator(".initiative");
+      const control = sheet.locator('[data-control="initiative"]');
       await expect(control.locator("label")).toHaveText("INIT");
       await expect(sheet.locator('input[name="system.initiative.mod"]')).toHaveCount(0);
 
-      const input = control.locator('input[name="system.initiative.manual"]');
+      const input = control.locator('input[name="system.initiative.base"]');
       await expect(input).toHaveValue("0");
-      const total = control.locator(".initiative__total");
+      const total = control.locator("[data-total]");
       await expect(total).toHaveValue("+3");
       await expect(total).not.toBeEditable();
       await expect(total).toHaveAttribute("data-tooltip", "DEX Modifier +2, Boots of Speed +1");
 
       await enter(page, id, input, "-6");
-      await expect(control.locator(".initiative__total")).toHaveValue("-3");
-      await expect(control.locator(".initiative__total")).toHaveAttribute(
+      await expect(control.locator("[data-total]")).toHaveValue("-3");
+      await expect(control.locator("[data-total]")).toHaveAttribute(
         "data-tooltip",
         "DEX Modifier +2, Manual -6, Boots of Speed +1",
       );
-      expect((await readInitiative(page, id)).stored).toEqual({ manual: -6, mod: 0 });
+      expect((await readInitiative(page, id)).stored).toEqual({ base: -6, mod: 0 });
     });
   }
+
+  test("the sheet shows the stored base, and does not write an effect on it back", async ({ page }) => {
+    for (const type of ["character", "monster"]) {
+      const id = await createActor(page, { name: `Hasty ${type}`, type, system: { initiative: { base: 1 } } });
+      await addItemWithEffect(page, id, "Boots of Haste", [{ ...plus(2), key: "system.initiative.base" }]);
+      const sheet = await openActorSheet(page, id);
+      const control = sheet.locator('[data-control="initiative"]');
+      await expect(control.locator('input[name="system.initiative.base"]')).toHaveValue("1");
+      await expect(control.locator("[data-total]")).toHaveValue("+3");
+      await expect(control.locator("[data-total]")).toHaveAttribute("data-tooltip", "Manual +1, Boots of Haste +2");
+
+      await enter(page, id, sheet.locator('input[name="system.surprise.avoidsurprise"]'), "1");
+      expect((await readInitiative(page, id)).stored).toEqual({ base: 1, mod: 0 });
+    }
+  });
 
   test("a zero total shows as +0, and a DEX of no modifier is left out of the tooltip", async ({ page }) => {
     const id = await createActor(page, { name: "Average Joe", type: "character" });
     const sheet = await openActorSheet(page, id);
-    const total = sheet.locator(".initiative .initiative__total");
+    const total = sheet.locator('[data-control="initiative"] [data-total]');
     await expect(total).toHaveValue("+0");
 
-    await enter(page, id, sheet.locator('input[name="system.initiative.manual"]'), "2");
+    await enter(page, id, sheet.locator('input[name="system.initiative.base"]'), "2");
     await expect(total).toHaveValue("+2");
     await expect(total).toHaveAttribute("data-tooltip", "Manual +2");
   });
@@ -190,20 +205,20 @@ test.describe("initiative on the sheet", () => {
 });
 
 test.describe("initiative migration", () => {
-  test("an old actor loaded without migrating gets its stored modifier as the manual one", async ({ page }) => {
+  test("an old actor loaded without migrating gets its stored modifier as the base", async ({ page }) => {
     const initiative = await page.evaluate(() => {
       const monster = new Actor.implementation({
         name: "Compendium Monster",
         type: "monster",
         system: { _schemaVersion: 15, initiative: { value: 2, mod: 2 } },
       });
-      const { manual, mod, value } = monster.system.initiative;
-      return { manual, mod, value };
+      const { base, mod, value } = monster.system.initiative;
+      return { base, mod, value };
     });
-    expect(initiative).toEqual({ manual: 2, mod: 0, value: 2 });
+    expect(initiative).toEqual({ base: 2, mod: 0, value: 2 });
   });
 
-  test("the stored modifier moves to manual and the stored total is deleted, after migrating and reloading", async ({
+  test("the stored modifier moves to the base and the stored total is deleted, after migrating and reloading", async ({
     page,
   }) => {
     const sceneId = "initScene0000001";
@@ -236,12 +251,12 @@ test.describe("initiative migration", () => {
 
       for (const id of ["initCharacter001", "initMonster00001"]) {
         const stored = await readStored(page, "Actor", id);
-        expect(stored.system.initiative).toEqual({ manual: 2, mod: 0 });
-        expect(await readInitiative(page, id)).toMatchObject({ manual: 2, mod: 0, value: 4 });
+        expect(stored.system.initiative).toEqual({ base: 2, mod: 0 });
+        expect(await readInitiative(page, id)).toMatchObject({ base: 2, mod: 0, value: 4 });
       }
 
       const scene = await readStored(page, "Scene", sceneId);
-      expect(scene.tokens[0].delta.system.initiative).toEqual({ manual: -1, mod: 0 });
+      expect(scene.tokens[0].delta.system.initiative).toEqual({ base: -1, mod: 0 });
       const tokenValue = await page.evaluate(
         (sceneId) => game.scenes.get(sceneId).tokens.get("initToken0000001").actor.system.initiative.value,
         sceneId,
