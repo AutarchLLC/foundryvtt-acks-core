@@ -442,6 +442,7 @@ src/module/migration/migration-util.mjs
 |--------|-------------|
 | `static markPropertyForDeletion(obj, key)` | Marks a property for DB deletion with a `ForcedDeletion`. Supports dot-notation keys. No-op if the property does not exist. |
 | `static withoutDeletions(data)` | Deep copy of `data` without the keys marked for deletion. The runner uses it to build the `system` it writes. |
+| `static retargetEffects(effects, oldKey, newKey, { phase })` | Points the changes of stored effects at another key, for a field that has moved. With `phase`, only the changes of that phase or stored without one. |
 | `static async fetchStoredSources(documentName, pack)` | Stored data of every document in a world collection (or compendium pack), read from the server, by id. |
 
 ### `MigrationList`

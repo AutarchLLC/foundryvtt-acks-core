@@ -80,7 +80,7 @@ function expectNoLegacyActorFields(system) {
  */
 async function expectMigratedActors(page) {
   const character = await readStored(page, "Actor", LEGACY_CHARACTER._id);
-  expect(character.system.ac).toEqual({ value: 6, mod: 1 });
+  expect(character.system.ac).toEqual({ mod: 1 });
   expect(character.system.attack).toEqual({ throw: 7, mod: { melee: 2, missile: 1 } });
   expect(character.system.saves).toMatchObject({
     paralysis: { value: 11 },
@@ -99,7 +99,7 @@ async function expectMigratedActors(page) {
   expect(languages.sort()).toEqual(["Common", "Lost Tongue"]);
 
   const monster = await readStored(page, "Actor", LEGACY_MONSTER._id);
-  expect(monster.system.ac).toEqual({ value: 4, mod: 0 });
+  expect(monster.system.ac).toEqual({ base: 4, mod: 0 });
   expect(monster.system.attack.throw).toBe(5);
   expect(monster.system.saves).toMatchObject({ blast: { value: 12 }, implements: { value: 14 } });
   expectNoLegacyActorFields(monster.system);
@@ -166,7 +166,7 @@ test.describe("migration runner", () => {
     await migrateWorldFrom(page, 5);
 
     const monster = await readStored(page, "Actor", LEGACY_MONSTER._id);
-    expect(monster.system.ac).toEqual({ value: 2, mod: 0 });
+    expect(monster.system.ac).toEqual({ base: 2, mod: 0 });
     expect(monster.system).not.toHaveProperty("aac");
     expect(monster.system.attack.throw).toBe(5);
   });
@@ -215,7 +215,7 @@ test.describe("migration runner", () => {
 
       const scene = await readStored(page, "Scene", sceneId);
       const delta = scene.tokens.find((t) => t._id === tokenId).delta;
-      expect(delta.system.ac).toEqual({ value: 9, mod: 0 });
+      expect(delta.system.ac).toEqual({ base: 9, mod: 0 });
       expect(delta.system.attack).toEqual({ throw: 3 });
       expect(delta.system).not.toHaveProperty("aac");
       expect(delta.system).not.toHaveProperty("thac0");
@@ -224,7 +224,7 @@ test.describe("migration runner", () => {
       expect(club.system.bonus).toEqual({ attack: 2, damage: 0 });
 
       const packed = await readStored(page, "Actor", LEGACY_CHARACTER._id, packId);
-      expect(packed.system.ac).toEqual({ value: 6, mod: 1 });
+      expect(packed.system.ac).toEqual({ mod: 1 });
       expect(packed.system.attack.throw).toBe(7);
       expect(packed.system.saves).toMatchObject({ blast: { value: 9 }, implements: { value: 13 } });
       expectNoLegacyActorFields(packed.system);

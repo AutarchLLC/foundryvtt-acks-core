@@ -111,16 +111,21 @@ export default class ActorCommonTemplate {
   }
 
   /**
-   * Ascending Armor Class
-   * @return {{ac: *}}
+   * Ascending Armor Class:
+   * - `base`: a monster's stat block AC, typed on its sheet. A character has none: its base is not persisted, so it is
+   *   0 before Active Effects;
+   * - `mod`: the Armor Class modifier, set via Actor Tweaks and changed by Active Effects such as Conditions;
+   * - `value`: the total, derived by each actor type and never stored.
+   * @param {object} [options]
+   * @param {boolean} [options.persisted=true]  Store the base
+   * @return {{ac: SchemaField}}
    */
-  static get ac() {
+  static ac({ persisted = true } = {}) {
     return {
       ac: new SchemaField({
-        // AC Value
-        value: new NumberField({ initial: 0 }),
-        // AC bonus modifier, set via Actor Tweaks and changed by Active Effects such as Conditions
+        base: new NumberField({ required: true, nullable: false, initial: 0, persisted }),
         mod: new NumberField({ initial: 0 }),
+        value: new NumberField({ required: true, nullable: false, initial: 0, persisted: false }),
       }),
     };
   }
@@ -133,6 +138,23 @@ export default class ActorCommonTemplate {
     if (source.aac !== undefined && source.ac === undefined) {
       source.ac = source.aac;
     }
+  }
+
+  /**
+   * Copy a monster's stored `ac.value`, its stat block AC, to `ac.base`, in place (#316). An empty AC becomes 0, which
+   * gives the same total. A base that is already there is kept.
+   * @param {object} source  Monster system source data. Mutated.
+   * @param {object} [options]
+   * @param {boolean} [options.stored]  Whether the source is stored data. By default it is if it has a schema version or
+   *   the older `aac`. Update data has neither: its `ac.value` is the derived total, and must not become the base.
+   */
+  static migrateAcValueToBase(
+    source,
+    { stored = source._schemaVersion !== undefined || source.aac !== undefined } = {},
+  ) {
+    const ac = source.ac;
+    if (!stored || !ac || ac.base !== undefined || ac.value === undefined) return;
+    ac.base = Number(ac.value) || 0;
   }
 
   /**

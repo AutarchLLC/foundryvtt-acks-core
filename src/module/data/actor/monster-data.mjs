@@ -33,8 +33,8 @@ import {
 /**
  * Monster Data Model
  *
- * Derived properties (not part of the stored schema, or overwritten in memory):
- * @property {number} ac.value  Armor Class: the stat block AC as stored, plus the DEX modifier and `ac.mod`
+ * Derived properties (never stored):
+ * @property {number} ac.value  Armor Class: the stat block AC `ac.base`, the DEX modifier and `ac.mod`
  */
 export default class MonsterData extends ActorBaseData {
   /**
@@ -63,7 +63,7 @@ export default class MonsterData extends ActorBaseData {
       ...ActorCommonTemplate.retainer,
       ...ActorCommonTemplate.hp,
       ...hitDiceField(),
-      ...ActorCommonTemplate.ac,
+      ...ActorCommonTemplate.ac(),
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
@@ -111,12 +111,12 @@ export default class MonsterData extends ActorBaseData {
   }
 
   /**
-   * The DEX modifier and `ac.mod` (its stored value and Active Effects) add to the stat block AC.
+   * Armor Class from the stat block AC, the DEX modifier and `ac.mod`.
    * @override
    * @protected
    */
   _prepareTypeData() {
-    this.ac.value += this.scores.dex.mod + this.ac.mod;
+    this.ac.value = this.ac.base + this.scores.dex.mod + this.ac.mod;
   }
 
   /** @override */
@@ -231,6 +231,8 @@ export default class MonsterData extends ActorBaseData {
     migrateLoyaltyToBase(source);
     // Migration 21: morale value → its base
     migrateMoraleToBase(source);
+    // Migration 24: stat block AC `ac.value` → `ac.base`; the total is dropped by the schema
+    ActorCommonTemplate.migrateAcValueToBase(source);
 
     return super.migrateData(source);
   }

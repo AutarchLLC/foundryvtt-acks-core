@@ -22,8 +22,9 @@ import { ATTACK_TYPE, CREATURE_TYPE, ITEM_TYPE } from "../../constants.mjs";
 /**
  * Character Data Model
  *
- * Derived properties (not part of the stored schema, or overwritten in memory):
- * @property {number} ac.value  Armor Class: equipped armor and shields, DEX modifier and `ac.mod`
+ * Derived properties (never stored):
+ * @property {number} ac.base  Always 0, but Active Effects can change it
+ * @property {number} ac.value  Armor Class: `ac.base`, equipped armor and shields, the DEX modifier and `ac.mod`
  * @property {number} ac.naked  Armor Class without armor or shield (the DEX modifier)
  * @property {number} ac.shield  Armor Class from equipped shields
  * @property {number} encumbrance.normalLoad6  Normal Load: never stored, but Active Effects can change it
@@ -48,7 +49,8 @@ export default class CharacterData extends ActorBaseData {
       ...ActorCommonTemplate.retainer,
       ...ActorCommonTemplate.hp,
       ...hitDiceField(),
-      ...ActorCommonTemplate.ac,
+      // Armor Class: no base of its own, it comes from armor; house rules change it with Active Effects
+      ...ActorCommonTemplate.ac({ persisted: false }),
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
@@ -139,19 +141,20 @@ export default class CharacterData extends ActorBaseData {
   }
 
   /**
-   * Armor Class from equipped armor and shields. An armor without an AC value (e.g. a helmet) adds 0.
+   * Armor Class from the base, equipped armor and shields, the DEX modifier and `ac.mod`. An armor without
+   * an AC value (e.g. a helmet) adds 0.
    */
   #prepareAC() {
-    let baseAC = 0;
+    let armorAC = 0;
     let shieldAC = 0;
     this.ac.naked = this.scores.dex.mod;
     for (const item of this.parent.items) {
       if (item.type !== ITEM_TYPE.ARMOR || !item.system.equipped) continue;
       const ac = item.system.ac.value ?? 0;
       if (item.system.type === "shield") shieldAC += ac;
-      else baseAC += ac;
+      else armorAC += ac;
     }
-    this.ac.value = baseAC + this.scores.dex.mod + shieldAC + this.ac.mod;
+    this.ac.value = this.ac.base + armorAC + shieldAC + this.scores.dex.mod + this.ac.mod;
     this.ac.shield = shieldAC;
   }
 
