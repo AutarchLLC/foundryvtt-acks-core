@@ -1,4 +1,4 @@
-/* global acksCssStyleDiff, acksCssUsage, canvas, document, foundry, game, getComputedStyle, ui */
+/* global acksCssStyleDiff, acksCssUsage, canvas, foundry, game, ui */
 /**
  * CSS coverage tour. Not a regular test: run it by hand when cleaning up the system stylesheets.
  *

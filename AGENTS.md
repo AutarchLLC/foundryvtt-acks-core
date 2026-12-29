@@ -87,7 +87,7 @@ Always refer to them via `ACTOR_TYPE` / `ITEM_TYPE` from `constants.mjs`, not st
 ```bash
 npm install
 npm run build          # clean → rollup+terser (dist/acks.mjs) → postcss/autoprefixer (dist/styles/)
-npm run lint           # eslint ./src
+npm run lint           # eslint: src, e2e and scripts
 npm run format:check   # prettier, whole repo
 npm run format:fix
 ```

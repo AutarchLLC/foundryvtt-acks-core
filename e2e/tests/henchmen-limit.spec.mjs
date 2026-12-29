@@ -1,4 +1,4 @@
-/* global game, getComputedStyle */
+/* global game */
 import { createActor, dialog, expect, openActorSheetTab, test } from "../support/foundry.mjs";
 import { hire, startHire } from "../support/hirelings.mjs";
 
