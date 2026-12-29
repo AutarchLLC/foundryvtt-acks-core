@@ -354,7 +354,7 @@
 /**
  * How to pay an exact amount.
  * @typedef {Object} TCoinPayment
- * @property {Map<string, number>} quantities - How many coins of each Money entry are left, by its id
+ * @property {Map<string, number>} remaining - How many coins of each Money entry are left, by its id
  * @property {string|null} broken - Id of the Money entry one coin of which is broken into change, if any
  * @property {{id: string, quantity: number}[]} change - The coins returned for the broken one, the largest first
  */

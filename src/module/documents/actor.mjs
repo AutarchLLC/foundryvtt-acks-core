@@ -6,7 +6,7 @@ import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
-import { planPayment } from "../money/wage-payment.mjs";
+import { planPayment } from "../money/coin-payment.mjs";
 import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builder.mjs";
 import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
 import { getTargetLabels } from "../throw/target-visibility.mjs";
@@ -498,16 +498,15 @@ export default class AcksActor extends Actor {
     }
 
     const wages = this.getTotalWages();
-    if (wages > this.getTotalMoneyGC()) {
+    // In whole copper pieces: in gp, fractions leave floating-point leftovers
+    const owed = Math.round(wages * 100);
+    if (owed > Math.round(this.getTotalMoneyGC() * 100)) {
       ui.notifications.error(game.i18n.localize("ACKS.error.NotEnoughMoney"));
       return;
     }
 
-    const coins = this.items
-      .filter((i) => i.type === ITEM_TYPE.MONEY)
-      .map((i) => ({ id: i.id, value: i.system.coppervalue, quantity: i.system.quantity }));
-    // In whole copper pieces: in gp, fractions leave floating-point leftovers
-    const payment = planPayment(coins, Math.round(wages * 100));
+    const coins = this.#getCarriedCoins();
+    const payment = planPayment(coins, owed);
     if (!payment) {
       ui.notifications.error("ACKS.error.NoCoinsForChange", { format: { wages: String(wages), name: this.name } });
       return;
@@ -522,20 +521,30 @@ export default class AcksActor extends Actor {
       });
       if (!isAccepted) return;
       // The coins may have changed while the dialog was open: then the offer no longer holds
-      if (coins.some(({ id, quantity }) => this.items.get(id)?.system.quantity !== quantity)) {
+      if (!foundry.utils.equals(coins, this.#getCarriedCoins())) {
         return this.payWages();
       }
     }
 
     const updates = coins
-      .filter(({ id, quantity }) => payment.quantities.get(id) !== quantity)
-      .map(({ id }) => ({ _id: id, "system.quantity": payment.quantities.get(id) }));
+      .filter(({ id, quantity }) => payment.remaining.get(id) !== quantity)
+      .map(({ id }) => ({ _id: id, "system.quantity": payment.remaining.get(id) }));
     await this.updateEmbeddedDocuments("Item", updates);
 
     await ChatMessage.create({
       content: game.i18n.format("ACKS.messages.PayWages", { name: this.name, value: wages }),
       speaker: ChatMessage.getSpeaker({ actor: this }),
     });
+  }
+
+  /**
+   * The Carried coins of every Money entry, in the order the sheet lists entries of equal value.
+   * @return {TCoins[]}
+   */
+  #getCarriedCoins() {
+    return this.items
+      .filter((i) => i.type === ITEM_TYPE.MONEY)
+      .map((i) => ({ id: i.id, value: i.system.coppervalue, quantity: i.system.quantity }));
   }
 
   getTotalMoneyGC() {

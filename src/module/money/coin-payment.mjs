@@ -23,9 +23,9 @@ export function planPayment(coins, amount) {
   values = values.map((value) => value / unit);
 
   const quantities = sorted.map((coin) => coin.quantity);
-  const toResult = (after, broken = null, change = []) => ({
-    quantities: new Map(sorted.map((coin, index) => [coin.id, after[index]])),
-    broken: broken === null ? null : sorted[broken].id,
+  const toResult = (remaining, broken = null, change = []) => ({
+    remaining: new Map(sorted.map((coin, index) => [coin.id, remaining[index]])),
+    broken: broken?.id ?? null,
     change: change.flatMap((quantity, index) => (quantity > 0 ? [{ id: sorted[index].id, quantity }] : [])),
   });
 
@@ -42,11 +42,11 @@ export function planPayment(coins, amount) {
     .map((value, index) => ({ value, index }))
     .filter(({ value, index }) => remaining[index] > 0 && value > rest)
     .sort((a, b) => a.value - b.value);
-  for (const { value, index: broken } of breakable) {
+  for (const { value, index: brokenIndex } of breakable) {
     const change = findChange(values, value - rest);
     if (!change) continue;
-    const after = remaining.map((quantity, index) => quantity + change[index] - (index === broken ? 1 : 0));
-    return toResult(after, broken, change);
+    const after = remaining.map((quantity, index) => quantity + change[index] - (index === brokenIndex ? 1 : 0));
+    return toResult(after, sorted[brokenIndex], change);
   }
   return null;
 }
