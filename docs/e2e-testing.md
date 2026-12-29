@@ -34,6 +34,17 @@ npx playwright show-report playwright-report
 `--reporter=line` replaces the default list and HTML reporters for that run, so it also skips writing the
 HTML report. Use it when the output is read by a script or an agent.
 
+While working, run only the specs your change affects. Run the full suite (about 10 minutes) once, before
+committing.
+
+When you pipe the output in Bash, run `set -o pipefail` first. Without it the pipeline returns the exit code of
+its last command (`grep`, `tail`, …), so a run with failed tests can look successful:
+
+```bash
+set -o pipefail
+npm run test:e2e -- --reporter=line | tail -n 40
+```
+
 Playwright starts the test server itself and stops it at the end. Failed tests keep a trace and a
 screenshot in `test-results/` (`npx playwright show-trace <trace.zip>`).
 
@@ -64,6 +75,8 @@ Tests live in `e2e/tests/*.spec.mjs` and import `test` / `expect` from `e2e/supp
 - `page` is a GM page in a freshly reset world: no scenes, world actors, items, chat messages or combats,
   no open sheets, dialogs, token HUD or notifications. World settings are not reset: a test that changes one restores it. The login is shared by all tests, because joining takes a few seconds.
 - A test fails if the page throws an uncaught exception, even when its own assertions pass.
+- An action such as a click fails after 10 s (`actionTimeout`), and so does a `page.waitForFunction()` without
+  its own `timeout`. If a wait legitimately needs longer, pass `timeout` to that call.
 - Helpers: `createActor`, `openActorSheet`, `dialog(page, title)`, `latestChatMessage`.
 - `placeToken(page, actorId, { token, scene })` puts a token on the viewed scene and waits for the canvas
   to draw it. The first call in a test creates and views a scene. Use it instead of creating scenes by hand:

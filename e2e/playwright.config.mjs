@@ -15,6 +15,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { outputFolder: "../playwright-report", open: "never" }]],
   use: {
+    // Without it, a click on a missing element waits for the whole test timeout.
+    // It is also the default for page.waitForFunction(): give a slower wait its own timeout.
+    actionTimeout: 10_000,
     ...devices["Desktop Chrome"],
     channel: env.browserChannel || undefined,
     baseURL: env.baseURL,
