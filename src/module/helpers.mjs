@@ -35,10 +35,6 @@ export const registerHelpers = async function () {
     return parseInt(lh) + parseInt(rh);
   });
 
-  Handlebars.registerHelper("mult", function (lh, rh) {
-    return parseFloat(lh) * parseFloat(rh);
-  });
-
   Handlebars.registerHelper("encumbranceLevelLabel", function (level) {
     return game.i18n.localize(ENCUMBRANCE_LEVEL_CHOICES[level] ?? "");
   });

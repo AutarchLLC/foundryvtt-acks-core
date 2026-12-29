@@ -462,7 +462,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
     await this._prepareItems(context);
 
     context.totalMoneyGC = this.actor.getTotalMoneyGC();
-    context.moneyEncumbrance = this.actor.system.getTotalMoneyEncumbrance();
+    context.moneyStones = this.actor.system.getMoneyStones();
     context.showCoins = this._alwaysShowCoins || context.owned.money.length > 0;
 
     context.isNew = this.actor.isNew();

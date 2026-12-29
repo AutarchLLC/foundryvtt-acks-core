@@ -15,7 +15,7 @@ import {
 import SavingThrowsTemplate from "../actor/templates/saving-throws.mjs";
 import WeaponCustomTagsTemplate from "./templates/weapon-custom-tags-template.mjs";
 import DamageField from "./fields/damage-field.mjs";
-import ItemBaseData from "./item-base-data.mjs";
+import PhysicalItemData from "./physical-item-data.mjs";
 import createSaveChatButton from "./templates/save-chat-button.mjs";
 
 /**
@@ -24,7 +24,7 @@ import createSaveChatButton from "./templates/save-chat-button.mjs";
  * @see https://foundryvtt.wiki/en/development/api/DataModel
  * @see https://foundryvtt.com/article/system-data-models/
  */
-export default class WeaponData extends ItemBaseData {
+export default class WeaponData extends PhysicalItemData {
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override

@@ -313,10 +313,10 @@ export default class ActorBaseData extends BaseDataModel {
     for (const item of this.parent.items) {
       const isClothing = item.type === ITEM_TYPE.ITEM && item.system.subtype === "clothing";
       if (PHYSICAL_ITEM_TYPES.includes(item.type) && !isClothing) {
-        value6 += item.system.weight6 * item.system.quantity;
+        value6 += item.system.totalWeight6;
       }
     }
-    return value6 + this.getTotalMoneyEncumbrance().stone * 6;
+    return value6 + this.getMoneyStones() * 6;
   }
 
   /**
@@ -394,18 +394,16 @@ export default class ActorBaseData extends BaseDataModel {
   }
 
   /**
-   * Encumbrance of carried coins: every 1,000 coins weigh 1 stone, the rest count as items (1 per 166 coins).
-   * @return {{stone: number, item: number}}
+   * Encumbrance of Carried Money in whole stones: every full 1,000 coins weigh 1 stone, the rest nothing.
+   * @return {number}
    */
-  getTotalMoneyEncumbrance() {
+  getMoneyStones() {
     let total = 0;
     for (const item of this.parent.items) {
       if (item.type === ITEM_TYPE.MONEY) {
         total += item.system.quantity;
       }
     }
-    const nbStone = Math.floor(total / 1000);
-    const nbItems = Math.ceil((total - nbStone * 1000) / 166);
-    return { stone: nbStone, item: nbItems };
+    return Math.floor(total / 1000);
   }
 }
