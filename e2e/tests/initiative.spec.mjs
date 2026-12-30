@@ -119,19 +119,62 @@ test.describe("initiative rolls", () => {
     });
     await placeToken(page, quickId);
     await placeToken(page, slowId, { token: { x: 500 } });
-    await page.evaluate(async () => {
+    const bonuses = await page.evaluate(async () => {
       const scene = game.scenes.viewed;
       const combat = await game.combats.documentClass.create({ scene: scene.id });
       await combat.createEmbeddedDocuments(
         "Combatant",
         scene.tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id })),
       );
-      combat.manageGroup(scene.tokens.contents);
+      await combat.manageGroup(scene.tokens.contents);
+      return combat.getFlag("acks", "groups").map((group) => group.initiativeBonus);
     });
-    // manageGroup doesn't wait for the flag to be saved
-    await expect
-      .poll(() => page.evaluate(() => game.combat?.getFlag("acks", "groups")?.map((group) => group.initiativeBonus)))
-      .toEqual([-2]);
+    expect(bonuses).toEqual([-2]);
+  });
+});
+
+test.describe("combat groups", () => {
+  /**
+   * Put four tokens in one combat, then group them as told, waiting for each group before making the next.
+   * @param {import("@playwright/test").Page} page
+   * @param {number[][]} groupings - the tokens of each group, as indices from 0 to 3
+   * @returns {Promise<number[][]>} the tokens of each stored group, as the same indices
+   */
+  async function createGroups(page, groupings) {
+    const actorId = await createActor(page, { name: "Orc", type: "monster" });
+    const tokenIds = [];
+    for (let i = 0; i < 4; i++) tokenIds.push(await placeToken(page, actorId, { token: { x: 200 + 200 * i } }));
+    return page.evaluate(
+      async ({ tokenIds, groupings }) => {
+        const scene = game.scenes.viewed;
+        const combat = await game.combats.documentClass.create({ scene: scene.id });
+        await combat.createEmbeddedDocuments(
+          "Combatant",
+          tokenIds.map((tokenId) => ({ tokenId, sceneId: scene.id })),
+        );
+        for (const indices of groupings) {
+          await combat.manageGroup(indices.map((index) => scene.tokens.get(tokenIds[index])));
+        }
+        return combat.getFlag("acks", "groups").map(({ tokens }) => tokens.map((id) => tokenIds.indexOf(id)));
+      },
+      { tokenIds, groupings },
+    );
+  }
+
+  test("groups made one after another are all stored", async ({ page }) => {
+    const groups = [
+      [0, 1],
+      [2, 3],
+    ];
+    expect(await createGroups(page, groups)).toEqual(groups);
+  });
+
+  test("a regrouped token leaves its old group, which goes when fewer than two are left", async ({ page }) => {
+    const groups = [
+      [0, 1],
+      [1, 2, 3],
+    ];
+    expect(await createGroups(page, groups)).toEqual([[1, 2, 3]]);
   });
 });
 
