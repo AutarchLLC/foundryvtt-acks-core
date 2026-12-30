@@ -10,8 +10,17 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 /** Local, per-machine config file (gitignored). */
 export const CONFIG_FILE = path.join(ROOT, "e2e", "foundry.config.json");
 
-/** Throwaway Foundry user data folder (gitignored), rebuilt on every start. */
-export const DATA_ROOT = path.join(ROOT, ".foundry-test");
+/**
+ * Throwaway Foundry user data folder (gitignored), rebuilt on every start.
+ * scripts/e2e-parallel.mjs sets FOUNDRY_TEST_DATA_PATH to give each of its servers its own folder.
+ */
+export const DATA_ROOT = path.resolve(process.env.FOUNDRY_TEST_DATA_PATH ?? path.join(ROOT, ".foundry-test"));
+
+/**
+ * Folder the test server loads as the system. scripts/e2e-parallel.mjs sets FOUNDRY_TEST_SYSTEM_PATH to
+ * a folder with its own copy of the packs, because only one server can open a LevelDB pack.
+ */
+export const SYSTEM_DIR = path.resolve(process.env.FOUNDRY_TEST_SYSTEM_PATH ?? path.join(ROOT, "src"));
 
 /** Id of the test world created inside DATA_ROOT. */
 export const WORLD_ID = "acks-e2e";

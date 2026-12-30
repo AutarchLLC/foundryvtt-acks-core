@@ -15,7 +15,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { compilePack } from "@foundryvtt/foundryvtt-cli";
-import { DATA_ROOT, ROOT, WORLD_ID, resolveFoundryEnv } from "./foundry-env.mjs";
+import { DATA_ROOT, ROOT, SYSTEM_DIR, WORLD_ID, resolveFoundryEnv } from "./foundry-env.mjs";
 
 const FIXTURE_DIR = path.join(ROOT, "e2e", "fixtures", "world");
 
@@ -57,23 +57,22 @@ if (!(await isPortInUse(env.port))) {
   fs.rmSync(path.join(configDir, "options.json.lock"), { recursive: true, force: true });
 }
 
-// Link the system to this checkout's src/ (a junction needs no admin rights on Windows).
-const srcDir = path.join(ROOT, "src");
+// Link the system, normally this checkout's src/ (a junction needs no admin rights on Windows).
 let linkTarget;
 try {
   linkTarget = fs.realpathSync(systemLink);
 } catch {
   linkTarget = undefined;
 }
-if (linkTarget !== fs.realpathSync(srcDir)) {
+if (linkTarget !== fs.realpathSync(SYSTEM_DIR)) {
   fs.rmSync(systemLink, { recursive: true, force: true });
-  fs.symlinkSync(srcDir, systemLink, "junction");
+  fs.symlinkSync(SYSTEM_DIR, systemLink, "junction");
 }
 
 if (!keepWorld || !fs.existsSync(worldDir)) {
   fs.rmSync(worldDir, { recursive: true, force: true });
   fs.mkdirSync(worldDir, { recursive: true });
-  const system = JSON.parse(fs.readFileSync(path.join(srcDir, "system.json"), "utf8"));
+  const system = JSON.parse(fs.readFileSync(path.join(SYSTEM_DIR, "system.json"), "utf8"));
   const { release } = JSON.parse(fs.readFileSync(path.join(path.dirname(env.mainScript), "package.json"), "utf8"));
   const world = {
     id: WORLD_ID,

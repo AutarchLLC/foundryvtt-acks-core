@@ -122,6 +122,7 @@ They need a local licensed Foundry install configured in `e2e/foundry.config.jso
 ```bash
 npm run test:e2e        # starts a throwaway Foundry server (.foundry-test/, world acks-e2e) and runs e2e/tests
 npm run test:e2e -- e2e/tests/<name>.spec.mjs --reporter=line   # one spec, compact output
+node scripts/e2e-parallel.mjs   # the full suite, split over 4 servers at once (~5 min instead of ~13)
 npm run foundry:test    # start that server by hand (http://localhost:30001; join as Gamemaster, no password)
 ```
 

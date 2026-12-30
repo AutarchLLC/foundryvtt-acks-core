@@ -1,3 +1,4 @@
+import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 import { ROOT, resolveFoundryEnv } from "./scripts/foundry-env.mjs";
 
@@ -31,7 +32,8 @@ export default defineConfig({
     cwd: ROOT,
     url: `${env.baseURL}/join`,
     // Reuse a server started with `npm run foundry:test`, so you can watch the world while tests run.
-    reuseExistingServer: true,
+    // A shard of scripts/e2e-parallel.mjs must use the server it starts, never one that took its port.
+    reuseExistingServer: !process.env.FOUNDRY_TEST_DATA_PATH,
     timeout: 120_000,
     stdout: "ignore",
     stderr: "pipe",

@@ -34,8 +34,8 @@ npx playwright show-report playwright-report
 `--reporter=line` replaces the default list and HTML reporters for that run, so it also skips writing the
 HTML report. Use it when the output is read by a script or an agent.
 
-While working, run only the specs your change affects. Run the full suite (about 10 minutes) once, before
-committing.
+While working, run only the specs your change affects. Run the full suite once, before committing, with the
+parallel runner below: one after another, the tests take about 13 minutes.
 
 When you pipe the output in Bash, run `set -o pipefail` first. Without it the pipeline returns the exit code of
 its last command (`grep`, `tail`, …), so a run with failed tests can look successful:
@@ -47,6 +47,26 @@ npm run test:e2e -- --reporter=line | tail -n 40
 
 Playwright starts the test server itself and stops it at the end. Failed tests keep a trace and a
 screenshot in `test-results/` (`npx playwright show-trace <trace.zip>`).
+
+### The full suite in parallel
+
+```bash
+node scripts/e2e-parallel.mjs     # 4 shards, about 5 minutes
+node scripts/e2e-parallel.mjs 2   # fewer shards for a slower machine
+```
+
+The tests of one world share one login, so `workers` in `e2e/playwright.config.mjs` must stay 1. The script instead
+starts several Playwright shards, each with its own Foundry server, data folder and port (30011 and up):
+
+- It tests the working tree, including uncommitted and untracked files. Don't edit files while it runs.
+- Each server loads `src/` through links, with its own copy of the compiled packs. The script stops if a
+  Foundry server has the packs of this checkout open: close that server first.
+- It ends with a summary of every failed test and its error. The exit code is 1 if a test fails, or if a shard
+  fails or runs no test.
+- `test-results/` keeps, for each shard, the log (`shard-<n>.log`), the JSON report (`shard-<n>.json`) and the
+  traces and screenshots of failed tests (`shard-<n>/`). It doesn't write the HTML report.
+- The servers' folders in `.foundry-test/shards/` are deleted at the end. After a killed run, the next run
+  deletes them.
 
 ## The test server
 
