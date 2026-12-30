@@ -28,7 +28,6 @@ export const preloadHandlebarsTemplates = async function () {
     [HB_PARTIAL_NAME.BASE_HEALING_RATE_INPUT]: "systems/acks/templates/actors/v2/partials/base-healing-rate-input.hbs",
     [HB_PARTIAL_NAME.EMPLOYER_INPUTS]: "systems/acks/templates/actors/v2/partials/employer-inputs.hbs",
     [HB_PARTIAL_NAME.EXPERIENCE_INPUTS]: "systems/acks/templates/actors/v2/partials/experience-inputs.hbs",
-    [HB_PARTIAL_NAME.INITIATIVE_INPUT]: "systems/acks/templates/actors/v2/partials/initiative-input.hbs",
     [HB_PARTIAL_NAME.BASE_TOTAL_INPUT]: "systems/acks/templates/actors/v2/partials/base-total-input.hbs",
     [HB_PARTIAL_NAME.SENSE_FAMILY]: "systems/acks/templates/actors/v2/partials/sense-family.hbs",
     [HB_PARTIAL_NAME.ATTACK_ROUTINES]: "systems/acks/templates/actors/v2/partials/attack-routines.hbs",

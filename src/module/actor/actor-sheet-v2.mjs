@@ -603,14 +603,20 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   }
 
   /**
-   * Prepare the INIT control: the manual modifier to edit, and the signed total with its breakdown for the tooltip.
-   * @return {{manual: number, total: string, tooltip: string}}
+   * Prepare the Initiative control. Its label does not roll: the combat tracker does.
+   * @return {TBaseTotalControl}
    * @protected
    */
   _prepareInitiative() {
-    const { manual, value } = this.actor.system.initiative;
-    const tooltip = ACKSActorSheetV2.#modifiersTooltip(this.actor.system.getInitiativeModifiers());
-    return { manual, total: ModifiedFormula.toSignedValue(value), tooltip };
+    return this.#prepareBaseTotal("initiative", this.actor.system.getInitiativeModifiers(), {
+      key: "initiative",
+      label: "ACKS.InitiativeShort",
+      labelHint: "ACKS.Initiative",
+      rollable: false,
+      grow: false,
+      baseHint: "ACKS.initiative.baseHint",
+      totalLabel: "ACKS.Initiative",
+    });
   }
 
   /**
@@ -622,22 +628,17 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
   _prepareMorale() {
     const { system } = this.actor;
     const { hasMorale, isMindless } = system;
-    return {
+    return this.#prepareBaseTotal("details.morale", system.getMoraleModifiers(), {
       key: "morale",
       label: "ACKS.details.morale",
       action: "rollMorale",
       rollable: hasMorale,
-      name: "system.details.morale.base",
-      base: system._source.details.morale.base,
       placeholder: "",
       baseHint: isMindless ? "ACKS.morale.mindless" : "ACKS.morale.baseHint",
       disabled: isMindless,
-      total: ModifiedFormula.toSignedValue(system.details.morale.total),
       totalLabel: "ACKS.morale.total",
-      tooltip: hasMorale
-        ? ACKSActorSheetV2.#modifiersTooltip(system.getMoraleModifiers())
-        : game.i18n.localize("ACKS.morale.none"),
-    };
+      ...(hasMorale ? {} : { tooltip: game.i18n.localize("ACKS.morale.none") }),
+    });
   }
 
   /**
@@ -646,20 +647,35 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @protected
    */
   _prepareLoyalty() {
-    const { system } = this.actor;
-    return {
+    return this.#prepareBaseTotal("retainer.loyalty", this.actor.system.getLoyaltyModifiers(), {
       key: "loyalty",
       label: "ACKS.Loyalty",
       action: "rollLoyalty",
-      rollable: true,
-      name: "system.retainer.loyalty.base",
-      base: system._source.retainer.loyalty.base,
-      placeholder: "0",
       baseHint: "ACKS.loyalty.baseHint",
-      disabled: false,
-      total: ModifiedFormula.toSignedValue(system.retainer.loyalty.total),
       totalLabel: "ACKS.loyalty.total",
-      tooltip: ACKSActorSheetV2.#modifiersTooltip(system.getLoyaltyModifiers()),
+    });
+  }
+
+  /**
+   * Prepare the control of a score with a `base` and a `value` (ADR 0013). It edits the stored base, so what Active
+   * Effects add to it is never written back.
+   * @param {string} path  Path of the score under `system`
+   * @param {TNumValueWithLabel[]} modifiers  What makes up the total
+   * @param {Partial<TBaseTotalControl>} options  The rest of the control, and what differs from the defaults
+   * @return {TBaseTotalControl}
+   */
+  #prepareBaseTotal(path, modifiers, options) {
+    const { system } = this.actor;
+    return {
+      rollable: true,
+      grow: true,
+      name: `system.${path}.base`,
+      base: foundry.utils.getProperty(system._source, `${path}.base`),
+      placeholder: "0",
+      disabled: false,
+      total: ModifiedFormula.toSignedValue(foundry.utils.getProperty(system, `${path}.value`)),
+      tooltip: ACKSActorSheetV2.#modifiersTooltip(modifiers),
+      ...options,
     };
   }
 

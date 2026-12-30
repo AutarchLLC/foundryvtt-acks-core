@@ -13,7 +13,7 @@ export { Migration12EncounterCharacteristics } from "./m12-encounter-characteris
 export { Migration13StructuredHitDice } from "./m13-structured-hit-dice.mjs";
 export { Migration14MonsterEntry } from "./m14-monster-entry.mjs";
 export { Migration15BaseHealingRate } from "./m15-base-healing-rate.mjs";
-export { Migration16InitiativeManualModifier } from "./m16-initiative-manual-modifier.mjs";
+export { Migration16InitiativeBase } from "./m16-initiative-base.mjs";
 export { Migration17WageAsNumber } from "./m17-wage-as-number.mjs";
 export { Migration18EmployerLink } from "./m18-employer-link.mjs";
 export { Migration19MonsterExperience } from "./m19-monster-experience.mjs";

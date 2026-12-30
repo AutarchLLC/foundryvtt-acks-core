@@ -219,8 +219,8 @@ export default class MonsterData extends ActorBaseData {
     if (migrateBiographyToEntryNotes(source)) delete source.details.biography;
     // Migration 15: Base Healing Rate string → its hand-set formula
     migrateBaseHealingRate(source);
-    // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
-    ActorCommonTemplate.migrateInitiativeToManual(source);
+    // Migration 16: stored Initiative Modifier → the base; the stored total is dropped by the schema
+    ActorCommonTemplate.migrateInitiativeToBase(source);
     // Migration 17: wage text → a number of gp
     migrateWageText(source);
     // Migration 18: an empty or malformed Employer id → null; the stored henchmenList is dropped by the schema

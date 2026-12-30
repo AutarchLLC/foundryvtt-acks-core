@@ -161,6 +161,7 @@ check by hand with `npm run foundry:test`.
 | Task | Start here |
 |------|-----------|
 | Add an actor field | `src/module/data/actor/<type>-data.mjs` → `defineSchema()` |
+| Add a score (typed number plus modifiers) | `scoreFields()` in `src/module/data/actor/templates/score.mjs`; see `docs/adr/0013-*` |
 | Add an item type | `src/module/data/item/`, add to `ITEM_TYPE`, register in `acks.mjs` (`CONFIG.Item.dataModels`) |
 | Add a Handlebars helper | `src/module/helpers.mjs` |
 | Add a game setting | `src/module/settings.mjs` |

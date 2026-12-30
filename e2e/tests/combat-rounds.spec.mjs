@@ -26,7 +26,7 @@ async function startCombat(page, { round, turn }) {
   const tokenIds = [];
   for (const [index, name] of ["A", "B", "C"].entries()) {
     // The Initiative Modifiers keep the order when initiative is rolled again.
-    const system = { initiative: { manual: 60 - 20 * index } };
+    const system = { initiative: { base: 60 - 20 * index } };
     const actorId = await createActor(page, { name, type: "character", system });
     tokenIds.push(await placeToken(page, actorId, { token: { name, disposition: 1 } }));
   }

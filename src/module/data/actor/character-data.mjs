@@ -50,7 +50,7 @@ export default class CharacterData extends ActorBaseData {
       ...ActorCommonTemplate.hp,
       ...hitDiceField(),
       // Armor Class: no base of its own, it comes from armor; house rules change it with Active Effects
-      ...ActorCommonTemplate.ac({ persisted: false }),
+      ...ActorCommonTemplate.ac({ basePersisted: false }),
       ...ActorCommonTemplate.damage,
       ...ActorCommonTemplate.attack,
       ...ActorCommonTemplate.movement,
@@ -215,8 +215,8 @@ export default class CharacterData extends ActorBaseData {
     // Migration 15: the Base Healing Rate string the old code derived by itself → the default hand-set 1d3
     if (migrateBaseHealingRate(source, { reset: true })) delete source.fight?.healingrate;
 
-    // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
-    ActorCommonTemplate.migrateInitiativeToManual(source);
+    // Migration 16: stored Initiative Modifier → the base; the stored total is dropped by the schema
+    ActorCommonTemplate.migrateInitiativeToBase(source);
 
     // Migration 17: wage text → a number of gp
     migrateWageText(source);

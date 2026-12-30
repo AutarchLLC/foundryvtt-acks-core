@@ -247,9 +247,9 @@ test.describe("character scores", () => {
   test("the initiative box shows the rolled Initiative Modifier", async ({ page }) => {
     const shown = await page.evaluate(async () => {
       const actor = await Actor.implementation.create({ name: "Quick Fighter", type: "character" });
-      await actor.update({ "system.scores.dex.value": 16, "system.initiative.manual": 1 });
+      await actor.update({ "system.scores.dex.value": 16, "system.initiative.base": 1 });
       await actor.sheet.render({ force: true });
-      const value = actor.sheet.element.querySelector(".initiative .initiative__total")?.value;
+      const value = actor.sheet.element.querySelector('[data-control="initiative"] [data-total]')?.value;
       await actor.sheet.close();
       return { value, dexMod: actor.system.scores.dex.mod, initiative: actor.system.initiative.value };
     });

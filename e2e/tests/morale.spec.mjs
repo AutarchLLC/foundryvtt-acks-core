@@ -41,7 +41,7 @@ const updateActor = (page, id, changes) =>
     [id, changes],
   );
 
-const total = (page, id) => page.evaluate((id) => game.actors.get(id).system.details.morale.total, id);
+const total = (page, id) => page.evaluate((id) => game.actors.get(id).system.details.morale.value, id);
 const stored = async (page, id) => (await readStored(page, "Actor", id)).system.details.morale;
 
 const effect = (name, value, key = MOD) => ({ name, system: { changes: [{ key, type: "add", value }] } });
@@ -283,9 +283,9 @@ test.describe("the roll and the Hirelings list", () => {
       async ([id, tokenId, path]) => {
         const token = game.scenes.viewed.tokens.get(tokenId);
         await token.actor.update({ [path]: 3 });
-        const own = token.actor.system.details.morale.total;
+        const own = token.actor.system.details.morale.value;
         await token.actor.update({ [path]: null });
-        return [own, token.actor.system.details.morale.total, game.actors.get(id).system.details.morale.total];
+        return [own, token.actor.system.details.morale.value, game.actors.get(id).system.details.morale.value];
       },
       [id, tokenId, BASE],
     );

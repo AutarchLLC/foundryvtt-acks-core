@@ -129,7 +129,7 @@ export default class AcksActor extends Actor {
    */
   get #listedScores() {
     const { base, mod } = this.system.retainer.loyalty;
-    return `${base + mod}/${this.system.details.morale.total}`;
+    return `${base + mod}/${this.system.details.morale.value}`;
   }
 
   /**
@@ -383,8 +383,8 @@ export default class AcksActor extends Actor {
       ...hireling.toObject(),
       isOwner: hireling.isOwner,
       earnsExperience: hireling.system.earnsExperience,
-      loyaltyTotal: hireling.system.retainer.loyalty.total,
-      moraleTotal: hireling.system.details.morale.total,
+      loyaltyTotal: hireling.system.retainer.loyalty.value,
+      moraleTotal: hireling.system.details.morale.value,
     }));
   }
 
@@ -779,7 +779,7 @@ export default class AcksActor extends Actor {
     }
 
     const rollParts = ["2d6"];
-    rollParts.push(this.system.details.morale.total);
+    rollParts.push(this.system.details.morale.value);
 
     const data = {
       actor: this,
@@ -806,7 +806,7 @@ export default class AcksActor extends Actor {
 
   rollLoyalty(options = {}) {
     const rollParts = ["2d6"];
-    rollParts.push(this.system.retainer.loyalty.total);
+    rollParts.push(this.system.retainer.loyalty.value);
 
     const data = {
       actor: this,

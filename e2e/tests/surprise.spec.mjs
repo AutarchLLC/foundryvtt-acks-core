@@ -21,7 +21,7 @@ async function createCombat(page, combatants) {
       type: disposition === FRIENDLY ? "character" : "monster",
       system: {
         surprise: { avoidsurprise: avoid, surpriseothers: others },
-        initiative: { manual: initiative },
+        initiative: { base: initiative },
       },
     });
     tokenIds.push(await placeToken(page, actorId, { token: { name, disposition } }));

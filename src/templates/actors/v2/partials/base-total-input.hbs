@@ -1,16 +1,17 @@
 {{!--
-  Morale or Loyalty in an actor sheet header, laid out like the Initiative: the base to edit, next to the total the
-  label rolls with (read-only, signed), whose tooltip lists what makes it up. Without a total the label does not roll.
-  PARAMS: control - a TBaseTotalControl, from ACKSActorSheetV2#_prepareMorale or #_prepareLoyalty
+  Initiative, Morale or Loyalty on an actor sheet, laid out like an Attribute: the base to edit, next to the total
+  (read-only, signed), whose tooltip lists what makes it up. The label rolls with the total if the control is rollable.
+  PARAMS: control - a TBaseTotalControl, from ACKSActorSheetV2#_prepareInitiative, #_prepareMorale or #_prepareLoyalty
 --}}
-<div class="form-group flex-1" data-control="{{control.key}}">
+<div class="form-group{{#if control.grow}} flex-1{{/if}}" data-control="{{control.key}}">
   {{#if control.rollable}}
     <a class="rollable-header" data-action="{{control.action}}">
       <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
       <label class="rollable-header__label" for="{{@root.partId}}-{{control.key}}">{{localize control.label}}</label>
     </a>
   {{else}}
-    <label for="{{@root.partId}}-{{control.key}}">{{localize control.label}}</label>
+    <label for="{{@root.partId}}-{{control.key}}"
+           {{#if control.labelHint}}data-tooltip="{{localize control.labelHint}}"{{/if}}>{{localize control.label}}</label>
   {{/if}}
   <div class="form-fields attribute-value">
     <input type="text" name="{{control.name}}" value="{{control.base}}" id="{{@root.partId}}-{{control.key}}"

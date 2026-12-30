@@ -184,7 +184,7 @@ test.describe("armor class data", () => {
     await expect(input).toHaveValue("4");
     await expect(input).toHaveAttribute("data-tooltip", "Stat block AC. Total with all modifiers: 6");
 
-    await enter(page, id, sheet.locator('input[name="system.initiative.manual"]'), "2");
+    await enter(page, id, sheet.locator('input[name="system.initiative.base"]'), "2");
     expect((await readAC(page, id)).stored).toEqual({ base: 4, mod: 0 });
     await input.fill("7");
     await input.press("Tab");
