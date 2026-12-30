@@ -18,12 +18,13 @@ export function normalizeMessageMode(messageMode) {
 export async function createRollMessages(messages) {
   const cls = ChatMessage.implementation;
   const messageData = await Promise.all(
-    messages.map(async ({ template, context, rolls, speaker, messageMode }, index) => {
+    messages.map(async ({ template, context, rolls, speaker, messageMode, isSecret = false }, index) => {
       const data = {
         content: await foundry.applications.handlebars.renderTemplate(template, context),
         rolls,
         speaker: cls.getSpeaker(speaker),
       };
+      if (isSecret) data.flags = { acks: { isSecretRoll: true } };
       // only play one sound for the whole set
       if (index > 0) data.sound = null;
       // the mode is applied to each message, as the creation option would apply one mode to all of them

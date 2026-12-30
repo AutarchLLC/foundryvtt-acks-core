@@ -82,6 +82,7 @@
  * @property {Roll[]} rolls - Every evaluated roll on the card
  * @property {object} speaker - Who rolls, as `ChatMessage.getSpeaker` takes it
  * @property {string} messageMode - A key of CONFIG.ChatMessage.modes
+ * @property {boolean} [isSecret=false] - Whether users who don't receive a whispered roll don't learn of it at all
  */
 
 /**
@@ -360,6 +361,7 @@
  * @property {AcksActor} actor
  * @property {TRollDescription} description
  * @property {TRollOutcome} outcome - A success is not being surprised
+ * @property {boolean} isHidden - Whether players must not learn of the combatant
  * @property {boolean} isSurprised
  */
 

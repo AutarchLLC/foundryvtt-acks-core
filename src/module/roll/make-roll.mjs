@@ -79,7 +79,7 @@ export function describeRoll(
     formula: new ModifiedFormula(formula).addModifiers(modifiers).addModifiers(options.modifiers ?? []),
     includedModifiers,
     type,
-    // only a Throw has a Target Value
+    // the caller can replace the Target Value of a Throw, but not the number that other rolls stay at or under
     targetValue: type === ROLL_TYPE.ABOVE ? (options.targetValue ?? targetValue) : targetValue,
     outcomeLabels,
     table,
@@ -100,6 +100,8 @@ export function describeRoll(
 async function askRollDetails(description) {
   const details = await ACKSDialog.getRollDetails(description);
   if (!details) return null;
-  description.formula.addModifier(game.i18n.localize("ACKS.SitMod"), details.situational);
-  return { ...description, messageMode: details.messageMode };
+  const formula = new ModifiedFormula(description.formula.base)
+    .addModifiers(description.formula.modifiers)
+    .addModifier(game.i18n.localize("ACKS.SitMod"), details.situational);
+  return { ...description, formula, messageMode: details.messageMode };
 }

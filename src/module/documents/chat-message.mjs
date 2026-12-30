@@ -4,6 +4,19 @@ import { isSkipDialogKeyHeld } from "../util/skip-dialog.mjs";
 
 export default class ACKSChatMessage extends ChatMessage {
   /**
+   * Whether the message is listed for the current user. Foundry lists a whispered roll for everyone, as "privately
+   * rolled some dice". A secret roll is listed only for its author and recipients, so nobody else learns of it.
+   * @override
+   * @type {boolean}
+   */
+  get visible() {
+    if (this.getFlag("acks", "isSecretRoll") && this.whisper.length) {
+      return this.isAuthor || this.whisper.includes(game.user.id);
+    }
+    return super.visible;
+  }
+
+  /**
    * Render the HTML for the ChatMessage which should be added to the log
    * @override
    * @param {object} [options]             Additional options passed to the Handlebars template.

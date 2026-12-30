@@ -636,7 +636,7 @@ export const ROLL_TYPE = Object.freeze({
   ABOVE: "above",
   // try to roll less or equal to target number
   BELOW: "below",
-  // Attribute check: less or equal to target number; a natural 1 always succeeds and a natural 20 always fails
+  // Attribute check: at or under the score; a natural 1 always succeeds and a natural 20 always fails
   CHECK: "check",
 });
 

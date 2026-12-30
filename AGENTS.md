@@ -55,7 +55,7 @@ src/module/
                             index.mjs re-exports them (imported as `* as ACKSDialog`)
   throw/                  ← throws (d20 against a target value): AcksAttackThrow, its builder, resolution,
                             chat message, and whether the target's AC is shown
-  roll/                   ← every roll that posts to chat goes through makeRoll() (make-roll.mjs): describe the roll,
+  roll/                   ← rolls that post to chat go through makeRoll() (make-roll.mjs): describe the roll,
                             resolve it (roll-resolution.mjs: success rules, tables; posts nothing, reads no settings),
                             post it (roll-message.mjs, the one message writer). Also ModifiedFormula (formula +
                             labelled modifiers), AcksDamageRoll, and encounter rolls (an Encounter Entry's dice formula

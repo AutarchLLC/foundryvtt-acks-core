@@ -217,8 +217,14 @@ test.describe("surprise", () => {
     try {
       const player = await context.newPage();
       await joinWorld(player, "Player");
+      // Foundry lists a private roll as "privately rolled some dice"; that alone would give the ambush away.
+      const lurkerId = await page.evaluate(
+        () => game.messages.find((m) => m.speaker.alias === "Lurker" && /surprised/i.test(m.content)).id,
+      );
+      expect(await player.evaluate((id) => game.messages.get(id).visible, lurkerId)).toBe(false);
+      await expect(player.locator(`#chat .chat-log li[data-message-id="${lurkerId}"]`)).toHaveCount(0);
       const shown = await player.evaluate(async () => {
-        const messages = game.messages.filter((m) => m.rolls.length && /surprised/i.test(m.content));
+        const messages = game.messages.filter((m) => m.visible && /surprised/i.test(m.content));
         const elements = await Promise.all(messages.map((m) => m.renderHTML()));
         return elements.map((el) => el.textContent).join(" ");
       });

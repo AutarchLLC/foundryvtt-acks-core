@@ -9,7 +9,7 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 - Reaction and Loyalty cards show the real total. A total below 2 still counts as 2 in the table.
 - A Hit Dice roll below 1 shows what was rolled, with a note that the minimum is 1.
 - **Surprise** posts a card for each combatant, with its die and each modifier by name. Cards of hidden combatants, on
-  either side, go to the GM only.
+  either side, go to the GM only, and don't appear in players' chat at all. The other cards follow the GM's message mode.
 - The roll dialog offers Foundry's current message modes, and can't be confirmed with an invalid situational modifier.
 - Every roll attaches its dice to its chat message, so Foundry and modules such as Dice So Nice recognize it as a roll.
 - New names: "Morale Roll", "Reaction Roll", "Loyalty Roll", and "Climb Throw" instead of "Climb test".

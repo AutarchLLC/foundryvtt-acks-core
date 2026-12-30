@@ -108,7 +108,7 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
 
     for (const combatant of combatants) {
       const { actor, token } = combatant;
-      const isHidden = combatant.hidden || token?.hidden;
+      const isHidden = Boolean(combatant.hidden || token?.hidden);
       const label = (key) => game.i18n.localize(`ACKS.surprise.modifier.${key}`);
       const description = describeRoll(
         {
@@ -130,7 +130,7 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
         { messageMode: isHidden ? "gm" : undefined },
       );
       const outcome = await resolveRoll(description);
-      results.push({ actor, description, outcome, isSurprised: !outcome.isSuccess });
+      results.push({ actor, description, outcome, isHidden, isSurprised: !outcome.isSuccess });
     }
     return results;
   }
@@ -186,7 +186,10 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
     }
 
     const messages = await Promise.all(
-      results.map(({ description, outcome }) => prepareRollMessage(description, outcome)),
+      results.map(async ({ description, outcome, isHidden }) => ({
+        ...(await prepareRollMessage(description, outcome)),
+        isSecret: isHidden,
+      })),
     );
     await createRollMessages(messages);
     await this.#applySurprise(results);

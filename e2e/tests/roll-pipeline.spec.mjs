@@ -206,6 +206,20 @@ test.describe("clicking a roll on the sheet", () => {
   });
 });
 
+test("the character stat generator posts its dice", async ({ page }) => {
+  const id = await createRoller(page);
+  await page.evaluate(async (id) => {
+    const { default: Generator } = await import("/systems/acks/module/apps/character-stat-generator.mjs");
+    await new Generator({ actor: game.actors.get(id) }).render({ force: true });
+  }, id);
+  const app = page.locator(".stat-gen-app");
+  await app.locator('[data-score="str"][data-formula="3d6"]').click();
+  await expect.poll(() => page.evaluate(() => game.messages.contents[0]?.rolls.length)).toBe(1);
+  const total = await page.evaluate(() => game.messages.contents[0].rolls[0].total);
+  await expect(app.locator('input[name="scores.str"]')).toHaveValue(String(total));
+  await app.locator('.window-header [data-action="close"]').click();
+});
+
 test.describe("cards", () => {
   for (const [name, title] of [
     ["Morale", "Morale Roll"],
