@@ -36,14 +36,14 @@ async function addItemWithEffect(page, actorId, name, changes) {
  * @param {string} [situational] - situational modifier typed into the roll dialog
  * @returns {Promise<{total: number, modifiers: {label: string, value: string}[]}>} the chat card's total and breakdown
  */
-async function rollSave(page, actorId, category, situational = "") {
+async function makeSavingThrow(page, actorId, category, situational = "") {
   const tab = await openActorSheetTab(page, actorId, "attributes");
   await page.evaluate((uniform) => {
     globalThis.acksOriginalRandomUniform = CONFIG.Dice.randomUniform;
     CONFIG.Dice.randomUniform = () => uniform;
   }, ROLLS_10);
   try {
-    await tab.locator(`[data-action="rollSave"][data-save="${category}"]`).click();
+    await tab.locator(`[data-action="makeSavingThrow"][data-save="${category}"]`).click();
     const rollDialog = dialog(page, `${SAVE_NAMES[category]} Save`);
     if (situational) await rollDialog.locator('input[name="bonus"]').fill(situational);
     await rollDialog.locator('button[data-action="ok"]').click();
@@ -75,8 +75,8 @@ test.describe("saving throw modifiers", () => {
 
       await addItemWithEffect(page, actorId, "Amulet of Life", DEATH_WARD);
 
-      const death = await rollSave(page, actorId, "death");
-      const paralysis = await rollSave(page, actorId, "paralysis");
+      const death = await makeSavingThrow(page, actorId, "death");
+      const paralysis = await makeSavingThrow(page, actorId, "paralysis");
       expect(death.total).toBe(12);
       expect(death.modifiers).toContainEqual({ label: "Amulet of Life", value: "+2" });
       expect(paralysis.total).toBe(10);
@@ -92,8 +92,8 @@ test.describe("saving throw modifiers", () => {
       { key: "system.saves.death.mod", type: "add", value: 3 },
     ]);
 
-    const death = await rollSave(page, actorId, "death");
-    const blast = await rollSave(page, actorId, "blast");
+    const death = await makeSavingThrow(page, actorId, "death");
+    const blast = await makeSavingThrow(page, actorId, "blast");
     expect(death.total).toBe(12);
     expect(death.modifiers).toEqual([{ label: "Grave Charm", value: "+2" }]);
     expect(blast.total).toBe(9);
@@ -107,7 +107,7 @@ test.describe("saving throw modifiers", () => {
       system: { save: { mod: 1 }, scores: { wis: { value: 16 } } },
     });
 
-    const spell = await rollSave(page, actorId, "spell", "3");
+    const spell = await makeSavingThrow(page, actorId, "spell", "3");
 
     expect(spell.total).toBe(16);
     expect(spell.modifiers).toEqual([

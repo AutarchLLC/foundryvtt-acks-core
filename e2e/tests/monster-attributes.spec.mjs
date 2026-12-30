@@ -114,8 +114,7 @@ test.describe("monster attributes", () => {
     });
 
     const formula = await page.evaluate(async (id) => {
-      const skipKey = game.settings.get("acks", "skip-dialog-key");
-      const roll = await game.actors.get(id).rollSave("paralysis", { event: { [skipKey]: true } });
+      const { roll } = await game.actors.get(id).makeSavingThrow("paralysis", { skipDialog: true });
       return roll.formula;
     }, id);
 
@@ -131,8 +130,7 @@ test.describe("monster attributes", () => {
 
     const messagesBefore = await page.evaluate(() => game.messages.size);
     await page.evaluate(async (id) => {
-      const skipKey = game.settings.get("acks", "skip-dialog-key");
-      await game.actors.get(id).rollCheck("int", { event: { [skipKey]: true } });
+      await game.actors.get(id).rollCheck("int", { skipDialog: true });
     }, id);
     await expect.poll(() => page.evaluate(() => game.messages.size)).toBe(messagesBefore + 1);
 

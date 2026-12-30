@@ -4,6 +4,7 @@ import { creatureTypeLabel } from "../data/actor/templates/creature-types.mjs";
 import { formatHitDice, parseHitDiceCount } from "../data/actor/templates/hit-dice.mjs";
 import { DEFAULT_BASE_HEALING_RATE, isProportionalHealing } from "../data/actor/templates/base-healing-rate.mjs";
 import { senseLabel } from "../data/actor/templates/senses.mjs";
+import { isSkipDialogKeyHeld } from "../util/skip-dialog.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
@@ -48,7 +49,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       rollBaseHealingRate: ACKSActorSheetV2.#rollBaseHealingRate,
       rollMorale: ACKSActorSheetV2.#rollMorale,
       rollLoyalty: ACKSActorSheetV2.#rollLoyalty,
-      rollSave: ACKSActorSheetV2.#rollSave,
+      makeSavingThrow: ACKSActorSheetV2.#makeSavingThrow,
       rollAttribute: ACKSActorSheetV2.#rollAttribute,
       rollAttack: ACKSActorSheetV2.#rollAttack,
       toggleSummary: ACKSActorSheetV2.#toggleSummary,
@@ -105,19 +106,19 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
 
   /**
    *
-   * @param {PointerEvent} event
+   * @param {PointerEvent} _event
    * @param {HTMLElement} _target
    */
-  static #rollHitDice(event, _target) {
-    this.actor.rollHitDice({ event });
+  static #rollHitDice(_event, _target) {
+    void this.actor.rollHitDice();
   }
 
   /**
-   * @param {PointerEvent} event
+   * @param {PointerEvent} _event
    * @param {HTMLElement} _target
    */
-  static #rollBaseHealingRate(event, _target) {
-    this.actor.rollBHR({ event });
+  static #rollBaseHealingRate(_event, _target) {
+    void this.actor.rollBHR();
   }
 
   /**
@@ -126,7 +127,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @param {HTMLElement} _target
    */
   static #rollMorale(event, _target) {
-    this.actor.rollMorale({ event });
+    void this.actor.rollMorale({ skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
@@ -135,7 +136,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @param {HTMLElement} _target
    */
   static #rollLoyalty(event, _target) {
-    this.actor.rollLoyalty({ event });
+    void this.actor.rollLoyalty({ skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
@@ -143,9 +144,9 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
-  static #rollSave(event, target) {
+  static #makeSavingThrow(event, target) {
     const save = target.dataset.save;
-    this.actor.rollSave(save, { event });
+    void this.actor.makeSavingThrow(save, { skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
@@ -154,7 +155,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @param {HTMLElement} target
    */
   static #rollAttribute(event, target) {
-    this.actor.rollCheck(target.dataset.attribute, { event });
+    void this.actor.rollCheck(target.dataset.attribute, { skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
@@ -164,10 +165,9 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @param {HTMLElement} target
    */
   static #rollAttack(event, target) {
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
     void this.actor.makeAttackThrow({
       attackType: target.dataset.attack ?? null,
-      skipDialog: Boolean(event[skipKey]),
+      skipDialog: isSkipDialogKeyHeld(event),
     });
   }
 
@@ -280,10 +280,8 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    */
   static async #itemUse(event, target) {
     const item = AcksHtmlUtil.getActorItemFromDOM(target, this.actor);
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    const skipDialog = event[skipKey] ?? false;
 
-    void item.use({ skipDialog });
+    void item.use({ skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
@@ -325,7 +323,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    */
   static #hirelingLoyalty(event, target) {
     const hireling = this._getActorFromDOM(target);
-    void hireling.rollLoyalty({ event });
+    void hireling.rollLoyalty({ skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
@@ -335,7 +333,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    */
   static #hirelingMorale(event, target) {
     const hireling = this._getActorFromDOM(target);
-    void hireling.rollMorale({ event });
+    void hireling.rollMorale({ skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**

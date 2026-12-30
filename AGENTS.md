@@ -55,9 +55,11 @@ src/module/
                             index.mjs re-exports them (imported as `* as ACKSDialog`)
   throw/                  ← throws (d20 against a target value): AcksAttackThrow, its builder, resolution,
                             chat message, and whether the target's AC is shown
-  roll/                   ← rolls that are not throws: AcksDice (dispatches on ROLL_TYPE), ModifiedFormula
-                            (formula + labelled modifiers), AcksDamageRoll, and encounter rolls (an Encounter
-                            Entry's dice formula expanded through the entries it counts)
+  roll/                   ← rolls that post to chat go through makeRoll() (make-roll.mjs): describe the roll,
+                            resolve it (roll-resolution.mjs: success rules, tables; posts nothing, reads no settings),
+                            post it (roll-message.mjs, the one message writer). Also ModifiedFormula (formula +
+                            labelled modifiers), AcksDamageRoll, and encounter rolls (an Encounter Entry's dice formula
+                            expanded through the entries it counts)
   money/                  ← how to pay an exact amount out of a set of coins, breaking one into change if needed
   combat/                 ← AcksCombat and AcksCombatHelper: ACKS combat / initiative rules
   chat/                   ← chat message buttons and handlers (apply damage)
@@ -146,7 +148,7 @@ data model, stylesheet or user-facing text.
 | Add an item type | `src/module/data/item/`, add to `ITEM_TYPE`, register in `acks.mjs` (`CONFIG.Item.dataModels`) |
 | Add a Handlebars helper | `src/module/helpers.mjs` |
 | Add a game setting | `src/module/settings.mjs` |
-| Change roll behaviour | `src/module/roll/dice.mjs`, `ROLL_TYPE` in `constants.mjs` |
+| Change roll behaviour | the roll method in `src/module/documents/actor.mjs` describes it; success rules are in `src/module/roll/roll-resolution.mjs`, `ROLL_TYPE` in `constants.mjs` |
 | Change attack throws | `src/module/throw/attack-throw.mjs`, `dialog/dialog-get-attack-throw-details.mjs` |
 | Change Attack Routines | `AttackRoutinesData` in `src/module/data/actor/templates/attack-routines.mjs`; `ATTACK_ROUTINE_ITEM_TYPES` in `constants.mjs` lists what can be an attack |
 | Add a dialog | new file in `src/module/dialog/`, export from `dialog/index.mjs` |

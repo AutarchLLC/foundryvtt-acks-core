@@ -1,5 +1,6 @@
 /* global CONFIG, Item, foundry, ui, ChatMessage, game */
-import AcksDice from "../roll/dice.mjs";
+import { ROLL_TYPE } from "../constants.mjs";
+import { describeRoll, makeRoll } from "../roll/make-roll.mjs";
 import ItemBaseData from "../data/item/item-base-data.mjs";
 
 /**
@@ -22,40 +23,33 @@ export default class AcksItem extends Item {
   }
 
   /**
-   *
-   * @param {TItemRollOptions} options
-   * @return {Promise<*>}
+   * Roll the item's formula, comparing it with its target if it has one. Never shows a dialog (#65). An item marked as a
+   * blind roll ignores the requested message mode: a player rolls it blind, and a GM only for themself.
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the item has no formula
    */
   async rollFormula(options = {}) {
-    if (!this.system.roll) {
+    const { roll: formula, rollType, rollTarget, blindroll } = this.system;
+    if (!formula) {
       ui.notifications.warn("This Item does not have a formula to roll!");
       return null;
     }
 
-    const label = `${this.name}`;
-    const rollParts = [this.system.roll];
-    const type = this.system.rollType;
-
-    const newData = {
-      actor: this.actor.toObject(),
-      item: this.toObject(),
-      roll: {
-        type: type,
-        target: this.system.rollTarget,
-        blindroll: this.system.blindroll,
+    const type = rollType ?? ROLL_TYPE.RESULT;
+    const messageMode = blindroll ? (game.user.isGM ? "self" : "blind") : options.messageMode;
+    const description = describeRoll(
+      {
+        title: game.i18n.format("ACKS.roll.formula", { label: this.name }),
+        formula,
+        type,
+        targetValue: type === ROLL_TYPE.RESULT ? null : (rollTarget ?? 0),
+        img: this.img,
+        data: { actor: this.actor.toObject(), item: this.toObject() },
+        speaker: { actor: this.actor, token: this.actor.token },
       },
-    };
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data: newData,
-      skipDialog: true, // TODO: why we always are skipping dialog? Can't we have bonuses to proficiency rolls?
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.format("ACKS.roll.formula", { label: label }),
-      title: game.i18n.format("ACKS.roll.formula", { label: label }),
-    });
+      { ...options, messageMode },
+    );
+    return makeRoll(description, { ...options, skipDialog: true });
   }
 
   /**

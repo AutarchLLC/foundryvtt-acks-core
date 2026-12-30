@@ -183,7 +183,8 @@ function roll(page, actorId, { setting, key }) {
   return page.evaluate(
     async ({ actorId, setting, key }) => {
       const actor = game.actors.get(actorId);
-      const message = key ? await actor.rollEncounterEntry(key) : await actor.rollEncounter(setting);
+      const outcome = key ? await actor.rollEncounterEntry(key) : await actor.rollEncounter(setting);
+      const message = outcome?.message;
       return message
         ? { id: message.id, whisper: message.whisper, blind: message.blind, rolls: message.rolls.length }
         : null;
@@ -315,6 +316,21 @@ test.describe("encounter rolls", () => {
       expect(await page.evaluate(() => game.messages.size)).toBe(0);
     });
   }
+});
+
+test("an encounter roll can be resolved without a message, and stays with the GM when public is asked for", async ({
+  page,
+}) => {
+  const id = await createActor(page, { name: "Orc", type: "monster", system: { encounter: orcEncounter() } });
+  const { silent, whispered } = await page.evaluate(async (id) => {
+    const actor = game.actors.get(id);
+    const { total, targetValue, isSuccess, message } = await actor.rollEncounter("dungeon", { createMessage: false });
+    const silent = { total, targetValue, isSuccess, message, posted: game.messages.size };
+    const outcome = await actor.rollEncounterEntry("dungeon.outside", { messageMode: "public" });
+    return { silent, whispered: outcome.message.whisper.length > 0 };
+  }, id);
+  expect(silent).toEqual({ total: 3, targetValue: null, isSuccess: null, message: null, posted: 0 });
+  expect(whispered).toBe(true);
 });
 
 test.describe("encounter tab", () => {

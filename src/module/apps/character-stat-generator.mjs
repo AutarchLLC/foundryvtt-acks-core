@@ -1,7 +1,6 @@
-/* global foundry, game, ui, ChatMessage */
+/* global foundry, game, ui */
 import { ACKS } from "../config.mjs";
-import AcksDice from "../roll/dice.mjs";
-import { ROLL_TYPE } from "../constants.mjs";
+import { describeRoll, makeRoll } from "../roll/make-roll.mjs";
 import CharacterData from "../data/actor/character-data.mjs";
 
 /** The coin that rolled gold is counted in; its value is in copper pieces. */
@@ -103,14 +102,14 @@ export default class CharacterStatGenerator extends HandlebarsApplicationMixin(A
 
   /**
    * @this {CharacterStatGenerator}
-   * @param {PointerEvent} event
+   * @param {PointerEvent} _event
    * @param {HTMLElement} target
    */
-  static async #rollScore(event, target) {
+  static async #rollScore(_event, target) {
     const scoreKey = target.dataset.score;
     const formula = target.dataset.formula;
     const label = game.i18n.localize(`ACKS.scores.${scoreKey}.long`);
-    const result = await this.#roll(label, formula, event);
+    const result = await this.#roll(label, formula);
 
     this.#renderScore(target, scoreKey, result.total);
     this.#renderScoreModifier(target, scoreKey, CharacterData.getAttributeModifier(result.total));
@@ -119,24 +118,24 @@ export default class CharacterStatGenerator extends HandlebarsApplicationMixin(A
 
   /**
    * @this {CharacterStatGenerator}
-   * @param {PointerEvent} event
+   * @param {PointerEvent} _event
    * @param {HTMLElement} target
    */
-  static async #rollGold(event, target) {
+  static async #rollGold(_event, target) {
     const formula = target.dataset.formula;
-    const result = await this.#roll("Gold", formula, event);
+    const result = await this.#roll("Gold", formula);
 
     this.#renderScore(target, "gold", result.total);
   }
 
   /**
    * @this {CharacterStatGenerator}
-   * @param {PointerEvent} event
+   * @param {PointerEvent} _event
    * @param {HTMLElement} target
    */
-  static async #rollTemplate(event, target) {
+  static async #rollTemplate(_event, target) {
     const formula = target.dataset.formula;
-    const result = await this.#roll("Template", formula, event);
+    const result = await this.#roll("Template", formula);
 
     this.#renderScore(target, "template", result.total);
   }
@@ -160,19 +159,20 @@ export default class CharacterStatGenerator extends HandlebarsApplicationMixin(A
     this.#renderStatistic("std", std.toFixed(2));
   }
 
-  async #roll(label, formula, event) {
-    const parts = [formula];
-    const data = { roll: { type: ROLL_TYPE.RESULT } };
-    // Roll and return
-    return await AcksDice.roll({
-      event,
-      parts,
-      data,
-      skipDialog: true,
-      speaker: ChatMessage.getSpeaker({ actor: this.options.actor }),
-      flavor: game.i18n.format("ACKS.dialog.generateScore", { score: label }),
+  /**
+   * @param {string} label - what is rolled for
+   * @param {string} formula
+   * @return {Promise<TRollOutcome>}
+   */
+  #roll(label, formula) {
+    const { actor } = this.options;
+    const description = describeRoll({
       title: game.i18n.format("ACKS.dialog.generateScore", { score: label }),
+      formula,
+      img: actor.img,
+      speaker: { actor, token: actor.token },
     });
+    return makeRoll(description, { skipDialog: true });
   }
 
   #renderScore(target, key, value) {

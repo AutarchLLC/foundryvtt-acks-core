@@ -1,5 +1,5 @@
 /* global Combat, canvas, foundry, game */
-import { createActor, expect, placeToken, test } from "../support/foundry.mjs";
+import { createActor, expect, joinWorld, placeToken, test } from "../support/foundry.mjs";
 
 /**
  * Create a round 1 combat with one combatant per entry. A higher `base` wins initiative.
@@ -49,6 +49,35 @@ test.describe("Combat#rollInitiative", () => {
       return Object.fromEntries(game.messages.map((m) => [m.speaker.alias, m.whisper.length > 0]));
     }, ids);
     expect(whispered).toEqual({ Lurker: true, Guard: false });
+  });
+
+  test("a player's chat does not list a hidden combatant's roll, and still plays the dice sound", async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const ids = await createCombat(page, [{ name: "Lurker", hidden: true }, { name: "Guard" }]);
+    const { baseURL, viewport } = testInfo.project.use;
+    const context = await browser.newContext({ baseURL, viewport });
+    try {
+      const player = await context.newPage();
+      await joinWorld(player, "Player");
+      await page.evaluate((ids) => game.combat.rollInitiative(ids), ids);
+      await player.waitForFunction(() => game.messages.size === 2);
+
+      const messages = await player.evaluate(() =>
+        Object.fromEntries(
+          game.messages.map((m) => [m.speaker.alias, { id: m.id, visible: m.visible, hasSound: !!m.sound }]),
+        ),
+      );
+      expect(messages.Lurker).toMatchObject({ visible: false, hasSound: false });
+      expect(messages.Guard).toMatchObject({ visible: true, hasSound: true });
+      const entry = (id) => player.locator(`#chat .chat-log li[data-message-id="${id}"]`);
+      await expect(entry(messages.Guard.id)).toHaveCount(1);
+      await expect(entry(messages.Lurker.id)).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+    expect(await page.evaluate(() => game.messages.every((m) => m.visible))).toBe(true);
   });
 
   test("it accepts Foundry's options", async ({ page }) => {

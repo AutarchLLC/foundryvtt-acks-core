@@ -77,12 +77,11 @@ const control = (sheet) => {
   };
 };
 
-/** Roll morale as a macro would, without the dialog. */
+/** Roll morale as a macro would, without the dialog. The formula lists each part of the Morale total. */
 const rollFormula = (page, id) =>
   page.evaluate(async (id) => {
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    const roll = await game.actors.get(id).rollMorale({ event: { [skipKey]: true } });
-    return roll?.formula ?? null;
+    const outcome = await game.actors.get(id).rollMorale({ skipDialog: true });
+    return outcome?.roll.formula ?? null;
   }, id);
 
 test.describe("the Morale total", () => {
@@ -243,9 +242,9 @@ test.describe("a creature with no Morale", () => {
 });
 
 test.describe("the roll and the Hirelings list", () => {
-  for (const [type, shown] of [
-    ["character", "2"],
-    ["monster", "4"],
+  for (const [type, shown, formula] of [
+    ["character", "2", "2d6 + 1 + 1"],
+    ["monster", "4", "2d6 + 1 + 1 + 2"],
   ]) {
     test(`use the total of a ${type}`, async ({ page }) => {
       const employerId = await create(page, "character");
@@ -253,13 +252,13 @@ test.describe("the roll and the Hirelings list", () => {
       const listed = (await openActorSheetTab(page, employerId, "hirelings")).locator('[data-column="morale"]');
       await addEffect(page, id, effect("Bless", 1));
       await expect(listed).toHaveText(shown);
-      expect(await rollFormula(page, id)).toBe(`2d6 + ${shown}`);
+      expect(await rollFormula(page, id)).toBe(formula);
 
       await listed.locator("a").click();
       await dialog(page, "Morale").locator("button[data-action]").filter({ hasText: "Roll" }).first().click();
       await expect
         .poll(() => page.evaluate(() => game.messages.contents.at(-1)?.content.replaceAll(" ", "")))
-        .toContain(`2d6+${shown}<`);
+        .toContain(`${formula.replaceAll(" ", "")}<`);
     });
   }
 

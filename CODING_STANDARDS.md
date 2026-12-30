@@ -13,7 +13,9 @@ Module paths are relative to `src/module/`.
   `dialog/` and re-export it from `dialog/index.mjs`.
 - **Data models** extend `BaseDataModel` (items extend `ItemBaseData`, Physical Items `PhysicalItemData`; never `TypeDataModel` directly) and build `defineSchema()`
   from `foundry.data.fields.*`. Shared schema pieces live in `data/*/templates/`.
-- **Rolls**: roll types are centralised in `ROLL_TYPE`; general roll logic belongs in `roll/dice.mjs`.
+- **Rolls**: every roll that posts to chat goes through `makeRoll()` (`roll/make-roll.mjs`), or its separate steps for
+  several rolls posted together. Resolving posts nothing and reads no settings; `roll/roll-message.mjs` creates the
+  messages. Exceptions: initiative (`combat/combat.mjs`), and the mortal wounds and tampering tables (#376). Success rules are centralised in `ROLL_TYPE` and `roll/roll-resolution.mjs`.
   Attack throws are modelled by `AcksAttackThrow` (`throw/attack-throw.mjs`).
 - **Styles**: plain CSS in `src/styles/`, one file per feature (sheet, app, chat, …), no preprocessor.
   Foundry imports every `styles` entry of `system.json` into the `system` cascade layer, in list order,

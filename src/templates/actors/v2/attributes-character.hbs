@@ -14,7 +14,7 @@
     <div class="panel flexcol">
       <!-- Paralysis -->
       <div class="form-group-h">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.paralysis.long'}}" data-action="rollSave"
+        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.paralysis.long'}}" data-action="makeSavingThrow"
            data-save="paralysis">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-paralysis">
@@ -29,7 +29,7 @@
       </div>
       <!-- Death -->
       <div class="form-group-h">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.death.long'}}" data-action="rollSave"
+        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.death.long'}}" data-action="makeSavingThrow"
            data-save="death">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-death">
@@ -43,7 +43,7 @@
       </div>
       <!-- Breath -->
       <div class="form-group-h">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.blast.long'}}" data-action="rollSave"
+        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.blast.long'}}" data-action="makeSavingThrow"
            data-save="blast">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-blast">
@@ -57,7 +57,7 @@
       </div>
       <!-- Implements -->
       <div class="form-group-h">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.implements.long'}}" data-action="rollSave"
+        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.implements.long'}}" data-action="makeSavingThrow"
            data-save="implements">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-implements">
@@ -72,7 +72,7 @@
       </div>
       <!-- Spell -->
       <div class="form-group-h">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.spell.long'}}" data-action="rollSave"
+        <a class="rollable-header" data-tooltip="{{localize 'ACKS.saves.spell.long'}}" data-action="makeSavingThrow"
            data-save="spell">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-spell">
@@ -91,7 +91,7 @@
       <!-- Dungeon Bashing -->
       <div class="form-group-h">
         <a class="rollable-header" data-tooltip="{{localize 'ACKS.adventuring.dungeonbashing'}}"
-           data-action="rollAdventuring" data-skill="dungeonbashing">
+           data-action="makeAdventuringThrow" data-skill="dungeonbashing">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-dungeonbashing">
             {{ localize "ACKS.adventuring.dungeonbashing" }}
@@ -105,7 +105,7 @@
       </div>
       <!-- Climb -->
       <div class="form-group-h">
-        <a class="rollable-header" data-tooltip="{{localize 'ACKS.adventuring.climb'}}" data-action="rollAdventuring"
+        <a class="rollable-header" data-tooltip="{{localize 'ACKS.adventuring.climb'}}" data-action="makeAdventuringThrow"
            data-skill="climb">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-climb">
@@ -120,7 +120,7 @@
       <!-- Listening -->
       <div class="form-group-h">
         <a class="rollable-header" data-tooltip="{{localize 'ACKS.adventuring.listening'}}"
-           data-action="rollAdventuring" data-skill="listening">
+           data-action="makeAdventuringThrow" data-skill="listening">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-listening">
             {{ localize "ACKS.adventuring.listening" }}
@@ -135,7 +135,7 @@
       <!-- Searching -->
       <div class="form-group-h">
         <a class="rollable-header" data-tooltip="{{localize 'ACKS.adventuring.searching'}}"
-           data-action="rollAdventuring" data-skill="searching">
+           data-action="makeAdventuringThrow" data-skill="searching">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-searching">
             {{ localize "ACKS.adventuring.searching" }}
@@ -150,7 +150,7 @@
       <!-- Trap Breaking -->
       <div class="form-group-h">
         <a class="rollable-header" data-tooltip="{{localize 'ACKS.adventuring.trapbreaking'}}"
-           data-action="rollAdventuring" data-skill="trapbreaking">
+           data-action="makeAdventuringThrow" data-skill="trapbreaking">
           <i class="fa-solid fa-dice-d20 rollable-header__icon"></i>
           <label class="rollable-header__label" for="{{@root.partId}}-trapbreaking">
             {{ localize "ACKS.adventuring.trapbreaking" }}

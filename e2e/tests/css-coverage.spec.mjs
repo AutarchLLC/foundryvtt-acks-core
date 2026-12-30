@@ -307,7 +307,7 @@ test.describe("CSS coverage tour", () => {
         );
       };
       await rollWithDialog("save", ({ fighterId }) => {
-        void game.actors.get(fighterId).rollSave("paralysis");
+        void game.actors.get(fighterId).makeSavingThrow("paralysis");
       });
       await rollWithDialog("check", ({ fighterId }) => {
         void game.actors.get(fighterId).rollCheck("str");

@@ -27,23 +27,62 @@
  */
 
 /**
- * @typedef {Object} TRollResult
- * @property {boolean} isSuccess - Whether the roll was a success
- * @property {boolean} isFailure - Whether the roll was a failure
- * @property {number} target - The target number for the roll
- * @property {number} total - The total result of the roll
- * @property {string} [details] - Optional additional details about the roll result
+ * What the caller of a roll method can ask for. Shared by all roll methods of actors and items.
+ * @typedef {Object} TRollOptions
+ * @property {boolean} [skipDialog=false] - Roll without the dialog
+ * @property {(TNumValueWithLabel|TStringValueWithLabel)[]} [modifiers] - Extra modifiers, listed in the breakdown
+ * @property {number} [targetValue] - Replaces the Target Value; for Throws only
+ * @property {string} [messageMode] - A key of CONFIG.ChatMessage.modes; the user's current mode by default
+ * @property {boolean} [createMessage=true] - False rolls and returns the outcome without posting it to chat
  */
 
 /**
- * @typedef {Object} TRollOptions
- * @property {string[]} parts - The formula parts to be rolled (e.g. ["1d20", "3"])
- * @property {TStringValueWithLabel[]} [modifiers] - Labelled modifiers included in `parts`, listed in the roll's breakdown
- * @property {object} data - The data context for the roll (e.g. {roll: {type: "check", target: 15}})
- * @property {boolean} skipDialog - Whether to skip the roll dialog and roll immediately
- * @property {string} title - The title to be displayed in the roll dialog
- * @property {string|null} flavor - Optional flavor text to include in the chat message
- * @property {TChatSpeakerData} speaker - Optional speaker data for the chat message (e.g. {actor: actor, token: token})
+ * A simple roll before it is made, as `describeRoll` prepares it.
+ * @typedef {Object} TRollDescription
+ * @property {string} title - Title of the dialog and the chat card
+ * @property {ModifiedFormula} formula - Dice formula and the modifiers added to it
+ * @property {TStringValueWithLabel[]} includedModifiers - Modifiers already in the base formula, only listed
+ * @property {ROLL_TYPE} type - Success rule
+ * @property {?number} targetValue - What the total is compared with
+ * @property {?{success: string, failure: string}} outcomeLabels - Localisation keys that replace "Success" and "Failure"
+ * @property {?Record<number, string>} table - Results by the lowest total that gives them
+ * @property {?number} minimum - The outcome's total is at least this
+ * @property {string} hint - Explains the roll in the dialog
+ * @property {string} img - Image on the card
+ * @property {object} data - Roll data for `@` references
+ * @property {object} speaker - Who rolls, as `ChatMessage.getSpeaker` takes it
+ * @property {string} messageMode - Chat message mode
+ */
+
+/**
+ * What every roll method returns.
+ * @typedef {Object} TRollOutcome
+ * @property {Roll} roll - The evaluated roll
+ * @property {number} total - The total that counts: the roll's own, unless a minimum raises it
+ * @property {?number} targetValue - What the total was compared with; null for a roll that can't succeed or fail
+ * @property {?boolean} isSuccess - Null for a roll that can't succeed or fail
+ * @property {?string} [tableResult] - The matched table result; null for a roll without a table
+ * @property {?ChatMessage} message - The posted message; null when none was posted
+ */
+
+/**
+ * How a Throw resolved.
+ * @typedef {Object} TThrowResolution
+ * @property {?number} naturalRoll - Unmodified result of the first die
+ * @property {boolean} isSuccess
+ * @property {boolean} isAutomaticSuccess - Decided by an unmodified 20
+ * @property {boolean} isAutomaticFailure - Decided by an unmodified 1
+ */
+
+/**
+ * A chat message with rolls, as the shared message writer takes it.
+ * @typedef {Object} TRollMessage
+ * @property {string} template - Path of the card's template
+ * @property {object} context - Template context
+ * @property {Roll[]} rolls - Every evaluated roll on the card
+ * @property {object} speaker - Who rolls, as `ChatMessage.getSpeaker` takes it
+ * @property {string} messageMode - A key of CONFIG.ChatMessage.modes
+ * @property {boolean} [isSecret=false] - Whether users who don't receive a whispered roll don't learn of it at all
  */
 
 /**
@@ -53,10 +92,9 @@
  */
 
 /**
- * @typedef {Object} TAttackThrowData
+ * @typedef {TRollOptions} TAttackThrowData
  * @property {?AcksItem} [item=null] - The item being used for the attack; without one no damage is rolled
  * @property {?ATTACK_TYPE} [attackType=null] - Initially selected attack type; the first available one if not set
- * @property {boolean} [skipDialog=false] - Whether to skip the Attack Throw dialog and use the default choices
  */
 
 /**
@@ -96,6 +134,7 @@
 /**
  * @typedef {TAttackThrowChoices} TAttackThrowResult
  * @property {?TokenDocument} target - Token being attacked
+ * @property {boolean} isTargetValueGiven - Whether the caller replaced the target value, so it doesn't include the AC
  * @property {TAttackThrowRollSpec} attack - Attack throw
  * @property {?TDamageRollSpec} damage - Damage roll; null without a weapon or damage formula
  */
@@ -104,8 +143,6 @@
  * How an attack throw resolved.
  * @typedef {Object} TAttackThrowResolution
  * @property {?number} naturalRoll - Unmodified d20 result
- * @property {number} total - Attack throw total
- * @property {number} targetValue - Value the total had to meet or beat
  * @property {boolean} isHit - Whether the attack hit
  * @property {boolean} isCritical - Whether the hit is a critical hit (doubles damage dice)
  * @property {boolean} isAutomaticHit - Hit because of an unmodified 20 (not with Exploding 20s)
@@ -113,15 +150,12 @@
  */
 
 /**
- * An attack throw with its rolls and resolution: everything needed for the chat card.
- * @typedef {Object} TAttackThrowOutcome
+ * An attack throw with its rolls and resolution. `isSuccess` tells whether it hit.
+ * @typedef {TRollOutcome} TAttackThrowOutcome
  * @property {TAttackThrowResult} result - Attack throw details the rolls were made from
- * @property {Roll} attackRoll - Evaluated attack throw roll
  * @property {TAttackThrowResolution} resolution - Hit, miss or critical hit
  * @property {?Roll} damageRoll - Evaluated damage roll; null on a miss, or without a weapon or damage formula
  * @property {?number} damageTotal - Damage dealt: the damage roll total, but at least 1; null without a damage roll
- * @property {{shown: TTargetLabels, hidden: TTargetLabels}} targetLabels - Target and target value labels revealing
- * and hiding the target's AC; show one or the other with `data-acks-visibility`
  */
 
 /**
@@ -142,6 +176,7 @@
  * @property {?AcksItem} [item=null] - Item used to attack
  * @property {?TokenDocument} [target=null] - Token being attacked
  * @property {Partial<TAttackThrowChoices>} [choices={}] - Initially selected choices
+ * @property {TRollOptions} [rollOptions={}] - Extra modifiers and target value given by the caller of the attack throw
  */
 
 /**
@@ -301,6 +336,33 @@
  * @property {number} creatures - Creatures in this entry, every copy added up
  * @property {TEncounterRollNode[]} children - One node per rolled copy of the counted entry
  * @property {Roll[]} rolls - This roll and every roll below it
+ */
+
+/**
+ * An encounter roll before it is made.
+ * @typedef {Object} TEncounterRollDescription
+ * @property {string} title
+ * @property {string} key - Entry to roll, unless the Lair Chance picks the in-Lair one
+ * @property {string} [lairKey] - In-Lair entry of the same setting
+ * @property {number} [lairChance] - Percent chance to roll the in-Lair entry; without one, the Lair is not checked
+ * @property {string} messageMode - Chat message mode
+ */
+
+/**
+ * A rolled encounter. `roll` is the entry's own roll, and `total` the creatures it comes to.
+ * @typedef {TRollOutcome} TEncounterOutcome
+ * @property {TEncounterRollNode} node - The rolled entry
+ * @property {?{roll: Roll, chance: number, inLair: boolean}} lair - The Lair Chance roll, if one was made
+ */
+
+/**
+ * A combatant's surprise roll.
+ * @typedef {Object} TSurpriseResult
+ * @property {AcksActor} actor
+ * @property {TRollDescription} description
+ * @property {TRollOutcome} outcome - A success is not being surprised
+ * @property {boolean} isHidden - Whether players must not learn of the combatant
+ * @property {boolean} isSurprised
  */
 
 /**

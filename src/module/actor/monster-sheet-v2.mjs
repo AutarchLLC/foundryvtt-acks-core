@@ -1,4 +1,5 @@
 /* global foundry, game */
+import { isSkipDialogKeyHeld } from "../util/skip-dialog.mjs";
 import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { AcksHtmlUtil } from "../util/html-util.mjs";
@@ -404,7 +405,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    * @param {string} [weaponId]  Weapon chosen for the weapon slot
    */
   #attackWithRoutine(event, target, weaponId) {
-    const skipDialog = Boolean(event[game.settings.get("acks", "skip-dialog-key")]);
+    const skipDialog = isSkipDialogKeyHeld(event);
     const index = ACKSMonsterSheetV2.#getEntryIndex(target);
     void this.actor.system.attackRoutines.attack(index, { weaponId, skipDialog });
   }
@@ -445,7 +446,7 @@ export default class ACKSMonsterSheetV2 extends ACKSActorSheetV2 {
    * @param {HTMLElement} _target
    */
   static #rollReaction(event, _target) {
-    void this.actor.rollReaction({ event });
+    void this.actor.rollReaction({ skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**

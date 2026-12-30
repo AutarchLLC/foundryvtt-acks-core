@@ -1,16 +1,14 @@
 /* global Actor, Item, game, ChatMessage, foundry, ui, Roll */
 import CharacterData from "../data/actor/character-data.mjs";
-import AcksDice from "../roll/dice.mjs";
-import ModifiedFormula from "../roll/modified-formula.mjs";
+import { describeRoll, makeRoll } from "../roll/make-roll.mjs";
 import { hitDiceFormula } from "../roll/hit-dice-roll.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { planPayment } from "../money/coin-payment.mjs";
-import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builder.mjs";
-import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
-import { getTargetLabels } from "../throw/target-visibility.mjs";
-import { createAttackThrowMessage } from "../throw/attack-throw-message.mjs";
+import { buildAttackThrow } from "../throw/attack-throw-builder.mjs";
+import { resolveAttackThrow } from "../throw/attack-throw-resolution.mjs";
+import { prepareAttackThrowMessage } from "../throw/attack-throw-message.mjs";
 import { EncounterRollError, rollEncounter, rollEncounterEntry } from "../roll/encounter-roll.mjs";
 
 export default class AcksActor extends Actor {
@@ -696,299 +694,204 @@ export default class AcksActor extends Actor {
     return roll;
   }
 
-  rollAdventuring(advKey, options = {}) {
-    const label = game.i18n.localize(`ACKS.adventuring.${advKey}`);
-    const rollParts = ["1d20"];
-
-    const data = {
-      actor: this,
-      roll: {
+  /**
+   * Make an adventuring throw: 1d20 against the target value of one of the character's adventuring proficiencies.
+   * @param {string} advKey - key under `system.adventuring`, such as "climb"
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
+   */
+  makeAdventuringThrow(advKey, options = {}) {
+    const adventuring = game.i18n.localize(`ACKS.adventuring.${advKey}`);
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.format("ACKS.roll.adventuring", { adventuring }),
+        hint: game.i18n.format("ACKS.roll.details.adventuring", { adventuring }),
+        formula: "1d20",
         type: ROLL_TYPE.ABOVE,
-        target: this.system.adventuring[advKey],
+        targetValue: this.system.adventuring[advKey],
       },
-      details: game.i18n.format("ACKS.roll.details.adventuring", {
-        adventuring: label,
-      }),
-    };
-
-    let skip = false;
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    if (options.event && options.event[skipKey]) {
-      skip = true;
-    }
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: skip,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.format("ACKS.roll.adventuring", { adventuring: label }),
-      title: game.i18n.format("ACKS.roll.adventuring", { adventuring: label }),
-    });
+      options,
+    );
   }
 
   /**
-   * Roll a Saving Throw: 1d20 plus the WIL modifier, the all-saves and this category's Saving Throw Modifiers, against
+   * Make a Saving Throw: 1d20 plus the WIL modifier, the all-saves and this category's Saving Throw Modifiers, against
    * the category's target value. The chat card lists each modifier.
    * @param {SAVING_THROW} save - Saving Throw category
-   * @param {object} [options]
-   * @param {Event} [options.event] - the triggering event; holding the skip-dialog key skips the roll dialog
-   * @return {Promise<Roll|undefined>} the roll, or undefined if the dialog was cancelled
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
    */
-  rollSave(save, options = {}) {
+  makeSavingThrow(save, options = {}) {
     const label = game.i18n.localize(`ACKS.saves.${save}.long`);
-    const formula = new ModifiedFormula("1d20").addModifiers(this.system.getSavingThrowModifiers(save));
-
-    const data = {
-      actor: this,
-      roll: {
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.format("ACKS.roll.save", { save: label }),
+        hint: game.i18n.format("ACKS.roll.details.save", { save: label }),
+        formula: "1d20",
+        modifiers: this.system.getSavingThrowModifiers(save),
         type: ROLL_TYPE.ABOVE,
-        target: this.system.saves[save].value,
+        targetValue: this.system.saves[save].value,
       },
-      details: game.i18n.format("ACKS.roll.details.save", { save: label }),
-    };
-
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    const skip = Boolean(options.event?.[skipKey]);
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: [formula.formula],
-      modifiers: formula.effectiveModifiers,
-      data,
-      skipDialog: skip,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.format("ACKS.roll.save", { save: label }),
-      title: game.i18n.format("ACKS.roll.save", { save: label }),
-    });
+      options,
+    );
   }
 
   /**
-   * Roll 2d6 plus the Morale total. For a creature with no Morale, warn instead.
-   * @param {object} [options]
-   * @param {Event} [options.event]  The event that asked for the roll; its skip-dialog key skips the dialog
-   * @return {Promise<Roll|null>}  null when nothing was rolled
+   * Roll 2d6 plus the Morale total, listing each of its parts. For a creature with no Morale, warn instead.
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null when nothing was rolled
    */
   async rollMorale(options = {}) {
     if (!this.system.hasMorale) {
       ui.notifications.warn(game.i18n.format("ACKS.morale.noneWarning", { name: this.name }));
       return null;
     }
-
-    const rollParts = ["2d6"];
-    rollParts.push(this.system.details.morale.value);
-
-    const data = {
-      actor: this,
-      roll: {},
-    };
-
-    let skip = false;
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    if (options.event && options.event[skipKey]) {
-      skip = true;
-    }
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: skip,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.localize("ACKS.roll.morale"),
-      title: game.i18n.localize("ACKS.roll.morale"),
-    });
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.localize("ACKS.roll.morale"),
+        formula: "2d6",
+        modifiers: this.system.getMoraleModifiers(),
+      },
+      options,
+    );
   }
 
+  /**
+   * Roll 2d6 plus the Loyalty total, listing each of its parts, and look the result up in the Loyalty table.
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
+   */
   rollLoyalty(options = {}) {
-    const rollParts = ["2d6"];
-    rollParts.push(this.system.retainer.loyalty.value);
-
-    const data = {
-      actor: this,
-      roll: {
-        type: ROLL_TYPE.TABLE,
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.localize("ACKS.roll.loyalty"),
+        formula: "2d6",
+        modifiers: this.system.getLoyaltyModifiers(),
         table: {
-          1: game.i18n.format("ACKS.loyalty.hostility", { name: this.name }),
-          3: game.i18n.format("ACKS.loyalty.resignation", { name: this.name }),
-          6: game.i18n.format("ACKS.loyalty.grudging", { name: this.name }),
-          9: game.i18n.format("ACKS.loyalty.loyal", { name: this.name }),
-          12: game.i18n.format("ACKS.loyalty.fanatic", { name: this.name }),
+          2: game.i18n.localize("ACKS.loyalty.hostility"),
+          3: game.i18n.localize("ACKS.loyalty.resignation"),
+          6: game.i18n.localize("ACKS.loyalty.grudging"),
+          9: game.i18n.localize("ACKS.loyalty.loyal"),
+          12: game.i18n.localize("ACKS.loyalty.fanatic"),
         },
       },
-    };
-
-    let skip = false;
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    if (options.event && options.event[skipKey]) {
-      skip = true;
-    }
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: skip,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.localize("ACKS.loyalty.check"),
-      title: game.i18n.localize("ACKS.loyalty.check"),
-    });
+      options,
+    );
   }
 
+  /**
+   * Roll 2d6 and look the result up in the reaction table.
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
+   */
   rollReaction(options = {}) {
-    const rollParts = ["2d6"];
-
-    const data = {
-      actor: this,
-      roll: {
-        type: ROLL_TYPE.TABLE,
+    const { name } = this;
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.localize("ACKS.roll.reaction"),
+        formula: "2d6",
         table: {
-          2: game.i18n.format("ACKS.reaction.Hostile", { name: this.name }),
-          3: game.i18n.format("ACKS.reaction.Unfriendly", { name: this.name }),
-          6: game.i18n.format("ACKS.reaction.Neutral", { name: this.name }),
-          9: game.i18n.format("ACKS.reaction.Indifferent", { name: this.name }),
-          12: game.i18n.format("ACKS.reaction.Friendly", { name: this.name }),
+          2: game.i18n.format("ACKS.reaction.Hostile", { name }),
+          3: game.i18n.format("ACKS.reaction.Unfriendly", { name }),
+          6: game.i18n.format("ACKS.reaction.Neutral", { name }),
+          9: game.i18n.format("ACKS.reaction.Indifferent", { name }),
+          12: game.i18n.format("ACKS.reaction.Friendly", { name }),
         },
       },
-    };
-
-    let skip = false;
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    if (options.event && options.event[skipKey]) {
-      skip = true;
-    }
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: skip,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.localize("ACKS.reaction.check"),
-      title: game.i18n.localize("ACKS.reaction.check"),
-    });
+      options,
+    );
   }
 
   hasEffect(effectId) {
     return this.effects.find((e) => e.statuses.has(effectId));
   }
 
+  /**
+   * Roll 1d20 at or under an Attribute's score.
+   * @param {"str"|"int"|"wis"|"dex"|"con"|"cha"} score - Attribute key
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
+   */
   rollCheck(score, options = {}) {
     const label = game.i18n.localize(`ACKS.scores.${score}.long`);
-    const rollParts = ["1d20"];
-
-    const data = {
-      actor: this,
-      roll: {
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.format("ACKS.roll.attribute", { attribute: label }),
+        hint: game.i18n.format("ACKS.roll.details.attribute", { score: label }),
+        formula: "1d20",
         type: ROLL_TYPE.CHECK,
-        target: this.system.scores[score].value,
+        targetValue: this.system.scores[score].value,
       },
-
-      details: game.i18n.format("ACKS.roll.details.attribute", {
-        score: label,
-      }),
-    };
-
-    let skip = false;
-    const skipKey = game.settings.get("acks", "skip-dialog-key");
-    if (options.event && options.event[skipKey]) {
-      skip = true;
-    }
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: skip,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.format("ACKS.roll.attribute", { attribute: label }),
-      title: game.i18n.format("ACKS.roll.attribute", { attribute: label }),
-    });
+      options,
+    );
   }
 
+  /**
+   * Roll this creature's Hit Points from its Hit Dice and post the result, which is at least 1. Changes nothing on the
+   * creature.
+   * @param {TRollOptions} [options]
+   * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
+   */
   rollHitDice(options = {}) {
-    const label = game.i18n.localize(`ACKS.roll.hd`);
-    const rollParts = [this.getHitDiceFormula()];
-
-    const data = {
-      actor: this,
-      roll: {
-        type: ROLL_TYPE.HIT_DICE,
-      },
-    };
-
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: rollParts,
-      data,
-      skipDialog: false,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: label,
-      title: label,
-    });
+    return this.#makeSimpleRoll(
+      { title: game.i18n.localize("ACKS.roll.hd"), formula: this.getHitDiceFormula(), minimum: 1 },
+      options,
+    );
   }
 
   /**
    * Roll the Base Healing Rate in effect (`hp.bhr.value`): the hand-set formula, or the Proportional Healing one, with
-   * the Active Effect modifiers applied. The chat card lists each modifier by its source.
-   * @param {object} [options]
-   * @param {Event} [options.event] - the triggering event
-   * @return {Promise<Roll>}
+   * the Active Effect modifiers applied. The chat card lists each modifier by its source. Never shows a dialog.
+   * @param {TRollOptions} [options]
+   * @return {Promise<TRollOutcome>}
    */
   rollBHR(options = {}) {
-    const label = game.i18n.localize(`ACKS.roll.bhr`);
-
-    const data = {
-      actor: this,
-      roll: {
-        type: ROLL_TYPE.RESULT,
+    return this.#makeSimpleRoll(
+      {
+        title: game.i18n.localize("ACKS.roll.bhr"),
+        formula: this.system.hp.bhr.value,
+        includedModifiers: this.system.getBaseHealingRateModifiers(),
       },
-    };
+      { ...options, skipDialog: true },
+    );
+  }
 
-    // Roll and return
-    return AcksDice.roll({
-      event: options.event,
-      parts: [this.system.hp.bhr.value],
-      modifiers: this.system.getBaseHealingRateModifiers(),
-      data,
-      skipDialog: true,
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: label,
-      title: label,
-    });
+  /**
+   * Make a simple roll as this actor.
+   * @param {object} roll - what {@link describeRoll} takes
+   * @param {TRollOptions} options
+   * @return {Promise<?TRollOutcome>}
+   */
+  #makeSimpleRoll(roll, options) {
+    const actor = { img: this.img, data: { actor: this }, speaker: { actor: this, token: this.token } };
+    return makeRoll(describeRoll({ ...actor, ...roll }, options), options);
   }
 
   /**
    * Roll this monster's whole Dungeon or Wilderness Encounter and post it to chat. Shows an error instead when the
-   * Encounter cannot be rolled.
+   * Encounter cannot be rolled. Never shows a dialog.
    * @param {ENCOUNTER_SETTING} setting
-   * @return {Promise<ChatMessage|null>}
+   * @param {TRollOptions} [options]  Only `messageMode` and `createMessage` apply; a public roll goes to the GM only
+   * @return {Promise<?TEncounterOutcome>}  null when nothing was rolled
    */
-  rollEncounter(setting) {
-    return this.#rollEncounterSafely(() => rollEncounter(this, setting));
+  rollEncounter(setting, options = {}) {
+    return this.#rollEncounterSafely(() => rollEncounter(this, setting, options));
   }
 
   /**
    * Roll one of this monster's Encounter Entries, following its references, and post it to chat. Shows an error
-   * instead when the entry cannot be rolled.
+   * instead when the entry cannot be rolled. Never shows a dialog.
    * @param {string} key  Entry key, such as "wilderness.lair"
-   * @return {Promise<ChatMessage|null>}
+   * @param {TRollOptions} [options]  Only `messageMode` and `createMessage` apply; a public roll goes to the GM only
+   * @return {Promise<?TEncounterOutcome>}  null when nothing was rolled
    */
-  rollEncounterEntry(key) {
-    return this.#rollEncounterSafely(() => rollEncounterEntry(this, key));
+  rollEncounterEntry(key, options = {}) {
+    return this.#rollEncounterSafely(() => rollEncounterEntry(this, key, options));
   }
 
   /**
-   * @param {() => Promise<ChatMessage>} rollFn
-   * @return {Promise<ChatMessage|null>}
+   * @param {() => Promise<TEncounterOutcome>} rollFn
+   * @return {Promise<?TEncounterOutcome>}
    */
   async #rollEncounterSafely(rollFn) {
     try {
@@ -1011,37 +914,23 @@ export default class AcksActor extends Actor {
    * @return {Promise<?TAttackThrowOutcome>} the attack throw details, rolls and resolution, or null if the dialog was
    * dismissed
    */
-  async makeAttackThrow({ item = null, attackType = null, skipDialog = false } = {}) {
+  async makeAttackThrow({ item = null, attackType = null, ...options } = {}) {
     const targets = Array.from(game.user.targets);
     if (targets.length > 1) {
       ui.notifications.warn(game.i18n.localize("ACKS.Error.NotImplemented.Cleave"));
     }
     const target = targets[0]?.document ?? null;
-
-    const choices = normalizeChoices(item, { attackType });
-    const result = skipDialog
-      ? buildAttackThrow(this, item, choices, target)
-      : await ACKSDialog.getAttackThrowDetails(this, item, target, choices);
-    if (!result) {
-      return null;
-    }
-
-    const attackRoll = await new Roll(result.attack.formula, result.attack.data).evaluate();
-    const resolution = resolveAttackThrow(attackRoll, result.attack.targetValue);
-    const damageRoll =
-      resolution.isHit && result.damage ? await rollDamage(result.damage, { isCritical: resolution.isCritical }) : null;
-
-    /** @type {TAttackThrowOutcome} */
-    const outcome = {
-      result,
-      attackRoll,
-      resolution,
-      damageRoll,
-      damageTotal: damageRoll ? getDamageTotal(damageRoll) : null,
-      targetLabels: getTargetLabels(this, target, result.attack.targetValue),
+    const choices = { attackType, messageMode: options.messageMode };
+    const houseRules = {
+      exploding20s: game.settings.get("acks", "exploding20s"),
+      criticalHits: game.settings.get("acks", "criticalHits"),
     };
-    await createAttackThrowMessage(this, item, outcome);
-    return outcome;
+
+    return makeRoll(buildAttackThrow(this, item, choices, target, options), options, {
+      askDetails: () => ACKSDialog.getAttackThrowDetails(this, item, target, choices, options),
+      resolve: (result) => resolveAttackThrow(result, houseRules),
+      prepareMessage: (_result, outcome) => prepareAttackThrowMessage(this, item, outcome),
+    });
   }
 
   /**

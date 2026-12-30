@@ -30,14 +30,14 @@ export function canSeeTargetAC() {
  * @param {AcksActor} attacker
  * @param {?TokenDocument} target
  * @param {number} targetValue - attacker's attack throw plus the target's AC
+ * @param {object} [options]
+ * @param {boolean} [options.isGiven=false] - whether the caller gave the target value, so it reveals no AC
  * @return {{shown: TTargetLabels, hidden: TTargetLabels}}
  */
-export function getTargetLabels(attacker, target, targetValue) {
+export function getTargetLabels(attacker, target, targetValue, { isGiven = false } = {}) {
+  const targetValueLabel = game.i18n.format("ACKS.throw.attack.targetValue", { value: targetValue });
   if (!target) {
-    const labels = {
-      target: game.i18n.localize("ACKS.throw.attack.noTarget"),
-      targetValue: game.i18n.format("ACKS.throw.attack.targetValue", { value: targetValue }),
-    };
+    const labels = { target: game.i18n.localize("ACKS.throw.attack.noTarget"), targetValue: targetValueLabel };
     return { shown: labels, hidden: labels };
   }
 
@@ -47,14 +47,16 @@ export function getTargetLabels(attacker, target, targetValue) {
         name: target.name,
         ac: target.actor?.system?.ac?.value ?? 0,
       }),
-      targetValue: game.i18n.format("ACKS.throw.attack.targetValue", { value: targetValue }),
+      targetValue: targetValueLabel,
     },
     hidden: {
       target: game.i18n.format("ACKS.throw.attack.target", {
         name: target.name,
         ac: game.i18n.localize("ACKS.throw.attack.hiddenAC"),
       }),
-      targetValue: game.i18n.format("ACKS.throw.attack.targetValueHiddenAC", { value: attacker.system.attack.throw }),
+      targetValue: isGiven
+        ? targetValueLabel
+        : game.i18n.format("ACKS.throw.attack.targetValueHiddenAC", { value: attacker.system.attack.throw }),
     },
   };
 }

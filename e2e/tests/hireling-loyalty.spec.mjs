@@ -168,10 +168,10 @@ test.describe("the roll, the header and the Hirelings list", () => {
       await expect(tab.locator('[data-column="loyalty"]')).toHaveText("2");
 
       await tab.locator('[data-action="hirelingLoyalty"]').click();
-      await dialog(page, "Loyalty Check").locator("button[data-action]").filter({ hasText: "Roll" }).first().click();
+      await dialog(page, "Loyalty Roll").locator("button[data-action]").filter({ hasText: "Roll" }).first().click();
       await expect
         .poll(() => page.evaluate(() => game.messages.contents.at(-1)?.content.replaceAll(" ", "")))
-        .toContain("2d6+2<");
+        .toContain("2d6-2+1+3<");
     });
   }
 });

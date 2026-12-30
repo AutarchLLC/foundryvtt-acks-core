@@ -6,28 +6,22 @@
       <div class="chat-title">
         <h2>{{title}}</h2>
       </div>
-      {{#if data.item}}
-        <div class="chat-img" style="background-image:url('{{data.item.img}}')"></div>
-      {{else}}
-        <div class="chat-img" style="background-image:url('{{data.actor.img}}')"></div>
+      {{#if img}}
+        <div class="chat-img" style="background-image:url('{{img}}')"></div>
       {{/if}}
     </div>
 
-    {{#if result.details}}
-      <div class="chat-details">{{{result.details}}}</div>
+    {{#if tableResult}}
+      <div class="chat-details">{{tableResult}}</div>
     {{/if}}
-    {{#if result.isFailure}}
-      <div class='roll-result roll-fail'>
-        <b>{{localize 'ACKS.Failure'}}</b> ({{result.target}})
+    {{#if outcome}}
+      <div class="roll-result {{#if outcome.isSuccess}}roll-success{{else}}roll-fail{{/if}}">
+        <b>{{localize outcome.label}}</b> ({{targetValue}})
       </div>
     {{/if}}
-    {{#if result.isSuccess}}
-      <div class='roll-result roll-success'><b>{{localize 'ACKS.Success'}}</b>
-        ({{result.target}})
-      </div>
-    {{/if}}
-    {{#if rollACKS}}
-      <div>{{{rollACKS}}}</div>
+    <div>{{{rollHTML}}}</div>
+    {{#if minimumNote}}
+      <div class="roll-result" data-roll-minimum>{{minimumNote}}</div>
     {{/if}}
 
   </div>

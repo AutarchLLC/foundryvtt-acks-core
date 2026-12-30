@@ -84,6 +84,20 @@ _Avoid_: Penalty, debuff, condition bonus
 One of six innate scores every creature has: Strength (STR), Intellect (INT), Will (WIL), Dexterity (DEX), Constitution (CON) and Charisma (CHA). Each has a value and a modifier that it adds to certain rolls. A monster's numbers as written assume average Attributes, so its Attributes start at 10, with a modifier of 0, and only a stronger or weaker monster than usual differs.
 _Avoid_: Ability score, ability, stat; Wisdom (now Will); Intelligence (now Intellect; Intelligence is a monster characteristic)
 
+### Rolls and Throws
+
+**Roll**:
+Dice rolled for a situation, plus any modifiers, with the total applied as that situation requires: directly, as for damage; against other rolls, as for initiative; or looked up in a table, as for reactions and Loyalty.
+_Avoid_: Check, test
+
+**Throw**:
+A Roll made for an action that succeeds or fails, such as an attack throw, a Saving Throw or a proficiency throw. It is usually 1d20 plus modifiers, and succeeds on a total equal to or above its Target Value.
+_Avoid_: Check, test; using it for a Roll that has no Target Value
+
+**Target Value**:
+The number a Throw's total must equal or exceed to succeed, written with a plus sign, such as 11+. A lower one is easier.
+_Avoid_: Difficulty, DC, target number
+
 ### Saving Throws
 
 **Saving Throw**:
