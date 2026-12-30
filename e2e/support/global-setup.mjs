@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
-import { ROOT, TEST_USER } from "../scripts/foundry-env.mjs";
+import { DATA_ROOT, ROOT, TEST_USER } from "../scripts/foundry-env.mjs";
 import { joinWorld } from "./foundry.mjs";
 
 /**
@@ -27,7 +27,7 @@ export default async function globalSetup(config) {
         `The test server could not open ${missing.length} of ${packIds.length} compendiums: ${missing.join(", ")}.\n` +
           "Close any other Foundry instance that loads this checkout's src/ (it locks src/packs/), " +
           "then stop the test server if it is still running and start the tests again. " +
-          "Foundry's log is in .foundry-test/Logs/.",
+          `Foundry's log is in ${path.join(DATA_ROOT, "Logs")}.`,
       );
     }
   } finally {
