@@ -38,6 +38,8 @@ You can use following commands:
 
 If you are using editor like VS Code, Emacs, Vim, WebStorm, etc. - there is a good chance you can [integrate Prettier directly with it](https://prettier.io/docs/editors).
 
+[CODING_STANDARDS.md](CODING_STANDARDS.md) lists the conventions that a review checks.
+
 ### Linked Issues
 Before (or alongside) submitting an PR, we ask that you open a feature request issue. This will let us discuss the approach and prioritization of the proposed change.
 
