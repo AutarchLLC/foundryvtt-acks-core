@@ -7,7 +7,8 @@ import * as ACKSDialog from "../dialog/index.mjs";
 export default class AcksCombat extends Combat {
   /*******************************************************/
   /**
-   * Return the Array of combatants sorted into initiative order, breaking ties alphabetically by name.
+   * Return the Array of combatants sorted into turn order, unless `lock-turns` keeps the order as it is.
+   * @see AcksCombat#sortCombatantsACKS
    * @returns {Combatant[]}
    */
   setupTurns() {
@@ -339,26 +340,29 @@ export default class AcksCombat extends Combat {
     }
   }
 
-  /*******************************************************/
+  /**
+   * Compare two combatants by their place in the turn order. Every client sorts the turns itself, and the current turn is
+   * an index into them, so the result must depend on the combatants' data only: not on the order of the arguments, nor
+   * on the user's language. It is 0 only for the same combatant.
+   * @param {Combatant} a
+   * @param {Combatant} b
+   * @returns {number}
+   */
   sortCombatantsACKS(a, b) {
-    if (a.initiative === b.initiative) {
-      // No outnumbering at all
-      if (!a.getFlag("acks", "outnumbering") && !b.getFlag("acks", "outnumbering")) {
-        if (a.token?.disposition == -1) {
-          return -1;
-        } else {
-          return 1;
-        }
-      }
-      if (a.getFlag("acks", "outnumbering")) {
-        return 1;
-      }
-      if (b.getFlag("acks", "outnumbering")) {
-        return -1;
-      }
-      return a.name.localeCompare(b.name);
-    }
-    return b.initiative - a.initiative;
+    const initiativeA = a.initiative ?? -Infinity;
+    const initiativeB = b.initiative ?? -Infinity;
+    // Subtracting would give NaN for two combatants without initiative.
+    if (initiativeA !== initiativeB) return initiativeA > initiativeB ? -1 : 1;
+
+    // The outnumbered side goes first.
+    const isOutnumbering = (combatant) => !!combatant.getFlag("acks", "outnumbering");
+    const isHostile = (combatant) => combatant.token?.disposition === CONST.TOKEN_DISPOSITIONS.HOSTILE;
+    return (
+      isOutnumbering(a) - isOutnumbering(b) ||
+      isHostile(b) - isHostile(a) ||
+      a.name.localeCompare(b.name, "en") ||
+      a.id.compare(b.id)
+    );
   }
 
   /**
