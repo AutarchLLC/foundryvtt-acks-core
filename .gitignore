@@ -145,3 +145,6 @@ playwright-report/
 
 # CSS usage reports (scripts/css-usage.mjs)
 css-usage/
+
+# Claude Code personal settings
+.claude/settings.local.json
