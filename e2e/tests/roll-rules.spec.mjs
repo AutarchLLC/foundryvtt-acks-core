@@ -16,8 +16,8 @@ const twoD6 = (first, second) => [
 
 test.describe("Throws succeed on a total at or above the Target Value", () => {
   for (const [name, method, key, system] of [
-    ["a Saving Throw", "rollSave", "death", { saves: { death: { value: 11 } } }],
-    ["an adventuring throw", "rollAdventuring", "climb", { adventuring: { climb: 11 } }],
+    ["a Saving Throw", "makeSavingThrow", "death", { saves: { death: { value: 11 } } }],
+    ["an adventuring throw", "makeAdventuringThrow", "climb", { adventuring: { climb: 11 } }],
   ]) {
     test(`${name}`, async ({ page }) => {
       const id = await createCharacter(page, system);
@@ -29,8 +29,8 @@ test.describe("Throws succeed on a total at or above the Target Value", () => {
 
   test("a natural 1 or 20 on a Saving Throw is not automatic", async ({ page }) => {
     const id = await createCharacter(page, { saves: { death: { value: 1 }, blast: { value: 21 } } });
-    expect((await rollCard(page, id, "rollSave", { args: ["death"], dice: [d20(1)] })).status).toBe("success");
-    expect((await rollCard(page, id, "rollSave", { args: ["blast"], dice: [d20(20)] })).status).toBe("failure");
+    expect((await rollCard(page, id, "makeSavingThrow", { args: ["death"], dice: [d20(1)] })).status).toBe("success");
+    expect((await rollCard(page, id, "makeSavingThrow", { args: ["blast"], dice: [d20(20)] })).status).toBe("failure");
   });
 });
 

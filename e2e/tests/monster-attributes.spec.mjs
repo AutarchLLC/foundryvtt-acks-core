@@ -114,7 +114,7 @@ test.describe("monster attributes", () => {
     });
 
     const formula = await page.evaluate(async (id) => {
-      const { roll } = await game.actors.get(id).rollSave("paralysis", { skipDialog: true });
+      const { roll } = await game.actors.get(id).makeSavingThrow("paralysis", { skipDialog: true });
       return roll.formula;
     }, id);
 

@@ -123,7 +123,7 @@ export default class ACKSChatMessage extends ChatMessage {
         return;
       }
       for (const target of targets) {
-        await target.rollSave(button.dataset.actionParam, { skipDialog: isSkipDialogKeyHeld(e) });
+        await target.makeSavingThrow(button.dataset.actionParam, { skipDialog: isSkipDialogKeyHeld(e) });
       }
     }
 

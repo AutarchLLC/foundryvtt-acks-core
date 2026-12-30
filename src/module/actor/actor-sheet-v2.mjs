@@ -49,7 +49,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
       rollBaseHealingRate: ACKSActorSheetV2.#rollBaseHealingRate,
       rollMorale: ACKSActorSheetV2.#rollMorale,
       rollLoyalty: ACKSActorSheetV2.#rollLoyalty,
-      rollSave: ACKSActorSheetV2.#rollSave,
+      makeSavingThrow: ACKSActorSheetV2.#makeSavingThrow,
       rollAttribute: ACKSActorSheetV2.#rollAttribute,
       rollAttack: ACKSActorSheetV2.#rollAttack,
       toggleSummary: ACKSActorSheetV2.#toggleSummary,
@@ -144,9 +144,9 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
    * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
-  static #rollSave(event, target) {
+  static #makeSavingThrow(event, target) {
     const save = target.dataset.save;
-    void this.actor.rollSave(save, { skipDialog: isSkipDialogKeyHeld(event) });
+    void this.actor.makeSavingThrow(save, { skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**

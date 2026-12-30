@@ -85,15 +85,6 @@ test.describe("hireling text comes from the language file", () => {
 });
 
 test.describe("text that means any Hireling says so", () => {
-  test("in the loyalty check", async ({ page }) => {
-    const hirelingId = await createLinkedCharacter(page, "Borin");
-    await page.evaluate((id) => {
-      void game.actors.get(id).rollLoyalty();
-    }, hirelingId);
-
-    await expect(dialog(page, "Loyalty Check").locator(".window-title")).toHaveText("Hireling Loyalty Check");
-  });
-
   test("in the errors shown when a hire is refused", async ({ page }) => {
     const employerId = await createLinkedCharacter(page, "Aria");
     const otherId = await createLinkedCharacter(page, "Cole");

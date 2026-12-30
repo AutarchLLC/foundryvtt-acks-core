@@ -222,7 +222,7 @@ test.describe("a monster in the Hirelings lists", () => {
   });
 
   for (const [action, title] of [
-    ["hirelingLoyalty", "Loyalty Check"],
+    ["hirelingLoyalty", "Loyalty Roll"],
     ["hirelingMorale", "Morale"],
   ]) {
     test(`${action} rolls for the monster`, async ({ page }) => {

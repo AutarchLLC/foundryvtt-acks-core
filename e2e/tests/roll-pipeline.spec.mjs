@@ -6,8 +6,8 @@ const AVERAGE = Object.fromEntries(["str", "int", "wis", "dex", "con", "cha"].ma
 
 /** Every roll method that posts to chat, called on an actor from {@link createRoller}. */
 const ROLLS = {
-  "Saving Throw": (actor, options) => actor.rollSave("death", options),
-  "adventuring throw": (actor, options) => actor.rollAdventuring("climb", options),
+  "Saving Throw": (actor, options) => actor.makeSavingThrow("death", options),
+  "adventuring throw": (actor, options) => actor.makeAdventuringThrow("climb", options),
   "Attribute check": (actor, options) => actor.rollCheck("str", options),
   Morale: (actor, options) => actor.rollMorale(options),
   Loyalty: (actor, options) => actor.rollLoyalty(options),
@@ -155,7 +155,7 @@ test.describe("message modes", () => {
 test.describe("the simple roll dialog", () => {
   test("offers the current message modes and uses the chosen one", async ({ page }) => {
     const id = await createRoller(page);
-    await page.evaluate((id) => void game.actors.get(id).rollSave("death"), id);
+    await page.evaluate((id) => void game.actors.get(id).makeSavingThrow("death"), id);
     const rollDialog = dialog(page, "Death Save");
     const select = rollDialog.locator('[name="messageMode"]');
     expect(await select.locator("option").evaluateAll((els) => els.map((el) => el.value))).toEqual(
@@ -168,7 +168,7 @@ test.describe("the simple roll dialog", () => {
 
   test("does not roll with an invalid situational modifier", async ({ page }) => {
     const id = await createRoller(page);
-    await page.evaluate((id) => void game.actors.get(id).rollSave("death"), id);
+    await page.evaluate((id) => void game.actors.get(id).makeSavingThrow("death"), id);
     const rollDialog = dialog(page, "Death Save");
     const bonus = rollDialog.locator('[name="bonus"]');
     const ok = rollDialog.locator('button[data-action="ok"]');
@@ -207,6 +207,19 @@ test.describe("clicking a roll on the sheet", () => {
 });
 
 test.describe("cards", () => {
+  for (const [name, title] of [
+    ["Morale", "Morale Roll"],
+    ["reaction", "Reaction Roll"],
+    ["Loyalty", "Loyalty Roll"],
+    ["adventuring throw", "Climb Throw"],
+    ["Attribute check", "Strength check"],
+  ]) {
+    test(`the ${name} card is titled "${title}"`, async ({ page }) => {
+      await roll(page, await createRoller(page), name);
+      expect((await readRollCard(page)).title).toBe(title);
+    });
+  }
+
   test("a Morale card lists each modifier by its source", async ({ page }) => {
     const id = await createActor(page, {
       name: "Orc",

@@ -4,6 +4,28 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 
 ## Unreleased
 
+### Rolls
+- **Morale and Loyalty** cards list each modifier by its source, as saving throws do.
+- Reaction and Loyalty cards show the real total. A total below 2 still counts as 2 in the table.
+- A Hit Dice roll below 1 shows what was rolled, with a note that the minimum is 1.
+- **Surprise** posts a card for each combatant, with its die and each modifier by name. Cards of hidden combatants, on
+  either side, go to the GM only.
+- The roll dialog offers Foundry's current message modes, and can't be confirmed with an invalid situational modifier.
+- Every roll attaches its dice to its chat message, so Foundry and modules such as Dice So Nice recognize it as a roll.
+- New names: "Morale Roll", "Reaction Roll", "Loyalty Roll", and "Climb Throw" instead of "Climb test".
+
+> ⚠️ **Breaking change for macros and modules:**
+> - `actor.rollSave()` is now `actor.makeSavingThrow()`, and `actor.rollAdventuring()` is `actor.makeAdventuringThrow()`.
+>   The `AcksDice` class is gone.
+> - The `event` option of roll methods is gone. Pass `skipDialog: true` to roll without the dialog. New options:
+>   `modifiers` (a list of `{ label, value }`), `targetValue` (Throws only), `messageMode`, and `createMessage: false` to
+>   roll without posting.
+> - Roll methods return an outcome, `{ roll, total, targetValue, isSuccess, message }`, instead of a `Roll`, or `null` when
+>   nothing was rolled. Reaction and Loyalty add `tableResult`. `rollEncounter()` and `rollEncounterEntry()` return an
+>   outcome instead of the chat message.
+> - The outcome of `actor.makeAttackThrow()` has the attack roll in `roll` instead of `attackRoll`, and no longer has
+>   `targetLabels`. Its `total` and `targetValue` have moved out of `resolution`.
+
 ### Attack Routines for monsters
 - A monster can have **Attack Routines**, listed above its items: sets of attacks it makes together in one round, such as
   "3 attacks (2 × Claw, 1 × Bite)". Click **Use** to start one and make its attacks one by one; the dots show how many

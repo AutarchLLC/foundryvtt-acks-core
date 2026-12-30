@@ -700,7 +700,7 @@ export default class AcksActor extends Actor {
    * @param {TRollOptions} [options]
    * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
    */
-  rollAdventuring(advKey, options = {}) {
+  makeAdventuringThrow(advKey, options = {}) {
     const adventuring = game.i18n.localize(`ACKS.adventuring.${advKey}`);
     return this.#makeSimpleRoll(
       {
@@ -721,7 +721,7 @@ export default class AcksActor extends Actor {
    * @param {TRollOptions} [options]
    * @return {Promise<?TRollOutcome>} null if the dialog was dismissed
    */
-  rollSave(save, options = {}) {
+  makeSavingThrow(save, options = {}) {
     const label = game.i18n.localize(`ACKS.saves.${save}.long`);
     return this.#makeSimpleRoll(
       {
@@ -764,7 +764,7 @@ export default class AcksActor extends Actor {
   rollLoyalty(options = {}) {
     return this.#makeSimpleRoll(
       {
-        title: game.i18n.localize("ACKS.loyalty.check"),
+        title: game.i18n.localize("ACKS.roll.loyalty"),
         formula: "2d6",
         modifiers: this.system.getLoyaltyModifiers(),
         table: {
@@ -788,7 +788,7 @@ export default class AcksActor extends Actor {
     const { name } = this;
     return this.#makeSimpleRoll(
       {
-        title: game.i18n.localize("ACKS.reaction.check"),
+        title: game.i18n.localize("ACKS.roll.reaction"),
         formula: "2d6",
         table: {
           2: game.i18n.format("ACKS.reaction.Hostile", { name }),

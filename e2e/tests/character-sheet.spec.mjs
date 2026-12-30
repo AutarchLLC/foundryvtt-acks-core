@@ -47,7 +47,7 @@ test.describe("character sheet", () => {
     const sheet = await openActorSheet(page, actorId);
     const messagesBefore = await page.evaluate(() => game.messages.size);
 
-    await sheet.locator('[data-action="rollSave"][data-save="paralysis"]').click();
+    await sheet.locator('[data-action="makeSavingThrow"][data-save="paralysis"]').click();
     const rollDialog = dialog(page, "Paralysis Save");
     await rollDialog.locator('button[data-action="ok"]').click();
     await expect(rollDialog).toBeHidden();

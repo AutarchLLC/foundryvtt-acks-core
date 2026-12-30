@@ -16,7 +16,7 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
   static DEFAULT_OPTIONS = {
     classes: ["character-v2"],
     actions: {
-      rollAdventuring: ACKSCharacterSheetV2.#rollAdventuring,
+      makeAdventuringThrow: ACKSCharacterSheetV2.#makeAdventuringThrow,
       payWages: ACKSCharacterSheetV2.#payWages,
       rollMortalWounds: ACKSCharacterSheetV2.#rollMortalWounds,
       rollTamperingWithMortality: ACKSCharacterSheetV2.#rollTamperingWithMortality,
@@ -181,9 +181,9 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
    * @param {PointerEvent} event
    * @param {HTMLElement} target
    */
-  static #rollAdventuring(event, target) {
+  static #makeAdventuringThrow(event, target) {
     const skill = target.dataset.skill;
-    void this.actor.rollAdventuring(skill, { skipDialog: isSkipDialogKeyHeld(event) });
+    void this.actor.makeAdventuringThrow(skill, { skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**
