@@ -220,35 +220,23 @@ export default class ActorCommonTemplate {
   }
 
   /**
-   * Move a stored Initiative Modifier into the manual one, in place: the old `initiative.mod` was set by hand (Actor
+   * Move a stored Initiative Modifier into the base, in place: the old `initiative.mod` was set by hand (Actor
    * Tweaks, the monster header), and `mod` is now left to Active Effects. Acts only on data the old schema stored, which
    * always carried the total `initiative.value`, so update data that only sets `mod` passes through. So does data that
-   * already has the typed modifier, under this name or as the later `base`.
+   * already has a base.
    * @param {object} source  Actor system source data
    * @param {object} [options]
    * @param {boolean} [options.requireTotal=true]  Act only when the stored total is there too. Off for the migration
    *   runner, which reads stored data only and may find a token delta that overrides `mod` alone.
    * @return {boolean} whether anything changed
    */
-  static migrateInitiativeToManual(source, { requireTotal = true } = {}) {
+  static migrateInitiativeToBase(source, { requireTotal = true } = {}) {
     const initiative = source?.initiative;
-    if (!initiative || initiative.mod === undefined) return false;
-    if (initiative.manual !== undefined || initiative.base !== undefined) return false;
+    if (!initiative || initiative.base !== undefined || initiative.mod === undefined) return false;
     if (requireTotal && initiative.value === undefined) return false;
-    initiative.manual = Number(initiative.mod) || 0;
+    initiative.base = Number(initiative.mod) || 0;
     initiative.mod = 0;
     return true;
-  }
-
-  /**
-   * Copy the typed Initiative Modifier `initiative.manual` to `initiative.base`, in place (#389). A base that is already
-   * there is kept.
-   * @param {object} source  Actor system source data. Mutated.
-   */
-  static migrateInitiativeManualToBase(source) {
-    const initiative = source?.initiative;
-    if (initiative?.manual === undefined || initiative.base !== undefined) return;
-    initiative.base = initiative.manual;
   }
 
   /**

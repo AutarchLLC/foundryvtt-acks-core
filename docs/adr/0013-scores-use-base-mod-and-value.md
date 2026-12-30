@@ -20,7 +20,7 @@ These don't use it:
 
 ## Considered Options
 
-- **Keep `manual` for Initiative and `total` for Morale and Loyalty.** This needs no migration, but macro authors and Active Effects would have to remember a different name for each score. The names were not released yet, so this was the last cheap moment to change them.
+- **Keep `manual` for Initiative and `total` for Morale and Loyalty.** This needs no renaming, but macro authors and Active Effects would have to remember a different name for each score. The names were not released yet, so this was the last cheap moment to change them.
 - **Call the total `total` everywhere.** This reads better next to `base`, but it breaks the two released paths.
 
 ## Consequences

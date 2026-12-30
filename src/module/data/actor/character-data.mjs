@@ -215,8 +215,8 @@ export default class CharacterData extends ActorBaseData {
     // Migration 15: the Base Healing Rate string the old code derived by itself → the default hand-set 1d3
     if (migrateBaseHealingRate(source, { reset: true })) delete source.fight?.healingrate;
 
-    // Migration 16: stored Initiative Modifier → the manual one; the stored total is dropped by the schema
-    ActorCommonTemplate.migrateInitiativeToManual(source);
+    // Migration 16: stored Initiative Modifier → the base; the stored total is dropped by the schema
+    ActorCommonTemplate.migrateInitiativeToBase(source);
 
     // Migration 17: wage text → a number of gp
     migrateWageText(source);
@@ -229,9 +229,6 @@ export default class CharacterData extends ActorBaseData {
 
     // Migration 21: morale number → its base
     migrateMoraleToBase(source);
-
-    // Migration 25: typed Initiative Modifier `initiative.manual` → `initiative.base`
-    ActorCommonTemplate.migrateInitiativeManualToBase(source);
 
     return super.migrateData(source);
   }

@@ -13,7 +13,7 @@ export { Migration12EncounterCharacteristics } from "./m12-encounter-characteris
 export { Migration13StructuredHitDice } from "./m13-structured-hit-dice.mjs";
 export { Migration14MonsterEntry } from "./m14-monster-entry.mjs";
 export { Migration15BaseHealingRate } from "./m15-base-healing-rate.mjs";
-export { Migration16InitiativeManualModifier } from "./m16-initiative-manual-modifier.mjs";
+export { Migration16InitiativeBase } from "./m16-initiative-base.mjs";
 export { Migration17WageAsNumber } from "./m17-wage-as-number.mjs";
 export { Migration18EmployerLink } from "./m18-employer-link.mjs";
 export { Migration19MonsterExperience } from "./m19-monster-experience.mjs";
@@ -22,4 +22,3 @@ export { Migration21MoraleBase } from "./m21-morale-base.mjs";
 export { Migration22AttackRoutines } from "./m22-attack-routines.mjs";
 export { Migration23MoneyDerivedValue } from "./m23-money-derived-value.mjs";
 export { Migration24ArmorClassBase } from "./m24-armor-class-base.mjs";
-export { Migration25InitiativeBase } from "./m25-initiative-base.mjs";

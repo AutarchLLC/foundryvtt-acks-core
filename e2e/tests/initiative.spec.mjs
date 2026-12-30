@@ -218,6 +218,72 @@ test.describe("initiative migration", () => {
     expect(initiative).toEqual({ base: 2, mod: 0, value: 2 });
   });
 
+  test("data that already has a base keeps it and its modifier", async ({ page }) => {
+    const loaded = await page.evaluate(() =>
+      ["monster", "character"].map((type) => {
+        // no version, as in data from a macro
+        const system = { initiative: { base: 3, mod: 1, value: 4 } };
+        const { base, mod } = new Actor.implementation({ name: "New", type, system }).system.initiative;
+        return { base, mod };
+      }),
+    );
+    expect(loaded).toEqual([
+      { base: 3, mod: 1 },
+      { base: 3, mod: 1 },
+    ]);
+  });
+
+  // 14.2.0 has version 8. An earlier migration flushes on the way, so the actors are written once before this one runs.
+  for (const version of [0, 8]) {
+    test(`moves from version ${version}, and changes nothing when run again`, async ({ page }) => {
+      const sceneId = "initReleased0001";
+      const old = (_id, type, mod) => ({
+        _id,
+        name: _id,
+        type,
+        system: { _schemaVersion: version, scores: { dex: { value: 16 } }, initiative: { value: mod + 2, mod } },
+      });
+      await storeRaw(page, "Actor", [old("releasedHero0001", "character", 2), old("releasedWolf0001", "monster", -2)]);
+      await storeRaw(page, "Scene", [
+        {
+          _id: sceneId,
+          name: "Released Initiative Scene",
+          tokens: [{ value: 7, mod: 5 }, { mod: 5 }].map((initiative, index) => ({
+            _id: `releasedToken00${index}`,
+            name: "Old Token",
+            actorId: "releasedWolf0001",
+            actorLink: false,
+            delta: { system: { _schemaVersion: version, initiative } },
+          })),
+        },
+      ]);
+
+      try {
+        await migrateWorldFrom(page, version);
+        await reloadWorld(page);
+
+        // an effect-like modifier written after the move must survive another run
+        await page.evaluate(() => game.actors.get("releasedWolf0001").update({ "system.initiative.mod": 1 }));
+        for (const rerun of [false, true]) {
+          if (rerun) await page.evaluate(() => game.acks.debug.forceWorldMigration(0));
+          const hero = await readStored(page, "Actor", "releasedHero0001");
+          expect(hero.system.initiative).toEqual({ base: 2, mod: 0 });
+          const wolf = await readStored(page, "Actor", "releasedWolf0001");
+          expect(wolf.system.initiative).toEqual({ base: -2, mod: 1 });
+          expect((await readInitiative(page, "releasedHero0001")).value).toBe(4);
+          expect((await readInitiative(page, "releasedWolf0001")).value).toBe(1);
+          const { tokens } = await readStored(page, "Scene", sceneId);
+          expect(tokens.map(({ delta }) => delta.system.initiative)).toEqual([
+            { base: 5, mod: 0 },
+            { base: 5, mod: 0 },
+          ]);
+        }
+      } finally {
+        await page.evaluate((sceneId) => game.scenes.get(sceneId)?.delete(), sceneId);
+      }
+    });
+  }
+
   test("the stored modifier moves to the base and the stored total is deleted, after migrating and reloading", async ({
     page,
   }) => {
