@@ -86,12 +86,12 @@ export default class AcksCombat extends Combat {
         messageOptions,
       );
       const isHidden = combatant.hidden || combatant.token?.hidden;
+      // players must not learn that a hidden combatant rolled at all
+      if (isHidden) foundry.utils.setProperty(messageData, "flags.acks.isSecretRoll", true);
       const chatData = await roll.toMessage(messageData, {
         messageMode: messageMode ?? (isHidden ? "gm" : undefined),
         create: false,
       });
-      // Only play one sound for the whole set.
-      if (messages.length) chatData.sound = null;
       messages.push(chatData);
     }
     if (!updates.length) return this;
@@ -105,6 +105,11 @@ export default class AcksCombat extends Combat {
     await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, combatTurn: turn });
     if (updateTurn) await this.update({ turn: this.#getFirstTurn() });
 
+    // Only play one sound for the whole set, with a message everyone gets if there is one.
+    const audible = messages.find(({ flags }) => !flags.acks?.isSecretRoll) ?? messages[0];
+    for (const chatData of messages) {
+      if (chatData !== audible) chatData.sound = null;
+    }
     await ChatMessage.implementation.create(messages);
     return this;
   }

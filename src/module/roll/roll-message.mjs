@@ -17,6 +17,11 @@ export function normalizeMessageMode(messageMode) {
  */
 export async function createRollMessages(messages) {
   const cls = ChatMessage.implementation;
+  // only play one sound for the whole set, with a message everyone gets if there is one
+  const audibleIndex = Math.max(
+    messages.findIndex(({ isSecret }) => !isSecret),
+    0,
+  );
   const messageData = await Promise.all(
     messages.map(async ({ template, context, rolls, speaker, messageMode, isSecret = false }, index) => {
       const data = {
@@ -25,8 +30,7 @@ export async function createRollMessages(messages) {
         speaker: cls.getSpeaker(speaker),
       };
       if (isSecret) data.flags = { acks: { isSecretRoll: true } };
-      // only play one sound for the whole set
-      if (index > 0) data.sound = null;
+      if (index !== audibleIndex) data.sound = null;
       // the mode is applied to each message, as the creation option would apply one mode to all of them
       return cls.applyMode(data, normalizeMessageMode(messageMode));
     }),

@@ -223,6 +223,11 @@ test.describe("surprise", () => {
       );
       expect(await player.evaluate((id) => game.messages.get(id).visible, lurkerId)).toBe(false);
       await expect(player.locator(`#chat .chat-log li[data-message-id="${lurkerId}"]`)).toHaveCount(0);
+      expect(
+        await player.evaluate(() =>
+          game.messages.filter((m) => /surprised/i.test(m.content) && m.sound).map((m) => m.speaker.alias),
+        ),
+      ).toEqual(["Hero"]);
       const shown = await player.evaluate(async () => {
         const messages = game.messages.filter((m) => m.visible && /surprised/i.test(m.content));
         const elements = await Promise.all(messages.map((m) => m.renderHTML()));
