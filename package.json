@@ -23,7 +23,8 @@
     "link": "node scripts/link-foundry.mjs",
     "lint": "eslint src e2e scripts",
     "foundry:test": "node e2e/scripts/start-foundry.mjs",
-    "test:e2e": "playwright test -c e2e"
+    "test:e2e": "playwright test -c e2e",
+    "test:e2e:parallel": "node scripts/e2e-parallel.mjs"
   },
   "repository": {
     "type": "git",

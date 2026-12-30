@@ -51,8 +51,8 @@ screenshot in `test-results/` (`npx playwright show-trace <trace.zip>`).
 ### The full suite in parallel
 
 ```bash
-node scripts/e2e-parallel.mjs     # 4 shards, about 5 minutes
-node scripts/e2e-parallel.mjs 2   # fewer shards for a slower machine
+npm run test:e2e:parallel           # 4 shards, about 5 minutes
+npm run test:e2e:parallel -- 2      # fewer shards for a slower machine
 ```
 
 The tests of one world share one login, so `workers` in `e2e/playwright.config.mjs` must stay 1. The script instead
