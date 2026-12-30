@@ -140,17 +140,37 @@ export default class AcksCombat extends Combat {
     return super.rollNPC(options);
   }
 
-  async internalStartCombat() {
-    await this.setFlag("acks", "initDone", true);
-    this._playCombatSound("startEncounter");
-    const isReady = await ACKSDialog.confirmCombatActionDeclaration();
+  /**
+   * Starts still in progress: Begin Combat can be pressed again while the action declaration dialog is open.
+   * @type {number}
+   */
+  #pendingStarts = 0;
 
-    if (isReady) {
-      await this.rollAll();
-      const updateData = { round: 1, turn: this.#getFirstTurn(), initDone: true };
-      Hooks.callAll("combatStart", this, updateData);
-      return this.update(updateData);
+  /**
+   * Ask for the action declaration, then roll initiative and open round 1. When the declaration is declined, undo the
+   * start: `initDone` is cleared and nobody stays Surprised, including those a GM set by hand.
+   */
+  async internalStartCombat() {
+    this.#pendingStarts++;
+    try {
+      await this.setFlag("acks", "initDone", true);
+      this._playCombatSound("startEncounter");
+      const isReady = await ACKSDialog.confirmCombatActionDeclaration();
+
+      if (isReady) {
+        await this.rollAll();
+        const updateData = { round: 1, turn: this.#getFirstTurn(), initDone: true };
+        Hooks.callAll("combatStart", this, updateData);
+        return await this.update(updateData);
+      }
+    } finally {
+      this.#pendingStarts--;
     }
+
+    // Another start has gone through, or still can.
+    if (this.started || this.#pendingStarts) return;
+    await this.unsetFlag("acks", "initDone");
+    await this.cleanupStatus("surprised");
   }
 
   /**

@@ -26,6 +26,11 @@ async function createCombat(page, combatants) {
     });
     tokenIds.push(await placeToken(page, actorId, { token: { name, disposition } }));
   }
+  await addToCombat(page, tokenIds);
+}
+
+/** Add the tokens to a new active combat. */
+async function addToCombat(page, tokenIds) {
   await page.evaluate(async (tokenIds) => {
     const combat = await Combat.implementation.create({ scene: canvas.scene.id, active: true });
     await combat.createEmbeddedDocuments(
@@ -39,6 +44,12 @@ async function createCombat(page, combatants) {
   }, tokenIds);
 }
 
+/** Set Surprised on a combatant by hand. */
+const setSurprised = (page, name) =>
+  page.evaluate(async (name) => {
+    await game.combat.combatants.getName(name).actor.toggleStatusEffect("surprised", { active: true });
+  }, name);
+
 /** Press Begin Combat and return the Surprise Matrix window. */
 async function openMatrix(page) {
   await page.evaluate(() => game.combat.startCombat());
@@ -47,12 +58,29 @@ async function openMatrix(page) {
   return matrix;
 }
 
-/** Roll surprise for both sides (line of sight, no foreknowledge: no matrix modifier) and start round 1. */
-async function rollSurpriseAndStart(page, matrix) {
-  await matrix.locator('[data-adventurer-status="los"][data-monster-status="los"]').click();
+/**
+ * Roll surprise in the matrix, which then asks for the action declaration. By default both sides roll (line of sight,
+ * no foreknowledge: no matrix modifier).
+ */
+async function rollSurprise(matrix, { adventurers = "los" } = {}) {
+  await matrix.locator(`[data-adventurer-status="${adventurers}"][data-monster-status="los"]`).click();
+  await expect(matrix).toHaveCount(0);
+}
+
+/** Roll surprise and start round 1. */
+async function rollSurpriseAndStart(page, matrix, options) {
+  await rollSurprise(matrix, options);
   await dialog(page, "Actions declaration").locator('button[data-action="yes"]').click();
   await page.waitForFunction(() => game.combat.round === 1);
 }
+
+/** The state a combat start leaves behind: the combat's own, and the names of the surprised combatants. */
+const startState = (page) =>
+  page.evaluate(() => ({
+    round: game.combat.round,
+    initDone: !!game.combat.getFlag("acks", "initDone"),
+    surprised: game.combat.combatants.filter((c) => c.actor.hasEffect("surprised")).map((c) => c.name),
+  }));
 
 const currentName = (page) => page.evaluate(() => game.combat.combatant?.name ?? null);
 
@@ -141,6 +169,100 @@ test.describe("surprise", () => {
     await rollSurpriseAndStart(page, matrix);
     expect((await surpriseMessages(page)).Hero).toContain("+ 20");
   });
+
+  for (const { how, button } of [
+    { how: "cancelling", button: 'button[data-action="no"]' },
+    { how: "closing", button: '.window-header [data-action="close"]' },
+  ]) {
+    test(`${how} the action declaration undoes the start, and combat can begin again`, async ({ page }) => {
+      await createCombat(page, [
+        { name: "Hero", disposition: FRIENDLY, avoid: NEVER_SURPRISED, initiative: 50 },
+        { name: "Orc", disposition: HOSTILE, avoid: ALWAYS_SURPRISED },
+      ]);
+      await rollSurprise(await openMatrix(page));
+      const declaration = dialog(page, "Actions declaration");
+      await expect(declaration).toBeVisible();
+      expect(await startState(page)).toEqual({ round: 0, initDone: true, surprised: ["Orc"] });
+
+      await declaration.locator(button).click();
+      await expect.poll(() => startState(page)).toEqual({ round: 0, initDone: false, surprised: [] });
+
+      await rollSurpriseAndStart(page, await openMatrix(page));
+      expect(await startState(page)).toEqual({ round: 1, initDone: true, surprised: ["Orc"] });
+      expect(await currentName(page)).toBe("Hero");
+    });
+  }
+
+  test("cancelling one of two open action declarations leaves the other able to start the combat", async ({ page }) => {
+    await createCombat(page, [
+      { name: "Hero", disposition: FRIENDLY, avoid: NEVER_SURPRISED, initiative: 50 },
+      { name: "Orc", disposition: HOSTILE, avoid: ALWAYS_SURPRISED },
+    ]);
+    const declarations = dialog(page, "Actions declaration");
+    await rollSurprise(await openMatrix(page));
+    await expect(declarations).toHaveCount(1);
+    await rollSurprise(await openMatrix(page));
+    await expect(declarations).toHaveCount(2);
+
+    await declarations.last().locator('button[data-action="no"]').click();
+    await expect(declarations).toHaveCount(1);
+    await declarations.locator('button[data-action="yes"]').click();
+    await page.waitForFunction(() => game.combat.round === 1);
+    expect(await startState(page)).toEqual({ round: 1, initDone: true, surprised: ["Orc"] });
+    expect(await page.evaluate(() => game.combat.turns.every((t) => t.initiative !== null))).toBe(true);
+  });
+
+  test("a new surprise roll replaces the Surprised a combatant already has", async ({ page }) => {
+    await createCombat(page, [
+      { name: "Hero", disposition: FRIENDLY, avoid: NEVER_SURPRISED, initiative: 50 },
+      { name: "Orc", disposition: HOSTILE, avoid: NEVER_SURPRISED },
+    ]);
+    await setSurprised(page, "Hero");
+    await rollSurpriseAndStart(page, await openMatrix(page));
+    expect((await startState(page)).surprised).toEqual([]);
+    expect(await currentName(page)).toBe("Hero");
+  });
+
+  test("a combatant on a side that does not roll keeps the Surprised set by hand", async ({ page }) => {
+    await createCombat(page, [
+      { name: "Hero", disposition: FRIENDLY, avoid: NEVER_SURPRISED, initiative: 50 },
+      { name: "Orc", disposition: HOSTILE, avoid: NEVER_SURPRISED },
+    ]);
+    await setSurprised(page, "Hero");
+    // Adventurers with foreknowledge and line of sight cannot be surprised, so only the monsters roll.
+    await rollSurpriseAndStart(page, await openMatrix(page), { adventurers: "forelos" });
+    expect(Object.keys(await surpriseMessages(page))).toEqual(["Orc"]);
+    expect((await startState(page)).surprised).toEqual(["Hero"]);
+    expect(await currentName(page)).toBe("Orc");
+  });
+
+  // Monsters roll before adventurers, so a linked actor with a token on each side is surprised on its first roll in
+  // one case and on its second in the other.
+  for (const { order, hostileMod, friendlyMod } of [
+    { order: "first", hostileMod: ALWAYS_SURPRISED, friendlyMod: NEVER_SURPRISED },
+    { order: "last", hostileMod: NEVER_SURPRISED, friendlyMod: ALWAYS_SURPRISED },
+  ]) {
+    test(`a linked actor surprised on only the ${order} of its rolls is Surprised`, async ({ page }) => {
+      const actorId = await createActor(page, { name: "Twin", type: "character" });
+      const tokenIds = [];
+      for (const disposition of [FRIENDLY, HOSTILE]) {
+        tokenIds.push(await placeToken(page, actorId, { token: { name: "Twin", disposition, actorLink: true } }));
+      }
+      await addToCombat(page, tokenIds);
+      const matrix = await openMatrix(page);
+      await matrix.locator('[name="hostileGlobalMod"]').fill(String(hostileMod));
+      await matrix.locator('[name="friendlyGlobalMod"]').fill(String(friendlyMod));
+      await rollSurpriseAndStart(page, matrix);
+
+      const results = await page.evaluate(() =>
+        game.messages.filter((m) => /surprised/i.test(m.content)).map((m) => !/not surprised/i.test(m.content)),
+      );
+      expect(results).toEqual(order === "first" ? [true, false] : [false, true]);
+      expect((await startState(page)).surprised).toEqual(["Twin", "Twin"]);
+      // Deleting the combat makes both combatants remove the Surprised they share, and the second removal throws.
+      await page.evaluate(() => game.combat.cleanupStatus("surprised"));
+    });
+  }
 
   test("the sheets explain the sign of both surprise modifiers", async ({ page }) => {
     for (const type of ["character", "monster"]) {

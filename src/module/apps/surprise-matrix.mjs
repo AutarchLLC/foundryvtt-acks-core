@@ -91,13 +91,14 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
    * @param {{ modifier: number }} surpriseInfo - The surprise matrix entry for this group.
    * @param {number} globalModifier - The global modifier for this group (friendly or hostile).
    * @param {boolean} hideHidden - Whether to hide the surprise results for hidden combatants.
-   * @returns {Promise<void>}
+   * @returns {Promise<{ actor: AcksActor, isSurprised: boolean }[]>} One result per combatant.
    */
   async #rollSurpriseForGroup(combatants, opponents, surpriseInfo, globalModifier, hideHidden = false) {
     // Math.max() of nothing is -Infinity, which a roll formula cannot hold.
     const surprisePenalty = opponents.length
       ? Math.max(...opponents.map((combatant) => combatant.actor.system.surprise.surpriseothers))
       : 0;
+    const results = [];
 
     for (const combatant of combatants) {
       const personalMod = this.#individualMods[combatant.actor.uuid] ?? 0;
@@ -129,9 +130,23 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
       }
       await ChatMessage.create(chatData);
 
-      if (isSurprised) {
-        await AcksUtility.addUniqueStatus(combatant.actor, "surprised");
-      }
+      results.push({ actor: combatant.actor, isSurprised });
+    }
+    return results;
+  }
+
+  /**
+   * Make the Surprised condition of every actor who rolled match the result, replacing any it already had.
+   * Combatants can share a linked actor, even across sides: it is Surprised when any of its rolls is.
+   *
+   * @param {{ actor: AcksActor, isSurprised: boolean }[]} results
+   * @returns {Promise<void>}
+   */
+  async #applySurprise(results) {
+    const surprised = new Set(results.filter(({ isSurprised }) => isSurprised).map(({ actor }) => actor));
+    for (const actor of new Set(results.map(({ actor }) => actor))) {
+      if (surprised.has(actor)) await AcksUtility.addUniqueStatus(actor, "surprised");
+      else await AcksUtility.removeEffect(actor, "surprised");
     }
   }
 
@@ -158,13 +173,21 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
     const monsters = [...this.options.pools.hostile, ...this.options.pools.neutral, ...this.options.pools.secret];
     const adventurers = [...this.options.pools.friendly];
 
+    const results = [];
+
     if (surpriseData.monster.canBeSurprised) {
-      await this.#rollSurpriseForGroup(monsters, adventurers, surpriseData.monster, hostileModifier, true);
+      results.push(
+        ...(await this.#rollSurpriseForGroup(monsters, adventurers, surpriseData.monster, hostileModifier, true)),
+      );
     }
 
     if (surpriseData.adventurer.canBeSurprised) {
-      await this.#rollSurpriseForGroup(adventurers, monsters, surpriseData.adventurer, friendlyModifier);
+      results.push(
+        ...(await this.#rollSurpriseForGroup(adventurers, monsters, surpriseData.adventurer, friendlyModifier)),
+      );
     }
+
+    await this.#applySurprise(results);
 
     this.close();
     this.options.combat.internalStartCombat(); // Starts the combat!
