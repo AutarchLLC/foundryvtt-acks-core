@@ -59,11 +59,11 @@
   "ACKS.SitMod": "Situational Modifier",
   "ACKS.Modifier": "Modifier",
   "ACKS.Modifiers": "Modifiers",
-  "ACKS.RollMode": "Roll Mode",
   "ACKS.MessageMode": "Message Mode",
   "ACKS.RollExample": "e.g. +1d4",
 
   "ACKS.roll.formula": "{label} roll",
+  "ACKS.roll.minimum": "The minimum is {value}",
   "ACKS.roll.morale": "Morale check",
   "ACKS.roll.hd": "Hit Dice roll",
   "ACKS.roll.save": "{save} Save",

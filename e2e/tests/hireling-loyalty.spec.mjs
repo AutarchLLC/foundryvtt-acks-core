@@ -171,7 +171,7 @@ test.describe("the roll, the header and the Hirelings list", () => {
       await dialog(page, "Loyalty Check").locator("button[data-action]").filter({ hasText: "Roll" }).first().click();
       await expect
         .poll(() => page.evaluate(() => game.messages.contents.at(-1)?.content.replaceAll(" ", "")))
-        .toContain("2d6+2<");
+        .toContain("2d6-2+1+3<");
     });
   }
 });

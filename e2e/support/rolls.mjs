@@ -8,6 +8,7 @@
  * @property {string} formula
  * @property {"success"|"failure"|null} status
  * @property {string|null} details  The matched table result
+ * @property {string|null} minimumNote  Says that the total counts as a higher one
  * @property {{label: string, value: string}[]} modifiers
  */
 
@@ -36,9 +37,7 @@ export async function rollFixed(page, actorId, method, { args = [], dice = [], s
       };
       try {
         const isSkipped = situational === null;
-        const skipKey = game.settings.get("acks", "skip-dialog-key");
-        const options = isSkipped ? { event: { [skipKey]: true }, skipDialog: true } : {};
-        const rolled = game.actors.get(actorId)[method](...args, options);
+        const rolled = game.actors.get(actorId)[method](...args, { skipDialog: isSkipped });
         if (!isSkipped) {
           const { DialogV2 } = foundry.applications.api;
           const findDialog = () => [...foundry.applications.instances.values()].find((a) => a instanceof DialogV2);
@@ -76,6 +75,7 @@ export function readRollCard(page) {
       formula: text(".dice-formula"),
       status,
       details: text(".chat-details"),
+      minimumNote: text("[data-roll-minimum]"),
       modifiers: [...card.querySelectorAll("[data-roll-modifier]")].map((line) => {
         const [label, value] = line.querySelectorAll("span");
         return { label: label.textContent, value: value.textContent };

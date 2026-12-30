@@ -1,5 +1,6 @@
 /* global foundry, game */
 import ACKSActorSheetV2 from "./actor-sheet-v2.mjs";
+import { isSkipDialogKeyHeld } from "../util/skip-dialog.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
 import { ATTACK_TYPE } from "../constants.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
@@ -182,7 +183,7 @@ export default class ACKSCharacterSheetV2 extends ACKSActorSheetV2 {
    */
   static #rollAdventuring(event, target) {
     const skill = target.dataset.skill;
-    this.actor.rollAdventuring(skill, { event });
+    void this.actor.rollAdventuring(skill, { skipDialog: isSkipDialogKeyHeld(event) });
   }
 
   /**

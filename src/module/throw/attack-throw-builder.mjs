@@ -1,4 +1,4 @@
-/* global game, CONFIG, Roll */
+/* global game, CONFIG */
 import {
   ATTACK_DIRECTION,
   ATTACK_DIRECTION_MODIFIER,
@@ -112,16 +112,6 @@ export function normalizeChoices(item, choices) {
 }
 
 /**
- * Whether a situational modifier can be added to a roll formula. An empty modifier is valid.
- * @param {string} value - e.g. "2", "-1", "+1d4", "@str"
- * @return {boolean}
- */
-export function isValidSituationalModifier(value) {
-  const signed = ModifiedFormula.toSignedValue(value);
-  return !signed || Roll.validate(`0 ${signed}`);
-}
-
-/**
  * Build the attack throw and damage roll.
  * The attack throw target value is the attacker's attack throw plus the target's AC (0 without a target).
  * There is no damage roll without a weapon, or if the weapon has no damage formula.
@@ -161,7 +151,7 @@ export function buildAttackThrow(actor, item, choices, target = null) {
   if (subjacent) {
     attackThrow.addModifier(game.i18n.localize("ACKS.throw.modifier.subjacent"), SUBJACENT_TARGET_MODIFIER);
   }
-  if (isValidSituationalModifier(situational)) {
+  if (ModifiedFormula.isValidModifier(situational)) {
     attackThrow.addModifier(game.i18n.localize("ACKS.SitMod"), situational);
   }
 

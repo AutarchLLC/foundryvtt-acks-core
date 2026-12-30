@@ -1,3 +1,5 @@
+/* global Roll */
+
 /**
  * A base dice formula plus a list of labelled modifiers, e.g. `1d20` with `STR +1` and `Medium Range -2`.
  * Every modifier value is stored with an explicit sign (`"+1"`, `"-2"`, `"+1d4"`), so it can be appended to
@@ -92,5 +94,15 @@ export default class ModifiedFormula {
       return "";
     }
     return trimmed.startsWith("+") || trimmed.startsWith("-") ? trimmed : `+${trimmed}`;
+  }
+
+  /**
+   * Whether a modifier that a player typed can be added to a formula. An empty one is valid.
+   * @param {string} value - e.g. "2", "-1", "+1d4", "@str"
+   * @return {boolean}
+   */
+  static isValidModifier(value) {
+    const signed = ModifiedFormula.toSignedValue(value);
+    return !signed || Roll.validate(`0 ${signed}`);
   }
 }

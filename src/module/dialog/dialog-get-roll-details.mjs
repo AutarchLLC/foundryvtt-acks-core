@@ -1,72 +1,63 @@
-/* global foundry, game */
+/* global foundry, game, CONFIG */
+import ModifiedFormula from "../roll/modified-formula.mjs";
+
 /**
- *
- * @param param0
- * @param param0.title
- * @param param0.dialogData
- * @return {Promise<any>}
+ * Show the simple roll dialog, where the player enters a situational modifier and picks the message mode. It can't be
+ * confirmed while the modifier is not a valid roll formula.
+ * @param {TRollDescription} description - the roll to be made
+ * @return {Promise<?{situational: string, messageMode: string}>} null if the dialog was dismissed
  */
-export default async function getRollDetails({ title = "", dialogData }) {
+export default async function getRollDetails({ title, hint, formula, messageMode }) {
+  const { createFormGroup, createSelectInput, createTextInput } = foundry.applications.fields;
   const contentParts = [];
 
-  // details text if present
-  if (dialogData?.data?.details) {
-    const detailsDiv = document.createElement("div");
-    detailsDiv.textContent = dialogData.data.details;
-    detailsDiv.classList.add("roll-details");
-    contentParts.push(detailsDiv.outerHTML);
+  if (hint) {
+    const hintDiv = document.createElement("div");
+    hintDiv.textContent = hint;
+    hintDiv.classList.add("roll-details");
+    contentParts.push(hintDiv);
   }
 
-  // formula text input
-  const formulaInput = foundry.applications.fields.createTextInput({
-    name: "formula",
-    disabled: true,
-    value: dialogData?.formula ?? "",
-  });
-  const formulaFormGroup = foundry.applications.fields.createFormGroup({
-    input: formulaInput,
-    label: "ACKS.Formula",
-    localize: true,
-  });
-  contentParts.push(formulaFormGroup.outerHTML);
+  contentParts.push(
+    createFormGroup({
+      input: createTextInput({ name: "formula", disabled: true, value: formula.formula }),
+      label: "ACKS.Formula",
+      localize: true,
+    }),
+    createFormGroup({
+      input: createTextInput({ name: "bonus", placeholder: game.i18n.localize("ACKS.RollExample") }),
+      label: "ACKS.SitMod",
+      localize: true,
+    }),
+    createFormGroup({
+      input: createSelectInput({
+        name: "messageMode",
+        options: Object.entries(CONFIG.ChatMessage.modes).map(([value, { label }]) => ({ value, label })),
+        value: messageMode,
+        localize: true,
+      }),
+      label: "ACKS.MessageMode",
+      localize: true,
+    }),
+  );
 
-  // situational modifier input
-  const bonusInput = foundry.applications.fields.createTextInput({
-    name: "bonus",
-    placeholder: game.i18n.localize("ACKS.RollExample"),
-  });
-  const bonusFormGroup = foundry.applications.fields.createFormGroup({
-    input: bonusInput,
-    label: "ACKS.SitMod",
-    localize: true,
-  });
-  contentParts.push(bonusFormGroup.outerHTML);
-
-  // roll mode select
-  const rollModeOptions = Object.entries(dialogData.rollModes).map(([key, value]) => ({
-    value: key,
-    label: value.label,
-  }));
-  const rollModeSelect = foundry.applications.fields.createSelectInput({
-    name: "rollMode",
-    options: rollModeOptions,
-    value: dialogData.rollMode,
-    localize: true,
-  });
-  const rollModeSelectGroup = foundry.applications.fields.createFormGroup({
-    input: rollModeSelect,
-    label: "ACKS.RollMode",
-    localize: true,
-  });
-  contentParts.push(rollModeSelectGroup.outerHTML);
-
-  return foundry.applications.api.DialogV2.input({
+  const details = await foundry.applications.api.DialogV2.input({
     window: { title },
-    content: contentParts.join(""),
+    content: contentParts.map((element) => element.outerHTML).join(""),
     position: { width: 420 },
     ok: {
       label: "ACKS.Roll",
       icon: "fas fa-dice-d20",
     },
+    render: (_event, dialog) => {
+      const input = dialog.element.querySelector('input[name="bonus"]');
+      const button = dialog.element.querySelector('button[data-action="ok"]');
+      input.addEventListener("input", () => {
+        const isValid = ModifiedFormula.isValidModifier(input.value);
+        input.setCustomValidity(isValid ? "" : game.i18n.localize("ACKS.throw.error.invalidSituational"));
+        button.disabled = !isValid;
+      });
+    },
   });
+  return details && { situational: details.bonus ?? "", messageMode: details.messageMode };
 }

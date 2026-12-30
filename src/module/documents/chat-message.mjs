@@ -1,5 +1,6 @@
 /* global canvas, ChatMessage, foundry, game, ui */
 import { canSeeTargetAC, TARGET_AC_HIDDEN, TARGET_AC_SHOWN } from "../throw/target-visibility.mjs";
+import { isSkipDialogKeyHeld } from "../util/skip-dialog.mjs";
 
 export default class ACKSChatMessage extends ChatMessage {
   /**
@@ -112,7 +113,7 @@ export default class ACKSChatMessage extends ChatMessage {
     }
 
     if (action === "formula") {
-      await item.rollFormula({ event: e });
+      await item.rollFormula();
     }
     // Saving Throws for card targets
     else if (action === "save") {
@@ -122,7 +123,7 @@ export default class ACKSChatMessage extends ChatMessage {
         return;
       }
       for (const target of targets) {
-        await target.rollSave(button.dataset.actionParam, { event: e });
+        await target.rollSave(button.dataset.actionParam, { skipDialog: isSkipDialogKeyHeld(e) });
       }
     }
 

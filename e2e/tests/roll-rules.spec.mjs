@@ -121,7 +121,8 @@ test("Hit Dice add the situational modifier", async ({ page }) => {
 test("a Hit Dice roll below 1 counts as 1", async ({ page }) => {
   const id = await createCharacter(page, { hitDice: { count: 1, die: 8, modifier: 0 } });
   const card = await rollCard(page, id, "rollHitDice", { dice: [[2, 8]], situational: "-5" });
-  expect(card.total).toBe(1);
+  expect(card.total).toBe(-3);
+  expect(card.minimumNote).toBe("The minimum is 1");
 });
 
 test.describe("an attack throw", () => {

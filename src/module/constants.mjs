@@ -636,12 +636,8 @@ export const ROLL_TYPE = Object.freeze({
   ABOVE: "above",
   // try to roll less or equal to target number
   BELOW: "below",
-  // we try to roll less or equal to target number and less than 20. why?
+  // Attribute check: less or equal to target number; a natural 1 always succeeds and a natural 20 always fails
   CHECK: "check",
-  // result of the roll will not be less than 1
-  HIT_DICE: "hitdice",
-  // result will not be less than 2 and contain details from provided table
-  TABLE: "table",
 });
 
 export const WEAPON_SIZE = Object.freeze({

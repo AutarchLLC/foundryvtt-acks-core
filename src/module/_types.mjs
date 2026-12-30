@@ -27,23 +27,61 @@
  */
 
 /**
- * @typedef {Object} TRollResult
- * @property {boolean} isSuccess - Whether the roll was a success
- * @property {boolean} isFailure - Whether the roll was a failure
- * @property {number} target - The target number for the roll
- * @property {number} total - The total result of the roll
- * @property {string} [details] - Optional additional details about the roll result
+ * What the caller of a roll method can ask for. Shared by all roll methods of actors and items.
+ * @typedef {Object} TRollOptions
+ * @property {boolean} [skipDialog=false] - Roll without the dialog
+ * @property {(TNumValueWithLabel|TStringValueWithLabel)[]} [modifiers] - Extra modifiers, listed in the breakdown
+ * @property {number} [targetValue] - Replaces the Target Value; for Throws only
+ * @property {string} [messageMode] - A key of CONFIG.ChatMessage.modes; the user's current mode by default
+ * @property {boolean} [createMessage=true] - False rolls and returns the outcome without posting it to chat
  */
 
 /**
- * @typedef {Object} TRollOptions
- * @property {string[]} parts - The formula parts to be rolled (e.g. ["1d20", "3"])
- * @property {TStringValueWithLabel[]} [modifiers] - Labelled modifiers included in `parts`, listed in the roll's breakdown
- * @property {object} data - The data context for the roll (e.g. {roll: {type: "check", target: 15}})
- * @property {boolean} skipDialog - Whether to skip the roll dialog and roll immediately
- * @property {string} title - The title to be displayed in the roll dialog
- * @property {string|null} flavor - Optional flavor text to include in the chat message
- * @property {TChatSpeakerData} speaker - Optional speaker data for the chat message (e.g. {actor: actor, token: token})
+ * A simple roll before it is made, as `describeRoll` prepares it.
+ * @typedef {Object} TRollDescription
+ * @property {string} title - Title of the dialog and the chat card
+ * @property {ModifiedFormula} formula - Dice formula and the modifiers added to it
+ * @property {TStringValueWithLabel[]} includedModifiers - Modifiers already in the base formula, only listed
+ * @property {ROLL_TYPE} type - Success rule
+ * @property {?number} targetValue - What the total is compared with
+ * @property {?{success: string, failure: string}} outcomeLabels - Localisation keys that replace "Success" and "Failure"
+ * @property {?Record<number, string>} table - Results by the lowest total that gives them
+ * @property {?number} minimum - The outcome's total is at least this
+ * @property {string} hint - Explains the roll in the dialog
+ * @property {string} img - Image on the card
+ * @property {object} data - Roll data for `@` references
+ * @property {object} speaker - Who rolls, as `ChatMessage.getSpeaker` takes it
+ * @property {string} messageMode - Chat message mode
+ */
+
+/**
+ * What every roll method returns.
+ * @typedef {Object} TRollOutcome
+ * @property {Roll} roll - The evaluated roll
+ * @property {number} total - The total that counts: the roll's own, unless a minimum raises it
+ * @property {?number} targetValue - What the total was compared with; null for a roll that can't succeed or fail
+ * @property {?boolean} isSuccess - Null for a roll that can't succeed or fail
+ * @property {?string} [tableResult] - The matched table result; null for a roll without a table
+ * @property {?ChatMessage} message - The posted message; null when none was posted
+ */
+
+/**
+ * How a Throw resolved.
+ * @typedef {Object} TThrowResolution
+ * @property {?number} naturalRoll - Unmodified result of the first die
+ * @property {boolean} isSuccess
+ * @property {boolean} isAutomaticSuccess - Decided by an unmodified 20
+ * @property {boolean} isAutomaticFailure - Decided by an unmodified 1
+ */
+
+/**
+ * A chat message with rolls, as the shared message writer takes it.
+ * @typedef {Object} TRollMessage
+ * @property {string} template - Path of the card's template
+ * @property {object} context - Template context
+ * @property {Roll[]} rolls - Every evaluated roll on the card
+ * @property {object} speaker - Who rolls, as `ChatMessage.getSpeaker` takes it
+ * @property {string} messageMode - A key of CONFIG.ChatMessage.modes
  */
 
 /**

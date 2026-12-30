@@ -6,12 +6,8 @@ import {
   ATTACK_TYPE,
   SUBJACENT_TARGET_MODIFIER,
 } from "../constants.mjs";
-import {
-  buildAttackThrow,
-  getAttackOptions,
-  isValidSituationalModifier,
-  normalizeChoices,
-} from "../throw/attack-throw-builder.mjs";
+import ModifiedFormula from "../roll/modified-formula.mjs";
+import { buildAttackThrow, getAttackOptions, normalizeChoices } from "../throw/attack-throw-builder.mjs";
 import { canSeeTargetAC, getTargetLabels } from "../throw/target-visibility.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -233,7 +229,7 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
    * Mark an invalid situational modifier and block rolling until it is fixed.
    */
   #updateValidity() {
-    const isValid = isValidSituationalModifier(this.#choices.situational);
+    const isValid = ModifiedFormula.isValidModifier(this.#choices.situational);
     const input = this.element.querySelector('input[name="situational"]');
     input?.setCustomValidity(isValid ? "" : game.i18n.localize("ACKS.throw.error.invalidSituational"));
     const submitButton = this.element.querySelector('button[type="submit"]');
@@ -252,7 +248,7 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
    */
   static async #onSubmitForm(_event, _form, formData) {
     this.#choices = normalizeChoices(this.#item, { ...this.#choices, ...formData.object });
-    if (!isValidSituationalModifier(this.#choices.situational)) {
+    if (!ModifiedFormula.isValidModifier(this.#choices.situational)) {
       throw new Error(game.i18n.localize("ACKS.throw.error.invalidSituational"));
     }
     this.#result = buildAttackThrow(this.#actor, this.#item, this.#choices, this.#target);
