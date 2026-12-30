@@ -176,6 +176,83 @@ test.describe("combat groups", () => {
     ];
     expect(await createGroups(page, groups)).toEqual([[1, 2, 3]]);
   });
+
+  /**
+   * Put four creatures with initiative 1, 2, 3 and 4 in one combat. Group the first two, take some creatures out of
+   * the combat, then group the last two.
+   * @param {import("@playwright/test").Page} page
+   * @param {number[]} [leaving] - the creatures that leave between the two groupings, as indices from 0 to 3
+   * @returns {Promise<number[]>} the initiative modifier of each stored group
+   */
+  async function groupInTwoSteps(page, leaving = []) {
+    const tokenIds = [];
+    for (let i = 0; i < 4; i++) {
+      const actorId = await createActor(page, {
+        name: `Orc ${i + 1}`,
+        type: "monster",
+        system: { initiative: { base: i + 1 } },
+      });
+      tokenIds.push(await placeToken(page, actorId, { token: { x: 200 + 200 * i } }));
+    }
+    return page.evaluate(
+      async ({ tokenIds, leaving }) => {
+        const scene = game.scenes.viewed;
+        const tokens = tokenIds.map((id) => scene.tokens.get(id));
+        const combat = await game.combats.documentClass.create({ scene: scene.id });
+        await combat.createEmbeddedDocuments(
+          "Combatant",
+          tokenIds.map((tokenId) => ({ tokenId, sceneId: scene.id })),
+        );
+        await combat.manageGroup(tokens.slice(0, 2));
+        // found by token, because combatants are not always created in the order they are listed
+        const leavingTokenIds = leaving.map((index) => tokenIds[index]);
+        const leavers = combat.combatants.filter(({ tokenId }) => leavingTokenIds.includes(tokenId));
+        await combat.deleteEmbeddedDocuments(
+          "Combatant",
+          leavers.map(({ id }) => id),
+        );
+        await combat.manageGroup(tokens.slice(2));
+        return combat.getFlag("acks", "groups").map((group) => group.initiativeBonus);
+      },
+      { tokenIds, leaving },
+    );
+  }
+
+  test("each group keeps the lowest initiative of its own members", async ({ page }) => {
+    expect(await groupInTwoSteps(page)).toEqual([1, 3]);
+  });
+
+  test("a group's modifier comes from the members still in the combat", async ({ page }) => {
+    expect(await groupInTwoSteps(page, [0])).toEqual([2, 3]);
+  });
+
+  test("a group whose members have all left the combat keeps its modifier", async ({ page }) => {
+    expect(await groupInTwoSteps(page, [0, 1])).toEqual([1, 3]);
+  });
+
+  test("a new group whose members have no actor has a modifier of 0", async ({ page }) => {
+    const actorId = await createActor(page, {
+      name: "Lost Orc",
+      type: "monster",
+      system: { initiative: { base: 2 } },
+    });
+    // a linked token loses its actor when the actor is deleted
+    await placeToken(page, actorId, { token: { actorLink: true } });
+    await placeToken(page, actorId, { token: { actorLink: true, x: 500 } });
+    const result = await page.evaluate(async (actorId) => {
+      const scene = game.scenes.viewed;
+      const combat = await game.combats.documentClass.create({ scene: scene.id });
+      await combat.createEmbeddedDocuments(
+        "Combatant",
+        scene.tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id })),
+      );
+      await game.actors.get(actorId).delete();
+      const actors = combat.combatants.map((combatant) => combatant.actor);
+      await combat.manageGroup(scene.tokens.contents);
+      return { actors, modifiers: combat.getFlag("acks", "groups").map((group) => group.initiativeBonus) };
+    }, actorId);
+    expect(result).toEqual({ actors: [null, null], modifiers: [0] });
+  });
 });
 
 test.describe("initiative on the sheet", () => {

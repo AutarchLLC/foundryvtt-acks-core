@@ -432,7 +432,7 @@ export default class AcksCombat extends Combat {
     let groups = foundry.utils.duplicate(this.getFlag("acks", "groups") || []);
     // Group index is the group size
     let groupId = groups.length;
-    groups[groupId] = { initiative: -1, initiativeBonus: 1000, tokens: groupTokens.map((t) => t.id) };
+    groups[groupId] = { initiative: -1, initiativeBonus: 0, tokens: groupTokens.map((t) => t.id) };
 
     // Remove tokens already present in another group
     groups.forEach(function (groupData, id) {
@@ -449,16 +449,14 @@ export default class AcksCombat extends Combat {
       return groupData.tokens.length > 1;
     });
 
-    // Then get the worst initiative value
-    groups.forEach(function (groupData, _id) {
-      groupData.initiativeBonus = 10000;
-      groupTokens.forEach((t) => {
-        let combatant = combatants.find((cb) => cb.token?.id == t.id);
-        if (combatant.actor.system.initiative.value < groupData.initiativeBonus) {
-          groupData.initiativeBonus = combatant.actor.system.initiative.value;
-        }
-      });
-    });
+    // Then get the worst initiative value among each group's own members. With no member to read, an existing group
+    // keeps its modifier and a new one stays at 0.
+    for (const groupData of groups) {
+      const initiatives = combatants
+        .filter((combatant) => combatant.actor && groupData.tokens.includes(combatant.token?.id))
+        .map((combatant) => combatant.actor.system.initiative.value);
+      if (initiatives.length) groupData.initiativeBonus = Math.min(...initiatives);
+    }
 
     // Save the groups
     await this.setFlag("acks", "groups", groups);
