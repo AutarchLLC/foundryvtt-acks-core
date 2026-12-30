@@ -1,4 +1,4 @@
-/* global ui */
+/* global foundry, ui */
 
 export class AcksHtmlUtil {
   /**
@@ -13,23 +13,21 @@ export class AcksHtmlUtil {
   }
 
   /**
-   * Create HTML string for the item tag.
-   * @param {string} tagText  The text to display inside the tag.
-   * @param {string|undefined} faIcon Font Awesome icon class.
-   * @return {string} HTML string for the tag.
+   * Render Item Tags as a list. Labels are escaped.
+   * @param {TItemTag[]} [tags]
+   * @return {string} HTML of the list, or an empty string when there are no tags
    */
-  static createTagHtmlString(tagText, faIcon = undefined) {
-    if (!tagText) {
+  static createTagListHtml(tags) {
+    if (!tags?.length) {
       return "";
     }
-
-    let fa = "";
-    if (faIcon) {
-      fa = `<i class="fas ${faIcon}"></i> `;
-    }
-
-    return `<li class='tag'>${fa}${tagText}</li>`;
+    const items = tags.map(({ label, icon }) => {
+      const iconHtml = icon ? `<i class="${icon}"></i>` : "";
+      return `<li class="tag">${iconHtml}${foundry.utils.escapeHTML(label)}</li>`;
+    });
+    return `<ul class="tag-list unlist">${items.join("")}</ul>`;
   }
+
   /**
    *
    * @param {PointerEvent} event

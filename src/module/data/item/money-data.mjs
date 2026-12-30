@@ -7,6 +7,9 @@ import { isCurrentSchema } from "../../migration/schema-version.mjs";
  * Money Item Data Model
  */
 export default class MoneyData extends ItemBaseData {
+  /** @override */
+  static DEFAULT_IMG = "systems/acks/assets/gold.png";
+
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override

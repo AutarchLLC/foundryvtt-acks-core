@@ -27,4 +27,13 @@ export default class ItemBundleData extends ItemBaseData {
       ),
     };
   }
+
+  /**
+   * A bundle can't be used, only dropped on a character.
+   * @override
+   * @return {Promise<boolean>}
+   */
+  async use() {
+    return false;
+  }
 }

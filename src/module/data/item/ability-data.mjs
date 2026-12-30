@@ -5,12 +5,16 @@ import { ROLL_TYPE } from "../../constants.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import SavingThrowsTemplate from "../actor/templates/saving-throws.mjs";
 import ItemBaseData from "./item-base-data.mjs";
+import { withoutEmptyTags } from "./templates/item-tags.mjs";
 import createSaveChatButton from "./templates/save-chat-button.mjs";
 
 /**
  * Ability / Proficiency Item Data Model
  */
 export default class AbilityData extends ItemBaseData {
+  /** @override */
+  static DEFAULT_IMG = "systems/acks/assets/default/ability.png";
+
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
@@ -44,7 +48,30 @@ export default class AbilityData extends ItemBaseData {
 
   /**
    * @override
-   * @return {Promise<{description: *, buttons: [], tags: []}>}
+   * @return {TItemTag[]}
+   */
+  get tags() {
+    const target = this.rollTarget ? `${ACKS.roll_type[this.rollType]}${this.rollTarget}` : "";
+    return withoutEmptyTags([{ label: this.requirements }, { label: `${this.roll}${target}` }]);
+  }
+
+  /**
+   * Roll the proficiency's formula, or post its chat card when it has none.
+   * @override
+   * @param {TItemRollOptions} [options]
+   * @return {Promise<boolean>}
+   */
+  async use(options) {
+    if (!this.roll) {
+      return super.use(options);
+    }
+    await this.parent.rollFormula(options);
+    return true;
+  }
+
+  /**
+   * @override
+   * @return {Promise<{description: string, buttons: object[], tags: TItemTag[]}>}
    */
   async prepareChatCardContext() {
     const context = await super.prepareChatCardContext();

@@ -203,8 +203,7 @@ export default class ACKSActorSheetV2 extends HandlebarsApplicationMixin(ActorSh
         item.system.description,
         enrichmentOptions,
       );
-      const tagsHtmlString = item.getTags();
-      const tags = tagsHtmlString.length > 0 ? `<ol class="tag-list unlist">${tagsHtmlString}</ol>` : "";
+      const tags = AcksHtmlUtil.createTagListHtml(item.system.tags);
       summaryEl.innerHTML = `<div>${tags}${enriched}</div>`;
       summaryEl.classList.add("expanded");
     }

@@ -158,10 +158,6 @@
     overflow: hidden;
   }
 
-  .item__tags .tag-icon {
-    font-size: 20px;
-  }
-
   .item__icon.item-usable {
     cursor: var(--cursor-pointer);
   }

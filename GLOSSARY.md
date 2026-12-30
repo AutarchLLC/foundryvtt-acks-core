@@ -429,3 +429,11 @@ _Avoid_: Stored, saved
 **Bundle**:
 A ready-made package of Physical Items and Money with a Quantity for each, such as a starting kit. Dropping it on a character gives them its contents.
 _Avoid_: Kit, pack
+
+**Item Tag**:
+A short label that sums up one fact about an item, such as its range or a special property. Most follow from the item's own data.
+_Avoid_: Label, keyword
+
+**Custom Tag** (Item Tag):
+An Item Tag the user writes on a weapon. It has no effect on the rules.
+_Avoid_: Manual tag
