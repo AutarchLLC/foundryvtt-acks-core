@@ -16,6 +16,7 @@ import SavingThrowsTemplate from "../actor/templates/saving-throws.mjs";
 import WeaponCustomTagsTemplate from "./templates/weapon-custom-tags-template.mjs";
 import DamageField from "./fields/damage-field.mjs";
 import PhysicalItemData from "./physical-item-data.mjs";
+import { createSaveTag, withoutEmptyTags } from "./templates/item-tags.mjs";
 import createSaveChatButton from "./templates/save-chat-button.mjs";
 
 /**
@@ -25,6 +26,9 @@ import createSaveChatButton from "./templates/save-chat-button.mjs";
  * @see https://foundryvtt.com/article/system-data-models/
  */
 export default class WeaponData extends PhysicalItemData {
+  /** @override */
+  static DEFAULT_IMG = "systems/acks/assets/default/weapon.png";
+
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
@@ -208,17 +212,39 @@ export default class WeaponData extends PhysicalItemData {
   prepareDerivedData() {
     // we don't call prepareDerivedData on `damage.alternate` cause we only care about damage formula from it.
     this.damage.base.prepareDerivedData();
-
-    this.tags = {
-      properties: this.generatePropertiesTags(),
-      special: this.generateSpecialTags(),
-      custom: this.generateCustomTags(),
-    };
-
-    this.tags.all = [...this.tags.properties, ...this.tags.special, ...this.tags.custom];
   }
 
-  generatePropertiesTags() {
+  /**
+   * @override
+   * @return {TItemTag[]}
+   */
+  get tags() {
+    const damage = this.getDamageModes(ATTACK_TYPE.MELEE)
+      .map((mode) => this.getDamageFormula(mode).trim())
+      .filter(Boolean)
+      .join(" / ");
+    return withoutEmptyTags([{ label: damage, icon: "fa-solid fa-tint" }, ...this.sheetTags]);
+  }
+
+  /**
+   * Everything but the damage, which the sheet shows on its own.
+   * @override
+   * @return {TItemTag[]}
+   */
+  get sheetTags() {
+    return withoutEmptyTags([
+      ...this.#propertyTags,
+      ...this.specialTags,
+      createSaveTag(this.save),
+      ...Array.from(this.customTags, (label) => ({ label })),
+    ]);
+  }
+
+  /**
+   * Item Tags for the size, the ways to attack and the range.
+   * @return {TItemTag[]}
+   */
+  get #propertyTags() {
     /** @type {TItemTag[]} */
     const tags = [];
     if (this.melee) {
@@ -231,56 +257,45 @@ export default class WeaponData extends PhysicalItemData {
       tags.push({ label: game.i18n.localize("ACKS.items.Missile") });
     }
     if (this.isRanged) {
-      tags.push({ label: `${this.range.short}/${this.range.medium}/${this.range.long}` });
+      const { short, medium, long } = this.range;
+      tags.push({ label: `${short}/${medium}/${long}`, icon: "fa-solid fa-bullseye" });
     }
     return tags;
   }
 
   /**
-   * Get list of labels and icons for special properties
+   * The Item Tags for the special properties, shown in the weapon's inventory row.
    * @return {TItemTag[]}
    */
-  generateSpecialTags() {
-    // TODO: cache localized labels
-    /** @type {TItemTag[]} */
-    const tags = [];
-
-    for (const [key, value] of Object.entries(this.special ?? {})) {
-      if (value) {
-        if (key === "cleave") {
-          const cleaveLoc = game.i18n.localize(`ACKS.weapon.label.${key}`);
-          const strModLoc = this.cleaveLimit.addStrMod ? game.i18n.localize("ACKS.weapon.label.cleaveAddStrMod") : "";
-
-          tags.push({ label: `${cleaveLoc} ${this.cleaveLimit.numeric}${strModLoc}` });
-        } else {
-          tags.push({ label: game.i18n.localize(`ACKS.weapon.label.${key}`) });
+  get specialTags() {
+    return Object.keys(this.special)
+      .filter((key) => this.special[key])
+      .map((key) => {
+        const label = game.i18n.localize(`ACKS.weapon.label.${key}`);
+        if (key !== "cleave") {
+          return { label };
         }
-      }
-    }
-
-    return tags;
-  }
-
-  /**
-   * Get list of labels and icons for custom properties
-   * @return {TItemTag[]}
-   */
-  generateCustomTags() {
-    /** @type {TItemTag[]} */
-    const tags = [];
-
-    for (const tag of this.customTags ?? []) {
-      tags.push({ label: tag });
-    }
-
-    return tags;
+        const strMod = this.cleaveLimit.addStrMod ? game.i18n.localize("ACKS.weapon.label.cleaveAddStrMod") : "";
+        return { label: `${label} ${this.cleaveLimit.numeric}${strMod}` };
+      });
   }
 
   //endregion DERIVED PROPERTIES
 
   /**
+   * Make an attack throw with the weapon.
    * @override
-   * @return {Promise<{description: string, buttons: object[], tags: string[]}>}
+   * @param {TItemRollOptions} [options]
+   * @return {Promise<boolean>} whether the attack was made; false when the dialog was dismissed
+   */
+  async use({ skipDialog } = {}) {
+    const item = this.parent;
+    return !!(await item.actor.makeAttackThrow({ item, skipDialog }));
+  }
+
+  /**
+   * @override
+   * @return {Promise<{description: string, buttons: object[], tags: TItemTag[]}>}
    */
   async prepareChatCardContext() {
     const context = await super.prepareChatCardContext();

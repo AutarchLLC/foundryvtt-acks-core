@@ -4,11 +4,15 @@ import ItemPhysicalTemplate from "./templates/item-physical-template.mjs";
 import { ACKS } from "../../config.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import PhysicalItemData from "./physical-item-data.mjs";
+import { withoutEmptyTags } from "./templates/item-tags.mjs";
 
 /**
  * Armor Item Data Model
  */
 export default class ArmorData extends PhysicalItemData {
+  /** @override */
+  static DEFAULT_IMG = "systems/acks/assets/default/armor.png";
+
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
@@ -32,6 +36,14 @@ export default class ArmorData extends PhysicalItemData {
       // Is armor equipped
       equipped: new BooleanField({ initial: false }),
     };
+  }
+
+  /**
+   * @override
+   * @return {TItemTag[]}
+   */
+  get tags() {
+    return withoutEmptyTags([{ label: ACKS.armor[this.type], icon: "fa-solid fa-tshirt" }]);
   }
 
   /**

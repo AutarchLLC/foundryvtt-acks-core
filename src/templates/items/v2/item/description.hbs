@@ -6,7 +6,7 @@
     {{> (getDetailsPartialPath) }}
 
     <div class="item-description">
-      {{ tagList item.system.tags.all }}
+      {{ tagList item.system.sheetTags }}
 
       {{#if descriptionPartialName}}
         {{> (lookup . 'descriptionPartialName') }}

@@ -1,8 +1,6 @@
-/* global Item, foundry, ui, ChatMessage, game */
+/* global CONFIG, Item, foundry, ui, ChatMessage, game */
 import AcksDice from "../roll/dice.mjs";
-import { ACKS } from "../config.mjs";
-import { ITEM_TYPE } from "../constants.mjs";
-import { AcksHtmlUtil } from "../util/html-util.mjs";
+import ItemBaseData from "../data/item/item-base-data.mjs";
 
 /**
  * Override and extend the basic :class:`Item` implementation
@@ -19,34 +17,8 @@ export default class AcksItem extends Item {
    * @override
    */
   static getDefaultArtwork(itemData) {
-    const { type } = itemData;
-    switch (type) {
-      case ITEM_TYPE.SPELL:
-        return { img: "systems/acks/assets/default/spell.png" };
-      case ITEM_TYPE.PROFICIENCY:
-        return { img: "systems/acks/assets/default/ability.png" };
-      case ITEM_TYPE.ARMOR:
-        return { img: "systems/acks/assets/default/armor.png" };
-      case ITEM_TYPE.WEAPON:
-        return { img: "systems/acks/assets/default/weapon.png" };
-      case ITEM_TYPE.MONEY:
-        return { img: "systems/acks/assets/gold.png" };
-      case ITEM_TYPE.LANGUAGE:
-        return { img: "systems/acks/assets/icons/language.png" };
-      default:
-        return { img: "systems/acks/assets/default/item.png" };
-    }
-  }
-
-  /**
-   * Uses the weapon item to perform an attack roll.
-   * @protected
-   * @param {TItemRollOptions} options
-   * @return {Promise<boolean>} whether the attack was made; false when the dialog was dismissed
-   */
-  async _useWeapon(options = {}) {
-    const result = await this.actor.makeAttackThrow({ item: this, skipDialog: options.skipDialog });
-    return !!result;
+    const dataModel = CONFIG.Item.dataModels[itemData.type];
+    return { img: dataModel?.DEFAULT_IMG ?? ItemBaseData.DEFAULT_IMG };
   }
 
   /**
@@ -87,83 +59,13 @@ export default class AcksItem extends Item {
   }
 
   /**
-   *
-   * @param {TItemRollOptions} _options
-   */
-  async _useSpell(_options = {}) {
-    await this.update({ "system.cast": this.system.cast + 1 });
-    await this.showChatCard();
-  }
-
-  getTags() {
-    switch (this.type) {
-      case ITEM_TYPE.WEAPON: {
-        let tagHtmlString = AcksHtmlUtil.createTagHtmlString(this.system.damage.base.formula, "fa-tint");
-        this.system.customTags.forEach((tag) => {
-          tagHtmlString += AcksHtmlUtil.createTagHtmlString(tag);
-        });
-        tagHtmlString += AcksHtmlUtil.createTagHtmlString(ACKS.saves_long[this.system.save], "fa-skull");
-        if (this.system.isRanged) {
-          tagHtmlString += AcksHtmlUtil.createTagHtmlString(
-            this.system.range.short + "/" + this.system.range.medium + "/" + this.system.range.long,
-            "fa-bullseye",
-          );
-        }
-        return tagHtmlString;
-      }
-      case ITEM_TYPE.ARMOR:
-        return `${AcksHtmlUtil.createTagHtmlString(ACKS.armor[this.system.type], "fa-tshirt")}`;
-      case ITEM_TYPE.SPELL: {
-        let tagHtmlString = `${AcksHtmlUtil.createTagHtmlString(this.system.class)}${AcksHtmlUtil.createTagHtmlString(
-          this.system.range,
-        )}${AcksHtmlUtil.createTagHtmlString(this.system.duration)}${AcksHtmlUtil.createTagHtmlString(this.system.roll)}`;
-        if (this.system.save) {
-          tagHtmlString += AcksHtmlUtil.createTagHtmlString(ACKS.saves_long[this.system.save], "fa-skull");
-        }
-        return tagHtmlString;
-      }
-      case ITEM_TYPE.PROFICIENCY: {
-        let roll = "";
-        roll += this.system.roll ? this.system.roll : "";
-        roll += this.system.rollTarget ? ACKS.roll_type[this.system.rollType] : "";
-        roll += this.system.rollTarget ? this.system.rollTarget : "";
-        return `${AcksHtmlUtil.createTagHtmlString(this.system.requirements)}${AcksHtmlUtil.createTagHtmlString(roll)}`;
-      }
-      default:
-        return "";
-    }
-  }
-
-  /**
    * Tries to use the item, which may involve rolling a formula, spending a spell, or showing a chat card.
    * @param {TItemRollOptions} options
    * @return {Promise<boolean>} whether the item was used; false when its dialog was dismissed or it can't be used
    */
   async use(options = {}) {
-    switch (this.type) {
-      case ITEM_TYPE.WEAPON:
-        return this._useWeapon(options);
-      case ITEM_TYPE.SPELL:
-        await this._useSpell(options);
-        return true;
-      case ITEM_TYPE.PROFICIENCY:
-        if (this.system.roll) {
-          await this.rollFormula(options);
-        } else {
-          await this.showChatCard();
-        }
-        return true;
-      case ITEM_TYPE.ITEM:
-      case ITEM_TYPE.ARMOR:
-      case ITEM_TYPE.LANGUAGE:
-      case ITEM_TYPE.MONEY:
-        await this.showChatCard();
-        return true;
-      case ITEM_TYPE.BUNDLE:
-      default:
-        // do nothing
-        return false;
-    }
+    // the types a module adds may have no data model, or one that doesn't extend ItemBaseData
+    return (await this.system.use?.(options)) ?? false;
   }
 
   /**

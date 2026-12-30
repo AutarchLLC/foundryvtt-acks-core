@@ -1,6 +1,6 @@
 /* global Handlebars, game */
-import { ACKS } from "./config.mjs";
 import { ENCUMBRANCE_LEVEL_CHOICES } from "./constants.mjs";
+import { AcksHtmlUtil } from "./util/html-util.mjs";
 
 export const registerHelpers = async function () {
   Handlebars.registerHelper("readonly", function (value) {
@@ -39,32 +39,8 @@ export const registerHelpers = async function () {
     return game.i18n.localize(ENCUMBRANCE_LEVEL_CHOICES[level] ?? "");
   });
 
-  Handlebars.registerHelper("generateTags", function (tagList) {
-    const tagKeys = Object.keys(ACKS.tags);
-    const tagValues = Object.values(ACKS.tags);
-    const icons = [];
-    const text = [];
-    for (const tag of tagList) {
-      if (tagValues.includes(tag.value)) {
-        const tagKey = tagKeys[tagValues.indexOf(tag.value)];
-        icons.push(
-          `<div class="tag-icon" data-tooltip="${ACKS.tags[tagKey]}"><i class="${ACKS.tag_icons[tagKey]}"></i></div>`,
-        );
-      } else {
-        text.push(`<div class="tag">${tag.value}</div>`);
-      }
-    }
-
-    return new Handlebars.SafeString([...icons, ...text].join(""));
-  });
-
-  Handlebars.registerHelper("tagList", function (tagList) {
-    if (tagList?.length > 0) {
-      const tags = tagList.reduce((acc, tag) => `${acc}<li class="tag">${tag.label}</li>`, "");
-      return new Handlebars.SafeString(`<ul class="tag-list unlist">${tags}</ul>`);
-    } else {
-      return "";
-    }
+  Handlebars.registerHelper("tagList", function (tags) {
+    return new Handlebars.SafeString(AcksHtmlUtil.createTagListHtml(tags));
   });
 
   Handlebars.registerHelper("stoneWeight", function (sixths) {

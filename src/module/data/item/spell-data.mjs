@@ -3,12 +3,16 @@ import itemDescriptionSchema from "./templates/item-description-schema.mjs";
 import { isCurrentSchema } from "../../migration/schema-version.mjs";
 import SavingThrowsTemplate from "../actor/templates/saving-throws.mjs";
 import ItemBaseData from "./item-base-data.mjs";
+import { createSaveTag, withoutEmptyTags } from "./templates/item-tags.mjs";
 import createSaveChatButton from "./templates/save-chat-button.mjs";
 
 /**
  * Spell Item Data Model
  */
 export default class SpellData extends ItemBaseData {
+  /** @override */
+  static DEFAULT_IMG = "systems/acks/assets/default/spell.png";
+
   /**
    * Define the data schema for documents of this type. The schema is populated the first time it is accessed and cached for future reuse.
    * @override
@@ -44,7 +48,39 @@ export default class SpellData extends ItemBaseData {
 
   /**
    * @override
-   * @return {Promise<{description: *, buttons: [], tags: []}>}
+   * @return {TItemTag[]}
+   */
+  get tags() {
+    return withoutEmptyTags([...this.chatTags, { label: this.roll }, createSaveTag(this.save)]);
+  }
+
+  /**
+   * Without the roll and the saving throw, which are buttons on the card.
+   * @override
+   * @return {TItemTag[]}
+   */
+  get chatTags() {
+    return withoutEmptyTags([
+      { label: `${this.class} ${this.lvl ?? ""}`.trim() },
+      { label: this.range },
+      { label: this.duration },
+    ]);
+  }
+
+  /**
+   * Count one more cast of the spell and post its chat card.
+   * @override
+   * @param {TItemRollOptions} [options]
+   * @return {Promise<boolean>}
+   */
+  async use(options) {
+    await this.parent.update({ "system.cast": this.cast + 1 });
+    return super.use(options);
+  }
+
+  /**
+   * @override
+   * @return {Promise<{description: string, buttons: object[], tags: TItemTag[]}>}
    */
   async prepareChatCardContext() {
     const context = await super.prepareChatCardContext();
@@ -60,8 +96,6 @@ export default class SpellData extends ItemBaseData {
         label: `${game.i18n.localize("ACKS.Roll")} ${this.roll}`,
       });
     }
-
-    context.tags.push(`${this.class} ${this.lvl}`, this.range, this.duration);
 
     return context;
   }
