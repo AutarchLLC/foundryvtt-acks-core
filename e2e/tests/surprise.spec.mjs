@@ -44,6 +44,17 @@ async function addToCombat(page, tokenIds) {
   }, tokenIds);
 }
 
+/** Create a combat of a friendly and a hostile token linked to one actor, "Twin", and return the actor's id. */
+async function createLinkedCombat(page) {
+  const actorId = await createActor(page, { name: "Twin", type: "character" });
+  const tokenIds = [];
+  for (const disposition of [FRIENDLY, HOSTILE]) {
+    tokenIds.push(await placeToken(page, actorId, { token: { name: "Twin", disposition, actorLink: true } }));
+  }
+  await addToCombat(page, tokenIds);
+  return actorId;
+}
+
 /** Set Surprised on a combatant by hand. */
 const setSurprised = (page, name) =>
   page.evaluate(async (name) => {
@@ -243,12 +254,7 @@ test.describe("surprise", () => {
     { order: "last", hostileMod: NEVER_SURPRISED, friendlyMod: ALWAYS_SURPRISED },
   ]) {
     test(`a linked actor surprised on only the ${order} of its rolls is Surprised`, async ({ page }) => {
-      const actorId = await createActor(page, { name: "Twin", type: "character" });
-      const tokenIds = [];
-      for (const disposition of [FRIENDLY, HOSTILE]) {
-        tokenIds.push(await placeToken(page, actorId, { token: { name: "Twin", disposition, actorLink: true } }));
-      }
-      await addToCombat(page, tokenIds);
+      await createLinkedCombat(page);
       const matrix = await openMatrix(page);
       await matrix.locator('[name="hostileGlobalMod"]').fill(String(hostileMod));
       await matrix.locator('[name="friendlyGlobalMod"]').fill(String(friendlyMod));
@@ -259,8 +265,27 @@ test.describe("surprise", () => {
       );
       expect(results).toEqual(order === "first" ? [true, false] : [false, true]);
       expect((await startState(page)).surprised).toEqual(["Twin", "Twin"]);
-      // Deleting the combat makes both combatants remove the Surprised they share, and the second removal throws.
-      await page.evaluate(() => game.combat.cleanupStatus("surprised"));
+    });
+  }
+
+  for (const { how, act } of [
+    { how: "the next round starts", act: () => game.combat.nextRound() },
+    { how: "the combat is deleted", act: () => game.combat.delete() },
+  ]) {
+    test(`combatants sharing a linked actor lose its conditions without an error when ${how}`, async ({ page }) => {
+      const actorId = await createLinkedCombat(page);
+      await page.evaluate(async (actorId) => {
+        await game.combat.update({ round: 1, turn: 0 });
+        for (const status of ["surprised", "delayed", "done"]) {
+          await game.actors.get(actorId).toggleStatusEffect(status, { active: true });
+        }
+      }, actorId);
+
+      await page.evaluate(act);
+      await expect.poll(() => page.evaluate((actorId) => game.actors.get(actorId).effects.size, actorId)).toBe(0);
+      // The server answers in order: once it has answered this, a second removal has failed if there was one.
+      await page.evaluate((actorId) => game.actors.get(actorId).update({ name: "Renamed" }), actorId);
+      // The `page` fixture fails the test on an uncaught error.
     });
   }
 
