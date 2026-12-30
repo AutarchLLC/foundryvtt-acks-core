@@ -60,6 +60,8 @@ screenshot in `test-results/` (`npx playwright show-trace <trace.zip>`).
 - The world has two GM users without passwords: **Gamemaster** for people and **Playwright** for the tests.
   Foundry allows one session per user, so join as Gamemaster at `http://localhost:30001` to watch while
   tests run. Expect the tests to delete world actors, items and chat messages between tests.
+- Each fixture user has its own `acks-welcome-message-version-<user>.json` setting that keeps the welcome dialog
+  closed. Add one with every new user.
 - If the server is already running, Playwright reuses it instead of starting another.
 - Before any test runs, `e2e/support/global-setup.mjs` checks that every compendium in `system.json` is open,
   and stops the run if one is not. Foundry cannot open a pack that another Foundry instance holds: close any

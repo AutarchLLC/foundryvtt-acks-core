@@ -157,6 +157,10 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 > `system.ac.value`, `system.initiative.value`, `system.details.morale.value` and `system.retainer.loyalty.value`. They
 > are never stored, so writing one changes nothing.
 
+### Welcome message for every user
+- Each user now sees the welcome message once after a system update, whoever loads the world first. Players no longer get
+  it on every load, and the console no longer logs a permission error for them.
+
 ## Release 14.2.0
 
 > Your world's data is updated automatically the first time a GM loads it. **Back up your world before upgrading.**

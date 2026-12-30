@@ -22,7 +22,7 @@ export const registerMainSettings = async () => {
 
   game.settings.register("acks", "welcomeMessageVersion", {
     name: "Last system version welcome message was shown for",
-    scope: "world",
+    scope: "user",
     type: String,
     config: false,
     default: "",

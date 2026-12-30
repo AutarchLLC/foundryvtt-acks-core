@@ -34,12 +34,17 @@ export class AcksUtility {
     });
   }
 
+  /**
+   * Show the welcome dialog the first time the current user loads a world on a newer system version.
+   */
   static displayWelcomeMessage() {
     /** @type {string} */
     const lastWelcomeVersion = game.settings.get("acks", "welcomeMessageVersion") ?? "";
 
     if (!lastWelcomeVersion || foundry.utils.isNewerVersion(game.system.version, lastWelcomeVersion)) {
-      game.settings.set("acks", "welcomeMessageVersion", game.system.version);
+      game.settings.set("acks", "welcomeMessageVersion", game.system.version).catch((error) => {
+        console.error("ACKS | Could not store the welcome message version:", error);
+      });
       void ACKSDialog.showWelcomeMessage();
     }
   }
