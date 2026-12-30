@@ -70,16 +70,30 @@ export class AcksUtility {
   }
 
   /**
-   * Remove every effect carrying the given status from the actor.
+   * The removal in progress of each effect that `removeEffect()` is deleting.
+   * @type {WeakMap<ActiveEffect, Promise<unknown>>}
+   */
+  static #removals = new WeakMap();
+
+  /**
+   * Remove every effect carrying the given status from the actor. Combatants sharing a linked actor can ask for the
+   * same removal at once, and deleting an effect twice throws, so a removal already in progress is only waited for.
    * @param {Actor} actor
    * @param {string} statusId
    * @returns {Promise<void>}
    */
   static async removeEffect(actor, statusId) {
-    const ids = actor.effects.filter((it) => it.statuses.has(statusId)).map((it) => it.id);
-    if (ids.length) {
-      await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+    const removals = AcksUtility.#removals;
+    const effects = actor.effects.filter((it) => it.statuses.has(statusId));
+    const remaining = effects.filter((it) => !removals.has(it));
+    if (remaining.length) {
+      const ids = remaining.map((it) => it.id);
+      const removal = actor.deleteEmbeddedDocuments("ActiveEffect", ids).finally(() => {
+        for (const effect of remaining) removals.delete(effect);
+      });
+      for (const effect of remaining) removals.set(effect, removal);
     }
+    await Promise.all(effects.map((it) => removals.get(it)));
   }
 
   static async prepareActiveEffectCategories(effects) {

@@ -178,6 +178,8 @@ test.describe("Attack Routines on the monster sheet", () => {
     await expectState(page, id, "volley", [2]);
     await use("melee");
     await dialog(page, "Switch Attack Routine").locator('[data-action="no"]').click();
+    // It fades out, and would still match while the next one opens.
+    await expect(dialog(page, "Switch Attack Routine")).toHaveCount(0);
     await expectState(page, id, "volley", [2]);
     await use("melee");
     await dialog(page, "Switch Attack Routine").locator('[data-action="yes"]').click();
