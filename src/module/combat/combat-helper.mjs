@@ -196,7 +196,7 @@ export default class AcksCombatHelper {
         ui.notifications.warn("You can't group a single token");
         return;
       }
-      game.combat.manageGroup(groupTokens);
+      await game.combat.manageGroup(groupTokens);
     });
   }
 }

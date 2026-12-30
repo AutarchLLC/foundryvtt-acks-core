@@ -413,8 +413,13 @@ export default class AcksCombat extends Combat {
     await Promise.all([...actors].map((actor) => actor.system.attackRoutines?.stop()));
   }
 
-  /*******************************************************/
-  manageGroup(groupTokens) {
+  /**
+   * Make the given tokens one group, taking them out of the groups they were in. Wait for it before making another
+   * group: the stored groups are read, changed and written back as a whole.
+   * @param {(Token|TokenDocument)[]} groupTokens  Tokens that are all in this combat
+   * @returns {Promise<void>} resolves once the group is stored, or after a warning when a token is not in this combat
+   */
+  async manageGroup(groupTokens) {
     // Check if the tokens are in the current combatant list
     let combatants = this.combatants;
     let combatantTokens = combatants.map((c) => c.token?.id);
@@ -456,7 +461,7 @@ export default class AcksCombat extends Combat {
     });
 
     // Save the groups
-    this.setFlag("acks", "groups", groups);
+    await this.setFlag("acks", "groups", groups);
     ui.notifications.info("Groups created/updated");
   }
 }
