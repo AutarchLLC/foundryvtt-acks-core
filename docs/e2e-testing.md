@@ -103,6 +103,8 @@ Tests live in `e2e/tests/*.spec.mjs` and import `test` / `expect` from `e2e/supp
 - `placeToken(page, actorId, { token, scene })` puts a token on the viewed scene and waits for the canvas
   to draw it. The first call in a test creates and views a scene. Use it instead of creating scenes by hand:
   the next reset deletes the scene, after any canvas draw or animation has finished.
+- Find documents created together by id, `tokenId` or name, not by their position in the result: Foundry does not
+  always return them in the order you listed them.
 - `support/stored-data.mjs` seeds and reads documents in their stored (raw) form for migration specs:
   `storeRaw`, `readStored`, `migrateWorldFrom`, `reloadWorld`.
 - `support/hirelings.mjs` has helpers for hiring specs: `dropActor`, `errorMessage`, `storedRetainer`.
