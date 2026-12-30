@@ -71,6 +71,7 @@
   "ACKS.roll.attribute": "{attribute} check",
   "ACKS.roll.details.attribute": "Roll 1d20 <= {score} for success",
   "ACKS.roll.reaction": "Reaction roll",
+  "ACKS.roll.surprise": "Surprise Roll",
   "ACKS.roll.individualInit": "{name} rolls for Initiative!",
   "ACKS.roll.bhr": "Healing roll",
   "ACKS.roll.details.adventuring": "Roll 1d20 >= {adventuring} for success",
@@ -631,8 +632,13 @@
   "ACKS.surprise.none.los": "Monsters roll surprise<br>Adventurers roll surprise (-1)<br>Adventurers cannot evade",
   "ACKS.surprise.none.none": "No encounter",
 
-  "ACKS.surprise.notsurprised": "Not surprised.<br/>(result {result}, {formula})",
-  "ACKS.surprise.surprised": "<strong>Surprised!</strong><br/>(result {result}, {formula})",
+  "ACKS.surprise.notsurprised": "Not surprised",
+  "ACKS.surprise.surprised": "Surprised!",
+  "ACKS.surprise.modifier.opponents": "Opponents' Surprise Others",
+  "ACKS.surprise.modifier.avoid": "Avoid Surprise",
+  "ACKS.surprise.modifier.matrix": "Foreknowledge and Line of Sight",
+  "ACKS.surprise.modifier.group": "Group Modifier",
+  "ACKS.surprise.modifier.individual": "Individual Modifier",
   "ACKS.surprise.actormodifier": "Per actor modifiers",
 
   "ACKS.surprise.title.forelos": "Fore + LoS",

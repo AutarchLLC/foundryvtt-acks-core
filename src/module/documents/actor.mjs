@@ -6,10 +6,9 @@ import { AcksUtility } from "../util/acks-utility.mjs";
 import { ACTOR_TYPE, HIRELING_CATEGORY, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ROLL_TYPE } from "../constants.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 import { planPayment } from "../money/coin-payment.mjs";
-import { buildAttackThrow, normalizeChoices } from "../throw/attack-throw-builder.mjs";
-import { getDamageTotal, resolveAttackThrow, rollDamage } from "../throw/attack-throw-resolution.mjs";
-import { getTargetLabels } from "../throw/target-visibility.mjs";
-import { createAttackThrowMessage } from "../throw/attack-throw-message.mjs";
+import { buildAttackThrow } from "../throw/attack-throw-builder.mjs";
+import { resolveAttackThrow } from "../throw/attack-throw-resolution.mjs";
+import { prepareAttackThrowMessage } from "../throw/attack-throw-message.mjs";
 import { EncounterRollError, rollEncounter, rollEncounterEntry } from "../roll/encounter-roll.mjs";
 
 export default class AcksActor extends Actor {
@@ -870,27 +869,29 @@ export default class AcksActor extends Actor {
 
   /**
    * Roll this monster's whole Dungeon or Wilderness Encounter and post it to chat. Shows an error instead when the
-   * Encounter cannot be rolled.
+   * Encounter cannot be rolled. Never shows a dialog.
    * @param {ENCOUNTER_SETTING} setting
-   * @return {Promise<ChatMessage|null>}
+   * @param {TRollOptions} [options]  Only `messageMode` and `createMessage` apply; a public roll goes to the GM only
+   * @return {Promise<?TEncounterOutcome>}  null when nothing was rolled
    */
-  rollEncounter(setting) {
-    return this.#rollEncounterSafely(() => rollEncounter(this, setting));
+  rollEncounter(setting, options = {}) {
+    return this.#rollEncounterSafely(() => rollEncounter(this, setting, options));
   }
 
   /**
    * Roll one of this monster's Encounter Entries, following its references, and post it to chat. Shows an error
-   * instead when the entry cannot be rolled.
+   * instead when the entry cannot be rolled. Never shows a dialog.
    * @param {string} key  Entry key, such as "wilderness.lair"
-   * @return {Promise<ChatMessage|null>}
+   * @param {TRollOptions} [options]  Only `messageMode` and `createMessage` apply; a public roll goes to the GM only
+   * @return {Promise<?TEncounterOutcome>}  null when nothing was rolled
    */
-  rollEncounterEntry(key) {
-    return this.#rollEncounterSafely(() => rollEncounterEntry(this, key));
+  rollEncounterEntry(key, options = {}) {
+    return this.#rollEncounterSafely(() => rollEncounterEntry(this, key, options));
   }
 
   /**
-   * @param {() => Promise<ChatMessage>} rollFn
-   * @return {Promise<ChatMessage|null>}
+   * @param {() => Promise<TEncounterOutcome>} rollFn
+   * @return {Promise<?TEncounterOutcome>}
    */
   async #rollEncounterSafely(rollFn) {
     try {
@@ -913,37 +914,23 @@ export default class AcksActor extends Actor {
    * @return {Promise<?TAttackThrowOutcome>} the attack throw details, rolls and resolution, or null if the dialog was
    * dismissed
    */
-  async makeAttackThrow({ item = null, attackType = null, skipDialog = false } = {}) {
+  async makeAttackThrow({ item = null, attackType = null, ...options } = {}) {
     const targets = Array.from(game.user.targets);
     if (targets.length > 1) {
       ui.notifications.warn(game.i18n.localize("ACKS.Error.NotImplemented.Cleave"));
     }
     const target = targets[0]?.document ?? null;
-
-    const choices = normalizeChoices(item, { attackType });
-    const result = skipDialog
-      ? buildAttackThrow(this, item, choices, target)
-      : await ACKSDialog.getAttackThrowDetails(this, item, target, choices);
-    if (!result) {
-      return null;
-    }
-
-    const attackRoll = await new Roll(result.attack.formula, result.attack.data).evaluate();
-    const resolution = resolveAttackThrow(attackRoll, result.attack.targetValue);
-    const damageRoll =
-      resolution.isHit && result.damage ? await rollDamage(result.damage, { isCritical: resolution.isCritical }) : null;
-
-    /** @type {TAttackThrowOutcome} */
-    const outcome = {
-      result,
-      attackRoll,
-      resolution,
-      damageRoll,
-      damageTotal: damageRoll ? getDamageTotal(damageRoll) : null,
-      targetLabels: getTargetLabels(this, target, result.attack.targetValue),
+    const choices = { attackType, messageMode: options.messageMode };
+    const houseRules = {
+      exploding20s: game.settings.get("acks", "exploding20s"),
+      criticalHits: game.settings.get("acks", "criticalHits"),
     };
-    await createAttackThrowMessage(this, item, outcome);
-    return outcome;
+
+    return makeRoll(buildAttackThrow(this, item, choices, target, options), options, {
+      askDetails: () => ACKSDialog.getAttackThrowDetails(this, item, target, choices, options),
+      resolve: (result) => resolveAttackThrow(result, houseRules),
+      prepareMessage: (_result, outcome) => prepareAttackThrowMessage(this, item, outcome),
+    });
   }
 
   /**

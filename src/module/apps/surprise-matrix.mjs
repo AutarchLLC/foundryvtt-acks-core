@@ -1,9 +1,16 @@
-/* global foundry, game, Roll, ChatMessage */
-import { SURPRISE_MATRIX } from "../constants.mjs";
+/* global foundry, game */
+import { ROLL_TYPE, SURPRISE_MATRIX } from "../constants.mjs";
+import { describeRoll } from "../roll/make-roll.mjs";
+import { prepareRollMessage } from "../roll/roll-card.mjs";
+import { createRollMessages } from "../roll/roll-message.mjs";
+import { resolveRoll } from "../roll/roll-resolution.mjs";
 import { AcksUtility } from "../util/acks-utility.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+/** A combatant whose 1d6 surprise roll totals at least this is not surprised. */
+const NOT_SURPRISED_FROM = 3;
 
 export default class SurpriseMatrix extends HandlebarsApplicationMixin(ApplicationV2) {
   #individualMods = {};
@@ -90,10 +97,9 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
    * @param {object[]} opponents - The opposing group whose Surprise Others sets the penalty.
    * @param {{ modifier: number }} surpriseInfo - The surprise matrix entry for this group.
    * @param {number} globalModifier - The global modifier for this group (friendly or hostile).
-   * @param {boolean} hideHidden - Whether to hide the surprise results for hidden combatants.
-   * @returns {Promise<{ actor: AcksActor, isSurprised: boolean }[]>} One result per combatant.
+   * @returns {Promise<TSurpriseResult[]>} One result per combatant. Nothing is posted yet.
    */
-  async #rollSurpriseForGroup(combatants, opponents, surpriseInfo, globalModifier, hideHidden = false) {
+  async #rollSurpriseForGroup(combatants, opponents, surpriseInfo, globalModifier) {
     // Math.max() of nothing is -Infinity, which a roll formula cannot hold.
     const surprisePenalty = opponents.length
       ? Math.max(...opponents.map((combatant) => combatant.actor.system.surprise.surpriseothers))
@@ -101,36 +107,30 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
     const results = [];
 
     for (const combatant of combatants) {
-      const personalMod = this.#individualMods[combatant.actor.uuid] ?? 0;
-      const rollData = {
-        surprisePenalty,
-        avoidSurprise: combatant.actor.system.surprise.avoidsurprise,
-        statusMod: surpriseInfo.modifier,
-        globalMod: globalModifier,
-        personalMod,
-      };
-      const formula = "1d6 + @surprisePenalty + @avoidSurprise + @statusMod + @globalMod + @personalMod";
-      const roll = new Roll(formula, rollData);
-      await roll.evaluate();
-
-      const isSurprised = roll.total <= 2;
-
-      // TODO: improve message so it clearly lists all modifiers and die roll
-      const msgKey = isSurprised ? "ACKS.surprise.surprised" : "ACKS.surprise.notsurprised";
-      const message = game.i18n.format(msgKey, { result: roll.total, formula: roll.formula });
-      const chatData = {
-        author: game.user.id,
-        speaker: ChatMessage.getSpeaker({ actor: combatant.actor }),
-        content: message,
-      };
-      if (hideHidden) {
-        if (combatant.token?.hidden || combatant.hidden) {
-          chatData.whisper = ChatMessage.getWhisperRecipients("GM");
-        }
-      }
-      await ChatMessage.create(chatData);
-
-      results.push({ actor: combatant.actor, isSurprised });
+      const { actor, token } = combatant;
+      const isHidden = combatant.hidden || token?.hidden;
+      const label = (key) => game.i18n.localize(`ACKS.surprise.modifier.${key}`);
+      const description = describeRoll(
+        {
+          title: game.i18n.localize("ACKS.roll.surprise"),
+          formula: "1d6",
+          modifiers: [
+            { label: label("opponents"), value: surprisePenalty },
+            { label: label("avoid"), value: actor.system.surprise.avoidsurprise },
+            { label: label("matrix"), value: surpriseInfo.modifier },
+            { label: label("group"), value: globalModifier },
+            { label: label("individual"), value: this.#individualMods[actor.uuid] ?? 0 },
+          ],
+          type: ROLL_TYPE.ABOVE,
+          targetValue: NOT_SURPRISED_FROM,
+          outcomeLabels: { success: "ACKS.surprise.notsurprised", failure: "ACKS.surprise.surprised" },
+          img: actor.img,
+          speaker: { actor, token, alias: combatant.name },
+        },
+        { messageMode: isHidden ? "gm" : undefined },
+      );
+      const outcome = await resolveRoll(description);
+      results.push({ actor, description, outcome, isSurprised: !outcome.isSuccess });
     }
     return results;
   }
@@ -139,7 +139,7 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
    * Make the Surprised condition of every actor who rolled match the result, replacing any it already had.
    * Combatants can share a linked actor, even across sides: it is Surprised when any of its rolls is.
    *
-   * @param {{ actor: AcksActor, isSurprised: boolean }[]} results
+   * @param {TSurpriseResult[]} results
    * @returns {Promise<void>}
    */
   async #applySurprise(results) {
@@ -167,8 +167,8 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
       return;
     }
 
-    const friendlyModifier = this.element.querySelector("input[name='friendlyGlobalMod']")?.valueAsNumber ?? 0;
-    const hostileModifier = this.element.querySelector("input[name='hostileGlobalMod']")?.valueAsNumber ?? 0;
+    const friendlyModifier = this.element.querySelector("input[name='friendlyGlobalMod']")?.valueAsNumber || 0;
+    const hostileModifier = this.element.querySelector("input[name='hostileGlobalMod']")?.valueAsNumber || 0;
 
     const monsters = [...this.options.pools.hostile, ...this.options.pools.neutral, ...this.options.pools.secret];
     const adventurers = [...this.options.pools.friendly];
@@ -176,9 +176,7 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
     const results = [];
 
     if (surpriseData.monster.canBeSurprised) {
-      results.push(
-        ...(await this.#rollSurpriseForGroup(monsters, adventurers, surpriseData.monster, hostileModifier, true)),
-      );
+      results.push(...(await this.#rollSurpriseForGroup(monsters, adventurers, surpriseData.monster, hostileModifier)));
     }
 
     if (surpriseData.adventurer.canBeSurprised) {
@@ -187,6 +185,10 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
       );
     }
 
+    const messages = await Promise.all(
+      results.map(({ description, outcome }) => prepareRollMessage(description, outcome)),
+    );
+    await createRollMessages(messages);
     await this.#applySurprise(results);
 
     this.close();

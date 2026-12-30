@@ -15,8 +15,9 @@ const ROLLS = {
   "Hit Dice": (actor, options) => actor.rollHitDice(options),
   healing: (actor, options) => actor.rollBHR(options),
   proficiency: (actor, options) => actor.items.getName("Climbing").rollFormula(options),
+  "attack throw": (actor, options) => actor.makeAttackThrow({ item: actor.items.getName("Sword"), ...options }),
 };
-const THROWS = ["Saving Throw", "adventuring throw", "proficiency"];
+const THROWS = ["Saving Throw", "adventuring throw", "proficiency", "attack throw"];
 const WITHOUT_OUTCOME = ["Morale", "Loyalty", "reaction", "Hit Dice", "healing"];
 const WITHOUT_DIALOG = ["healing", "proficiency"];
 
@@ -111,7 +112,7 @@ test.describe("every roll", () => {
 });
 
 test.describe("message modes", () => {
-  for (const name of ["Saving Throw"]) {
+  for (const name of ["Saving Throw", "attack throw"]) {
     test(`${name}: public, GM, blind and self`, async ({ page }) => {
       const id = await createRoller(page);
       const { gms, self } = await page.evaluate(() => ({

@@ -91,10 +91,9 @@
  */
 
 /**
- * @typedef {Object} TAttackThrowData
+ * @typedef {TRollOptions} TAttackThrowData
  * @property {?AcksItem} [item=null] - The item being used for the attack; without one no damage is rolled
  * @property {?ATTACK_TYPE} [attackType=null] - Initially selected attack type; the first available one if not set
- * @property {boolean} [skipDialog=false] - Whether to skip the Attack Throw dialog and use the default choices
  */
 
 /**
@@ -134,6 +133,7 @@
 /**
  * @typedef {TAttackThrowChoices} TAttackThrowResult
  * @property {?TokenDocument} target - Token being attacked
+ * @property {boolean} isTargetValueGiven - Whether the caller replaced the target value, so it doesn't include the AC
  * @property {TAttackThrowRollSpec} attack - Attack throw
  * @property {?TDamageRollSpec} damage - Damage roll; null without a weapon or damage formula
  */
@@ -142,8 +142,6 @@
  * How an attack throw resolved.
  * @typedef {Object} TAttackThrowResolution
  * @property {?number} naturalRoll - Unmodified d20 result
- * @property {number} total - Attack throw total
- * @property {number} targetValue - Value the total had to meet or beat
  * @property {boolean} isHit - Whether the attack hit
  * @property {boolean} isCritical - Whether the hit is a critical hit (doubles damage dice)
  * @property {boolean} isAutomaticHit - Hit because of an unmodified 20 (not with Exploding 20s)
@@ -151,15 +149,12 @@
  */
 
 /**
- * An attack throw with its rolls and resolution: everything needed for the chat card.
- * @typedef {Object} TAttackThrowOutcome
+ * An attack throw with its rolls and resolution. `isSuccess` tells whether it hit.
+ * @typedef {TRollOutcome} TAttackThrowOutcome
  * @property {TAttackThrowResult} result - Attack throw details the rolls were made from
- * @property {Roll} attackRoll - Evaluated attack throw roll
  * @property {TAttackThrowResolution} resolution - Hit, miss or critical hit
  * @property {?Roll} damageRoll - Evaluated damage roll; null on a miss, or without a weapon or damage formula
  * @property {?number} damageTotal - Damage dealt: the damage roll total, but at least 1; null without a damage roll
- * @property {{shown: TTargetLabels, hidden: TTargetLabels}} targetLabels - Target and target value labels revealing
- * and hiding the target's AC; show one or the other with `data-acks-visibility`
  */
 
 /**
@@ -180,6 +175,7 @@
  * @property {?AcksItem} [item=null] - Item used to attack
  * @property {?TokenDocument} [target=null] - Token being attacked
  * @property {Partial<TAttackThrowChoices>} [choices={}] - Initially selected choices
+ * @property {TRollOptions} [rollOptions={}] - Extra modifiers and target value given by the caller of the attack throw
  */
 
 /**
@@ -339,6 +335,32 @@
  * @property {number} creatures - Creatures in this entry, every copy added up
  * @property {TEncounterRollNode[]} children - One node per rolled copy of the counted entry
  * @property {Roll[]} rolls - This roll and every roll below it
+ */
+
+/**
+ * An encounter roll before it is made.
+ * @typedef {Object} TEncounterRollDescription
+ * @property {string} title
+ * @property {string} key - Entry to roll, unless the Lair Chance picks the in-Lair one
+ * @property {string} [lairKey] - In-Lair entry of the same setting
+ * @property {number} [lairChance] - Percent chance to roll the in-Lair entry; without one, the Lair is not checked
+ * @property {string} messageMode - Chat message mode
+ */
+
+/**
+ * A rolled encounter. `roll` is the entry's own roll, and `total` the creatures it comes to.
+ * @typedef {TRollOutcome} TEncounterOutcome
+ * @property {TEncounterRollNode} node - The rolled entry
+ * @property {?{roll: Roll, chance: number, inLair: boolean}} lair - The Lair Chance roll, if one was made
+ */
+
+/**
+ * A combatant's surprise roll.
+ * @typedef {Object} TSurpriseResult
+ * @property {AcksActor} actor
+ * @property {TRollDescription} description
+ * @property {TRollOutcome} outcome - A success is not being surprised
+ * @property {boolean} isSurprised
  */
 
 /**

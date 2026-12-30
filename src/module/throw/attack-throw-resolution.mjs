@@ -1,7 +1,8 @@
-/* global game, Roll */
+/* global Roll */
+import { resolveThrow } from "../roll/roll-resolution.mjs";
 
 /**
- * Resolves an evaluated attack throw into hit, miss or critical hit, and rolls damage.
+ * Resolves an attack throw into hit, miss or critical hit, and rolls damage. Posts nothing and reads no settings.
  *
  * Rules:
  * - The attack hits if the roll total meets or beats the target value.
@@ -19,24 +20,41 @@ const CRITICAL_HIT_MARGIN = 10;
 const MINIMUM_DAMAGE = 1;
 
 /**
- * @param {Roll} attackRoll - evaluated attack throw roll; its first die is the d20
- * @param {number} targetValue - value the roll must meet or beat to hit
- * @return {TAttackThrowResolution}
+ * Roll the attack throw, work out whether it hits, and roll damage on a hit.
+ * @param {TAttackThrowResult} result - attack throw to make
+ * @param {object} [houseRules]
+ * @param {boolean} [houseRules.exploding20s=false] - an unmodified 20 is not an automatic hit
+ * @param {boolean} [houseRules.criticalHits=false]
+ * @return {Promise<TAttackThrowOutcome>}
  */
-export function resolveAttackThrow(attackRoll, targetValue) {
-  const exploding20s = game.settings.get("acks", "exploding20s");
-  const criticalHits = game.settings.get("acks", "criticalHits");
+export async function resolveAttackThrow(result, { exploding20s = false, criticalHits = false } = {}) {
+  const { formula, data, targetValue } = result.attack;
+  const roll = await new Roll(formula, data).evaluate();
+  const { total } = roll;
+  const { naturalRoll, isSuccess, isAutomaticSuccess, isAutomaticFailure } = resolveThrow(roll, targetValue, {
+    natural1Fails: true,
+    natural20Succeeds: !exploding20s,
+  });
+  const isCritical = criticalHits && isSuccess && total - targetValue >= CRITICAL_HIT_MARGIN;
+  const damageRoll = isSuccess && result.damage ? await rollDamage(result.damage, { isCritical }) : null;
 
-  // first result of the d20 is the unmodified roll, even if it exploded
-  const naturalRoll = attackRoll.dice[0]?.results[0]?.result ?? null;
-  const total = attackRoll.total;
-
-  const isAutomaticMiss = naturalRoll === 1;
-  const isAutomaticHit = naturalRoll === 20 && !exploding20s;
-  const isHit = !isAutomaticMiss && (isAutomaticHit || total >= targetValue);
-  const isCritical = criticalHits && isHit && total - targetValue >= CRITICAL_HIT_MARGIN;
-
-  return { naturalRoll, total, targetValue, isHit, isCritical, isAutomaticHit, isAutomaticMiss };
+  return {
+    roll,
+    total,
+    targetValue,
+    isSuccess,
+    result,
+    resolution: {
+      naturalRoll,
+      isHit: isSuccess,
+      isCritical,
+      isAutomaticHit: isAutomaticSuccess,
+      isAutomaticMiss: isAutomaticFailure,
+    },
+    damageRoll,
+    damageTotal: damageRoll ? getDamageTotal(damageRoll) : null,
+    message: null,
+  };
 }
 
 /**
@@ -46,7 +64,7 @@ export function resolveAttackThrow(attackRoll, targetValue) {
  * @param {boolean} [options.isCritical=false]
  * @return {Promise<Roll>} evaluated damage roll
  */
-export async function rollDamage(damage, { isCritical = false } = {}) {
+async function rollDamage(damage, { isCritical = false } = {}) {
   const roll = new Roll(damage.formula, damage.data);
   if (isCritical) {
     roll.alter(2, 0);
@@ -60,6 +78,6 @@ export async function rollDamage(damage, { isCritical = false } = {}) {
  * @param {Roll} damageRoll - evaluated damage roll
  * @return {number}
  */
-export function getDamageTotal(damageRoll) {
+function getDamageTotal(damageRoll) {
   return Math.max(MINIMUM_DAMAGE, damageRoll.total);
 }

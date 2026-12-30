@@ -1,7 +1,8 @@
-/* global foundry, game, ChatMessage */
+/* global game */
 import { ATTACK_DIRECTION, DAMAGE_MODE } from "../constants.mjs";
 import createSaveChatButton from "../data/item/templates/save-chat-button.mjs";
 import { renderRollWithModifiers } from "../roll/roll-breakdown.mjs";
+import { getTargetLabels } from "./target-visibility.mjs";
 
 const TEMPLATE = "systems/acks/templates/chat/attack-throw-card.hbs";
 
@@ -15,34 +16,27 @@ const ROLL_ORDER = Object.freeze({
 });
 
 /**
- * Post an attack throw to chat. The message carries the attack and damage rolls, so message modes, blind rolls and
- * Dice So Nice are handled by Foundry. The target's AC is included both revealed and hidden; {@link ACKSChatMessage}
- * removes the version the viewing user may not see.
+ * Prepare the chat message of an attack throw, with the attack and damage rolls. The target's AC is included both
+ * revealed and hidden; {@link ACKSChatMessage} removes the version the viewing user may not see.
  * @param {AcksActor} actor - attacker
  * @param {?AcksItem} item - item used to attack
  * @param {TAttackThrowOutcome} outcome
- * @return {Promise<ChatMessage>}
+ * @return {Promise<TRollMessage>}
  */
-export async function createAttackThrowMessage(actor, item, outcome) {
-  const content = await foundry.applications.handlebars.renderTemplate(
-    TEMPLATE,
-    await prepareCardContext(actor, item, outcome),
-  );
+export async function prepareAttackThrowMessage(actor, item, outcome) {
+  const { roll, damageRoll, result } = outcome;
   // Dice So Nice animates the attack throw first and the damage after it, so a hit isn't given away early
-  outcome.attackRoll.options.rollOrder = ROLL_ORDER.ATTACK;
-  if (outcome.damageRoll) {
-    outcome.damageRoll.options.rollOrder = ROLL_ORDER.DAMAGE;
+  roll.options.rollOrder = ROLL_ORDER.ATTACK;
+  if (damageRoll) {
+    damageRoll.options.rollOrder = ROLL_ORDER.DAMAGE;
   }
-  const rolls = [outcome.attackRoll, outcome.damageRoll].filter(Boolean);
-
-  return ChatMessage.create(
-    {
-      content,
-      rolls,
-      speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
-    },
-    { messageMode: outcome.result.messageMode },
-  );
+  return {
+    template: TEMPLATE,
+    context: await prepareCardContext(actor, item, outcome),
+    rolls: [roll, damageRoll].filter(Boolean),
+    speaker: { actor, token: actor.token },
+    messageMode: result.messageMode,
+  };
 }
 
 /**
@@ -52,7 +46,7 @@ export async function createAttackThrowMessage(actor, item, outcome) {
  * @return {Promise<object>} template context
  */
 async function prepareCardContext(actor, item, outcome) {
-  const { result, attackRoll, resolution, damageRoll, damageTotal, targetLabels } = outcome;
+  const { result, roll, targetValue, resolution, damageRoll, damageTotal } = outcome;
 
   return {
     actor,
@@ -62,11 +56,11 @@ async function prepareCardContext(actor, item, outcome) {
     title: item
       ? game.i18n.format("ACKS.throw.attack.attacksWith", { actorName: actor.name, itemName: item.name })
       : game.i18n.format("ACKS.throw.attack.attacks", { actorName: actor.name }),
-    targetLabels,
+    targetLabels: getTargetLabels(actor, result.target, targetValue, { isGiven: result.isTargetValueGiven }),
     choiceLabels: getChoiceLabels(result),
     outcome: getOutcomeLabels(resolution),
     result,
-    attackRollHTML: await renderRollWithModifiers(attackRoll, result.attack.modifiers),
+    attackRollHTML: await renderRollWithModifiers(roll, result.attack.modifiers),
     damageRollHTML: damageRoll ? await renderRollWithModifiers(damageRoll, result.damage.modifiers) : null,
     damageIcons: damageRoll && item ? Array.from(item.system.damage.base.icons ?? []) : [],
     damageNotes: damageRoll ? getDamageNotes(resolution, damageRoll, damageTotal) : [],

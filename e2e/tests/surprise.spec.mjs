@@ -1,5 +1,5 @@
-/* global Combat, canvas, game */
-import { createActor, dialog, expect, openActorSheet, placeToken, test } from "../support/foundry.mjs";
+/* global CONFIG, Combat, canvas, game */
+import { createActor, dialog, expect, joinWorld, openActorSheet, placeToken, test } from "../support/foundry.mjs";
 
 const FRIENDLY = 1;
 const HOSTILE = -1;
@@ -95,11 +95,21 @@ const startState = (page) =>
 
 const currentName = (page) => page.evaluate(() => game.combat.combatant?.name ?? null);
 
-/** Surprise chat messages by speaker name. */
+/** Surprise cards by speaker name. */
 const surpriseMessages = (page) =>
   page.evaluate(() =>
     Object.fromEntries(
-      game.messages.filter((m) => /surprised/i.test(m.content)).map((m) => [m.speaker.alias, m.content]),
+      game.messages
+        .filter((m) => /surprised/i.test(m.content))
+        .map((m) => {
+          const card = document.createElement("div");
+          card.innerHTML = m.content;
+          const modifiers = [...card.querySelectorAll("[data-roll-modifier]")].map((line) =>
+            [...line.querySelectorAll("span")].map((span) => span.textContent).join(" "),
+          );
+          const data = { modifiers, formula: m.rolls[0]?.formula, dice: m.rolls.length, whisper: m.whisper };
+          return [m.speaker.alias, { ...data, isSurprised: /Surprised!/.test(m.content) }];
+        }),
     ),
   );
 
@@ -149,8 +159,76 @@ test.describe("surprise", () => {
     ]);
     await rollSurpriseAndStart(page, await openMatrix(page));
     const { Orc } = await surpriseMessages(page);
-    // surprisePenalty, avoidSurprise, statusMod, globalMod, personalMod
-    expect(Orc.replace(/\s/g, "")).toMatch(/1d6(\+-|-)1\+7\+0\+0\+0/);
+    expect(Orc.formula).toBe("1d6 - 1 + 7");
+    expect(Orc.modifiers).toEqual(["Opponents' Surprise Others -1", "Avoid Surprise +7"]);
+  });
+
+  test("one roll posts a card with its die for every combatant, all created together", async ({ page }) => {
+    await createCombat(page, [
+      { name: "Hero", disposition: FRIENDLY, avoid: NEVER_SURPRISED },
+      { name: "Orc", disposition: HOSTILE, avoid: ALWAYS_SURPRISED },
+      { name: "Goblin", disposition: HOSTILE },
+    ]);
+    const matrix = await openMatrix(page);
+    await page.evaluate(() => {
+      const cls = CONFIG.ChatMessage.documentClass;
+      const original = cls.createDocuments;
+      globalThis.acksCreatedTogether = [];
+      cls.createDocuments = function (data, ...args) {
+        globalThis.acksCreatedTogether.push(data.length);
+        return original.call(this, data, ...args);
+      };
+      globalThis.acksRestore = () => (cls.createDocuments = original);
+    });
+    try {
+      await rollSurpriseAndStart(page, matrix);
+      expect(await page.evaluate(() => globalThis.acksCreatedTogether)).toContain(3);
+    } finally {
+      await page.evaluate(() => globalThis.acksRestore());
+    }
+    const cards = await surpriseMessages(page);
+    expect(Object.keys(cards).sort()).toEqual(["Goblin", "Hero", "Orc"]);
+    expect(Object.values(cards).map(({ dice }) => dice)).toEqual([1, 1, 1]);
+    expect(cards.Hero.isSurprised).toBe(false);
+    expect(cards.Orc.isSurprised).toBe(true);
+  });
+
+  test("a player does not see the card of a hidden combatant", async ({ page, browser }, testInfo) => {
+    await createCombat(page, [
+      { name: "Hero", disposition: FRIENDLY, avoid: NEVER_SURPRISED },
+      { name: "Lurker", disposition: HOSTILE, avoid: ALWAYS_SURPRISED },
+    ]);
+    await page.evaluate(() => canvas.scene.tokens.getName("Lurker").update({ hidden: true }));
+    await rollSurpriseAndStart(page, await openMatrix(page));
+
+    const cards = await surpriseMessages(page);
+    expect(cards.Hero.whisper).toEqual([]);
+    expect(cards.Lurker.whisper.sort()).toEqual(
+      await page.evaluate(() =>
+        game.users
+          .filter((u) => u.isGM)
+          .map((u) => u.id)
+          .sort(),
+      ),
+    );
+
+    const { baseURL, viewport } = testInfo.project.use;
+    const context = await browser.newContext({ baseURL, viewport });
+    try {
+      const player = await context.newPage();
+      await joinWorld(player, "Player");
+      const shown = await player.evaluate(async () => {
+        const messages = game.messages.filter((m) => m.rolls.length && /surprised/i.test(m.content));
+        const elements = await Promise.all(messages.map((m) => m.renderHTML()));
+        return elements.map((el) => el.textContent).join(" ");
+      });
+      expect(shown).toContain("Hero");
+      expect(shown).toContain("Not surprised");
+      expect(shown).not.toContain("Lurker");
+      expect(shown).not.toContain("Surprised!");
+    } finally {
+      await context.close();
+    }
   });
 
   test("surprise can be rolled when the other side has no combatants", async ({ page }) => {
@@ -178,7 +256,7 @@ test.describe("surprise", () => {
     await expect(modifiers).toHaveCount(0);
 
     await rollSurpriseAndStart(page, matrix);
-    expect((await surpriseMessages(page)).Hero).toContain("+ 20");
+    expect((await surpriseMessages(page)).Hero.modifiers).toEqual(["Individual Modifier +20"]);
   });
 
   for (const { how, button } of [
@@ -260,10 +338,15 @@ test.describe("surprise", () => {
       await matrix.locator('[name="friendlyGlobalMod"]').fill(String(friendlyMod));
       await rollSurpriseAndStart(page, matrix);
 
+      // The cards are created together, so find each by its token's side.
       const results = await page.evaluate(() =>
-        game.messages.filter((m) => /surprised/i.test(m.content)).map((m) => !/not surprised/i.test(m.content)),
+        Object.fromEntries(
+          game.messages
+            .filter((m) => /surprised/i.test(m.content))
+            .map((m) => [canvas.scene.tokens.get(m.speaker.token).disposition, /Surprised!/.test(m.content)]),
+        ),
       );
-      expect(results).toEqual(order === "first" ? [true, false] : [false, true]);
+      expect(results).toEqual({ [HOSTILE]: order === "first", [FRIENDLY]: order === "last" });
       expect((await startState(page)).surprised).toEqual(["Twin", "Twin"]);
     });
   }

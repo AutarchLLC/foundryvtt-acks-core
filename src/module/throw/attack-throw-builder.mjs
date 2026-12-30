@@ -1,4 +1,4 @@
-/* global game, CONFIG */
+/* global game */
 import {
   ATTACK_DIRECTION,
   ATTACK_DIRECTION_MODIFIER,
@@ -11,6 +11,7 @@ import {
 import AcksAttackThrow from "./attack-throw.mjs";
 import AcksDamageRoll from "../roll/damage-roll.mjs";
 import ModifiedFormula from "../roll/modified-formula.mjs";
+import { normalizeMessageMode } from "../roll/roll-message.mjs";
 
 /**
  * Builds attack throws and damage rolls from an attacker, an optional item and the player's choices.
@@ -97,8 +98,6 @@ export function normalizeChoices(item, choices) {
   const { damageModes, ranges } = getAttackOptions(item, attackType);
   const range = ranges.includes(choices.range) ? choices.range : (ranges[0] ?? null);
   const directions = getAttackDirections(attackType, range);
-  const messageMode =
-    choices.messageMode in CONFIG.ChatMessage.modes ? choices.messageMode : game.settings.get("core", "messageMode");
 
   return {
     attackType,
@@ -107,7 +106,7 @@ export function normalizeChoices(item, choices) {
     direction: normalizeDirection(choices.direction, directions),
     subjacent: Boolean(choices.subjacent),
     situational: String(choices.situational ?? "").trim(),
-    messageMode,
+    messageMode: normalizeMessageMode(choices.messageMode),
   };
 }
 
@@ -120,9 +119,11 @@ export function normalizeChoices(item, choices) {
  * @param {?AcksItem} item - item used to attack
  * @param {Partial<TAttackThrowChoices>} choices
  * @param {?TokenDocument} [target=null] - token being attacked
+ * @param {TRollOptions} [options] - `modifiers` are added to the attack throw, and `targetValue` replaces its target
+ * value; the others don't matter here
  * @return {TAttackThrowResult}
  */
-export function buildAttackThrow(actor, item, choices, target = null) {
+export function buildAttackThrow(actor, item, choices, target = null, { modifiers = [], targetValue = null } = {}) {
   const normalized = normalizeChoices(item, choices);
   const { attackType, damageMode, range, direction, subjacent, situational } = normalized;
   const weapon = asWeapon(item);
@@ -131,7 +132,7 @@ export function buildAttackThrow(actor, item, choices, target = null) {
   const damageFormula = weapon?.system.getDamageFormula(damageMode)?.trim();
 
   const targetAC = target?.actor?.system?.ac?.value ?? 0;
-  const attackThrow = new AcksAttackThrow(actor.system.attack.throw + targetAC);
+  const attackThrow = new AcksAttackThrow(targetValue ?? actor.system.attack.throw + targetAC);
   // a monster's STR modifier depends on the damage of the attack it makes
   attackThrow.addModifiers(actor.system.getAttackThrowModifiers(attackType, { damageFormula }));
   if (weapon) {
@@ -151,6 +152,7 @@ export function buildAttackThrow(actor, item, choices, target = null) {
   if (subjacent) {
     attackThrow.addModifier(game.i18n.localize("ACKS.throw.modifier.subjacent"), SUBJACENT_TARGET_MODIFIER);
   }
+  attackThrow.addModifiers(modifiers);
   if (ModifiedFormula.isValidModifier(situational)) {
     attackThrow.addModifier(game.i18n.localize("ACKS.SitMod"), situational);
   }
@@ -168,6 +170,7 @@ export function buildAttackThrow(actor, item, choices, target = null) {
   return {
     ...normalized,
     target,
+    isTargetValueGiven: targetValue !== null,
     attack: attackThrow.toRollSpec(rollData),
     damage,
   };

@@ -38,6 +38,9 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
   /** @type {TAttackThrowChoices} */
   #choices;
 
+  /** @type {TRollOptions} */
+  #rollOptions;
+
   /** @type {?TAttackThrowResult} */
   #result = null;
 
@@ -47,12 +50,13 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
   /**
    * @param {TAttackThrowDialogConfiguration} options
    */
-  constructor({ actor, item = null, target = null, choices = {}, ...options } = {}) {
+  constructor({ actor, item = null, target = null, choices = {}, rollOptions = {}, ...options } = {}) {
     super(options);
     this.#actor = actor;
     this.#item = item;
     this.#target = target;
     this.#choices = normalizeChoices(item, choices);
+    this.#rollOptions = rollOptions;
   }
 
   static DEFAULT_OPTIONS = {
@@ -119,7 +123,7 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
     context.actor = this.#actor;
     context.item = this.#item;
     context.choices = choices;
-    context.result = buildAttackThrow(this.#actor, this.#item, choices, this.#target);
+    context.result = this.#buildResult();
     // damage type icons (derived from base damage types; already include the extraordinary color class).
     // `icons` is a Set; convert it so the template can check `length` (an empty Set is truthy in `{{#if}}`).
     context.damageIcons = context.result.damage ? Array.from(this.#item.system.damage.base.icons ?? []) : [];
@@ -128,7 +132,9 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
       ? game.i18n.format("ACKS.throw.attack.attacksWith", { actorName: this.#actor.name, itemName: this.#item.name })
       : game.i18n.format("ACKS.throw.attack.attacks", { actorName: this.#actor.name });
     // Players don't see the target's AC unless the Judge allows it; the target value then excludes the AC.
-    const targetLabels = getTargetLabels(this.#actor, this.#target, context.result.attack.targetValue);
+    const targetLabels = getTargetLabels(this.#actor, this.#target, context.result.attack.targetValue, {
+      isGiven: context.result.isTargetValueGiven,
+    });
     const { target: targetLabel, targetValue: targetValueLabel } = canSeeTargetAC()
       ? targetLabels.shown
       : targetLabels.hidden;
@@ -206,6 +212,14 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
   }
 
   /**
+   * The attack throw with the current choices.
+   * @return {TAttackThrowResult}
+   */
+  #buildResult() {
+    return buildAttackThrow(this.#actor, this.#item, this.#choices, this.#target, this.#rollOptions);
+  }
+
+  /**
    * Store the current form values as the player's choices.
    */
   #readChoices() {
@@ -251,6 +265,6 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
     if (!ModifiedFormula.isValidModifier(this.#choices.situational)) {
       throw new Error(game.i18n.localize("ACKS.throw.error.invalidSituational"));
     }
-    this.#result = buildAttackThrow(this.#actor, this.#item, this.#choices, this.#target);
+    this.#result = this.#buildResult();
   }
 }
