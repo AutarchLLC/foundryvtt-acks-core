@@ -65,8 +65,12 @@ async function skipTours(page) {
  * @param {import("@playwright/test").Page} page
  */
 export async function resetWorld(page) {
-  // Tearing a scene down mid-animation throws.
-  await page.waitForFunction(() => !Object.keys(foundry.canvas.animation.CanvasAnimation.animations).length);
+  // Deleting a scene while the canvas draws it, or tearing it down mid-animation, throws. A new login draws the
+  // scene the previous test left, and joinWorld's uiConfig change queues another draw that nothing awaits.
+  // `canvas.loading` covers that one too: queued draws follow each other without a gap this check could see.
+  await page.waitForFunction(
+    () => !canvas.loading && !Object.keys(foundry.canvas.animation.CanvasAnimation.animations).length,
+  );
   await page.evaluate(async () => {
     const { DialogV2, DocumentSheetV2 } = foundry.applications.api;
     for (const app of [...foundry.applications.instances.values()]) {
