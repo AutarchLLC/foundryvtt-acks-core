@@ -132,8 +132,22 @@
  */
 
 /**
- * @typedef {TAttackThrowChoices} TAttackThrowResult
+ * House rules for attack throws.
+ * @typedef {Object} TAttackHouseRules
+ * @property {boolean} [exploding20s=false] - An unmodified 20 rolls again, and is not an automatic hit (JJ 392)
+ * @property {boolean} [criticalHits=false] - A hit by 10 or more doubles the damage dice (JJ 391)
+ */
+
+/**
+ * @typedef {TRollOptions} TAttackThrowBuildOptions
+ * @property {TAttackHouseRules} [houseRules={}] - None by default
+ */
+
+/**
+ * An attack throw before any dice are rolled.
+ * @typedef {TAttackThrowChoices} TAttackThrowDescription
  * @property {?TokenDocument} target - Token being attacked
+ * @property {TAttackHouseRules} houseRules - House rules the attack is made with
  * @property {boolean} isTargetValueGiven - Whether the caller replaced the target value, so it doesn't include the AC
  * @property {TAttackThrowRollSpec} attack - Attack throw
  * @property {?TDamageRollSpec} damage - Damage roll; null without a weapon or damage formula
@@ -152,7 +166,7 @@
 /**
  * An attack throw with its rolls and resolution. `isSuccess` tells whether it hit.
  * @typedef {TRollOutcome} TAttackThrowOutcome
- * @property {TAttackThrowResult} result - Attack throw details the rolls were made from
+ * @property {TAttackThrowDescription} description - Attack throw details the rolls were made from
  * @property {TAttackThrowResolution} resolution - Hit, miss or critical hit
  * @property {?Roll} damageRoll - Evaluated damage roll; null on a miss, or without a weapon or damage formula
  * @property {?number} damageTotal - Damage dealt: the damage roll total, but at least 1; null without a damage roll
@@ -176,7 +190,7 @@
  * @property {?AcksItem} [item=null] - Item used to attack
  * @property {?TokenDocument} [target=null] - Token being attacked
  * @property {Partial<TAttackThrowChoices>} [choices={}] - Initially selected choices
- * @property {TRollOptions} [rollOptions={}] - Extra modifiers and target value given by the caller of the attack throw
+ * @property {TAttackThrowBuildOptions} [rollOptions={}] - Extra modifiers, target value and house rules
  */
 
 /**

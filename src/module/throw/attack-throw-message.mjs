@@ -24,7 +24,7 @@ const ROLL_ORDER = Object.freeze({
  * @return {Promise<TRollMessage>}
  */
 export async function prepareAttackThrowMessage(actor, item, outcome) {
-  const { roll, damageRoll, result } = outcome;
+  const { roll, damageRoll, description } = outcome;
   // Dice So Nice animates the attack throw first and the damage after it, so a hit isn't given away early
   roll.options.rollOrder = ROLL_ORDER.ATTACK;
   if (damageRoll) {
@@ -35,7 +35,7 @@ export async function prepareAttackThrowMessage(actor, item, outcome) {
     context: await prepareCardContext(actor, item, outcome),
     rolls: [roll, damageRoll].filter(Boolean),
     speaker: { actor, token: actor.token },
-    messageMode: result.messageMode,
+    messageMode: description.messageMode,
   };
 }
 
@@ -46,7 +46,7 @@ export async function prepareAttackThrowMessage(actor, item, outcome) {
  * @return {Promise<object>} template context
  */
 async function prepareCardContext(actor, item, outcome) {
-  const { result, roll, targetValue, resolution, damageRoll, damageTotal } = outcome;
+  const { description, roll, targetValue, resolution, damageRoll, damageTotal } = outcome;
 
   return {
     actor,
@@ -56,17 +56,16 @@ async function prepareCardContext(actor, item, outcome) {
     title: item
       ? game.i18n.format("ACKS.throw.attack.attacksWith", { actorName: actor.name, itemName: item.name })
       : game.i18n.format("ACKS.throw.attack.attacks", { actorName: actor.name }),
-    targetLabels: getTargetLabels(actor, result.target, targetValue, { isGiven: result.isTargetValueGiven }),
-    choiceLabels: getChoiceLabels(result),
+    targetLabels: getTargetLabels(actor, description.target, targetValue, { isGiven: description.isTargetValueGiven }),
+    choiceLabels: getChoiceLabels(description),
     outcome: getOutcomeLabels(resolution),
-    result,
-    attackRollHTML: await renderRollWithModifiers(roll, result.attack.modifiers),
-    damageRollHTML: damageRoll ? await renderRollWithModifiers(damageRoll, result.damage.modifiers) : null,
+    attackRollHTML: await renderRollWithModifiers(roll, description.attack.modifiers),
+    damageRollHTML: damageRoll ? await renderRollWithModifiers(damageRoll, description.damage.modifiers) : null,
     damageIcons: damageRoll && item ? Array.from(item.system.damage.base.icons ?? []) : [],
     damageNotes: damageRoll ? getDamageNotes(resolution, damageRoll, damageTotal) : [],
     damageTotal,
     // damage is applied to the attack's target, not to whatever the Judge has targeted when clicking
-    targetUuid: result.target?.uuid ?? null,
+    targetUuid: description.target?.uuid ?? null,
     // a hit calls for the weapon's saving throw, if it has one
     saveButton: resolution.isHit ? createSaveChatButton(item?.system.save) : null,
   };
@@ -75,23 +74,23 @@ async function prepareCardContext(actor, item, outcome) {
 /**
  * Tags for the choices made in the Attack Throw dialog, e.g. ["Missile", "Medium Range"]. Modifier values are in the
  * roll breakdown, so they are not repeated here. A frontal attack and a subjacent target are left out.
- * @param {TAttackThrowResult} result
+ * @param {TAttackThrowDescription} description
  * @return {string[]}
  */
-function getChoiceLabels(result) {
-  const labels = [game.i18n.localize(`ACKS.throw.attackType.${result.attackType}`)];
-  if (result.damageMode === DAMAGE_MODE.ALTERNATE) {
-    labels.push(game.i18n.localize(`ACKS.throw.damageMode.${result.damageMode}`));
+function getChoiceLabels(description) {
+  const labels = [game.i18n.localize(`ACKS.throw.attackType.${description.attackType}`)];
+  if (description.damageMode === DAMAGE_MODE.ALTERNATE) {
+    labels.push(game.i18n.localize(`ACKS.throw.damageMode.${description.damageMode}`));
   }
-  if (result.range) {
+  if (description.range) {
     labels.push(
       game.i18n.format("ACKS.throw.modifier.range", {
-        range: game.i18n.localize(`ACKS.throw.range.${result.range}`),
+        range: game.i18n.localize(`ACKS.throw.range.${description.range}`),
       }),
     );
   }
-  if (result.direction !== ATTACK_DIRECTION.FRONT) {
-    labels.push(game.i18n.localize(`ACKS.throw.direction.${result.direction}`));
+  if (description.direction !== ATTACK_DIRECTION.FRONT) {
+    labels.push(game.i18n.localize(`ACKS.throw.direction.${description.direction}`));
   }
   return labels;
 }

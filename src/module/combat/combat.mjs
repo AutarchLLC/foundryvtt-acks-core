@@ -2,6 +2,8 @@
 import { AcksUtility } from "../util/acks-utility.mjs";
 import SurpriseMatrix from "../apps/surprise-matrix.mjs";
 import AcksCombatHelper from "./combat-helper.mjs";
+import { getCombatantRollVisibility } from "./roll-visibility.mjs";
+import { keepOneSound } from "../roll/roll-message.mjs";
 import * as ACKSDialog from "../dialog/index.mjs";
 
 export default class AcksCombat extends Combat {
@@ -85,11 +87,10 @@ export default class AcksCombat extends Combat {
         },
         messageOptions,
       );
-      const isHidden = combatant.hidden || combatant.token?.hidden;
-      // players must not learn that a hidden combatant rolled at all
-      if (isHidden) foundry.utils.setProperty(messageData, "flags.acks.isSecretRoll", true);
+      const visibility = getCombatantRollVisibility(combatant);
+      if (visibility.isSecret) foundry.utils.setProperty(messageData, "flags.acks.isSecretRoll", true);
       const chatData = await roll.toMessage(messageData, {
-        messageMode: messageMode ?? (isHidden ? "gm" : undefined),
+        messageMode: messageMode ?? visibility.messageMode,
         create: false,
       });
       messages.push(chatData);
@@ -105,11 +106,7 @@ export default class AcksCombat extends Combat {
     await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, combatTurn: turn });
     if (updateTurn) await this.update({ turn: this.#getFirstTurn() });
 
-    // Only play one sound for the whole set, with a message everyone gets if there is one.
-    const audible = messages.find(({ flags }) => !flags.acks?.isSecretRoll) ?? messages[0];
-    for (const chatData of messages) {
-      if (chatData !== audible) chatData.sound = null;
-    }
+    keepOneSound(messages);
     await ChatMessage.implementation.create(messages);
     return this;
   }

@@ -13,6 +13,7 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 - Players no longer see "privately rolled some dice" in chat when a hidden combatant rolls initiative.
 - The roll dialog offers Foundry's current message modes, and can't be confirmed with an invalid situational modifier.
 - Every roll attaches its dice to its chat message, so Foundry and modules such as Dice So Nice recognize it as a roll.
+- A blind roll never asks a player who enters dice by hand for its result.
 - New names: "Morale Roll", "Reaction Roll", "Loyalty Roll", and "Climb Throw" instead of "Climb test".
 
 > ⚠️ **Breaking change for macros and modules:**
@@ -24,8 +25,9 @@ This is the change history for the FoundryVTT ACKS II core system module (search
 > - Roll methods return an outcome, `{ roll, total, targetValue, isSuccess, message }`, instead of a `Roll`, or `null` when
 >   nothing was rolled. Reaction and Loyalty add `tableResult`. `rollEncounter()` and `rollEncounterEntry()` return an
 >   outcome instead of the chat message.
-> - The outcome of `actor.makeAttackThrow()` has the attack roll in `roll` instead of `attackRoll`, and no longer has
->   `targetLabels`. Its `total` and `targetValue` have moved out of `resolution`.
+> - The outcome of `actor.makeAttackThrow()` has the attack roll in `roll` instead of `attackRoll`, what was rolled in
+>   `description` instead of `result`, and no longer has `targetLabels`. Its `total` and `targetValue` have moved out of
+>   `resolution`.
 
 ### Attack Routines for monsters
 - A monster can have **Attack Routines**, listed above its items: sets of attacks it makes together in one round, such as

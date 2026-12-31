@@ -1,5 +1,5 @@
 /* global Roll */
-import { resolveThrow } from "../roll/roll-resolution.mjs";
+import { evaluateRoll, resolveThrow } from "../roll/roll-resolution.mjs";
 
 /**
  * Resolves an attack throw into hit, miss or critical hit, and rolls damage. Posts nothing and reads no settings.
@@ -21,29 +21,29 @@ const MINIMUM_DAMAGE = 1;
 
 /**
  * Roll the attack throw, work out whether it hits, and roll damage on a hit.
- * @param {TAttackThrowResult} result - attack throw to make
- * @param {object} [houseRules]
- * @param {boolean} [houseRules.exploding20s=false] - an unmodified 20 is not an automatic hit
- * @param {boolean} [houseRules.criticalHits=false]
+ * @param {TAttackThrowDescription} description - attack throw to make
  * @return {Promise<TAttackThrowOutcome>}
  */
-export async function resolveAttackThrow(result, { exploding20s = false, criticalHits = false } = {}) {
-  const { formula, data, targetValue } = result.attack;
-  const roll = await new Roll(formula, data).evaluate();
+export async function resolveAttackThrow(description) {
+  const { messageMode } = description;
+  const { exploding20s = false, criticalHits = false } = description.houseRules;
+  const { formula, data, targetValue } = description.attack;
+  const roll = await evaluateRoll(new Roll(formula, data), messageMode);
   const { total } = roll;
   const { naturalRoll, isSuccess, isAutomaticSuccess, isAutomaticFailure } = resolveThrow(roll, targetValue, {
     natural1Fails: true,
     natural20Succeeds: !exploding20s,
   });
   const isCritical = criticalHits && isSuccess && total - targetValue >= CRITICAL_HIT_MARGIN;
-  const damageRoll = isSuccess && result.damage ? await rollDamage(result.damage, { isCritical }) : null;
+  const damageRoll =
+    isSuccess && description.damage ? await rollDamage(description.damage, messageMode, { isCritical }) : null;
 
   return {
     roll,
     total,
     targetValue,
     isSuccess,
-    result,
+    description,
     resolution: {
       naturalRoll,
       isHit: isSuccess,
@@ -60,16 +60,17 @@ export async function resolveAttackThrow(result, { exploding20s = false, critica
 /**
  * Roll damage. A critical hit doubles the number of damage dice; flat modifiers are not doubled.
  * @param {TDamageRollSpec} damage
+ * @param {string} messageMode
  * @param {object} [options]
  * @param {boolean} [options.isCritical=false]
  * @return {Promise<Roll>} evaluated damage roll
  */
-async function rollDamage(damage, { isCritical = false } = {}) {
+async function rollDamage(damage, messageMode, { isCritical = false } = {}) {
   const roll = new Roll(damage.formula, damage.data);
   if (isCritical) {
     roll.alter(2, 0);
   }
-  return roll.evaluate();
+  return evaluateRoll(roll, messageMode);
 }
 
 /**

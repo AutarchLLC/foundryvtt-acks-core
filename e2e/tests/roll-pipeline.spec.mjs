@@ -1,4 +1,4 @@
-/* global CONFIG, game */
+/* global CONFIG, foundry, game */
 import { createActor, dialog, expect, openActorSheetTab, test } from "../support/foundry.mjs";
 import { readRollCard, rollCard } from "../support/rolls.mjs";
 
@@ -184,6 +184,64 @@ test.describe("the simple roll dialog", () => {
     await bonus.press("Enter");
     await expect.poll(() => page.evaluate(() => game.messages.contents[0]?.rolls[0].formula)).toBe("1d20 + 1d4");
   });
+});
+
+test("a blind roll never asks for manual dice", async ({ page }) => {
+  const id = await createRoller(page);
+  const monsterId = await createActor(page, {
+    name: "Goblin",
+    type: "monster",
+    system: { encounter: { dungeon: { outside: { number: "2d4" } } } },
+  });
+  /** The names of the rolls that open Foundry's window for entering dice results by hand. */
+  const findPrompted = (messageMode) =>
+    page.evaluate(
+      async ({ id, monsterId, rolls, messageMode }) => {
+        const setting = foundry.dice.Roll.DICE_CONFIGURATION_SETTING;
+        const { randomUniform } = CONFIG.Dice;
+        const stored = game.settings.get("core", setting);
+        await game.settings.set("core", setting, { default: "manual" });
+        // a natural 20, so that the attack also rolls damage
+        CONFIG.Dice.randomUniform = () => 0.001;
+        const { RollResolver } = foundry.applications.dice;
+        const findResolver = () =>
+          [...foundry.applications.instances.values()].find((app) => app instanceof RollResolver && app.rendered);
+        const prompted = [];
+        try {
+          for (const [name, source] of rolls) {
+            const actor = game.actors.get(name === "encounter" ? monsterId : id);
+            let isDone = false;
+            const rolling = new Function(`return ${source}`)()(actor, { skipDialog: true, messageMode }).then(() => {
+              isDone = true;
+            });
+            while (!isDone) {
+              const resolver = findResolver();
+              if (resolver) {
+                if (!prompted.includes(name)) prompted.push(name);
+                await resolver.close();
+              }
+              await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            await rolling;
+          }
+        } finally {
+          CONFIG.Dice.randomUniform = randomUniform;
+          await game.settings.set("core", setting, stored);
+        }
+        return prompted;
+      },
+      {
+        id,
+        monsterId,
+        messageMode,
+        rolls: [
+          ...Object.entries(ROLLS).map(([name, method]) => [name, method.toString()]),
+          ["encounter", `(actor, options) => actor.rollEncounterEntry("dungeon.outside", options)`],
+        ],
+      },
+    );
+  expect(await findPrompted("gm")).toEqual([...Object.keys(ROLLS), "encounter"]);
+  expect(await findPrompted("blind")).toEqual([]);
 });
 
 test.describe("clicking a roll on the sheet", () => {

@@ -921,15 +921,17 @@ export default class AcksActor extends Actor {
     }
     const target = targets[0]?.document ?? null;
     const choices = { attackType, messageMode: options.messageMode };
+    // read once, so that the dialog, the dice and the success rule use the same house rules
     const houseRules = {
       exploding20s: game.settings.get("acks", "exploding20s"),
       criticalHits: game.settings.get("acks", "criticalHits"),
     };
+    const buildOptions = { ...options, houseRules };
 
-    return makeRoll(buildAttackThrow(this, item, choices, target, options), options, {
-      askDetails: () => ACKSDialog.getAttackThrowDetails(this, item, target, choices, options),
-      resolve: (result) => resolveAttackThrow(result, houseRules),
-      prepareMessage: (_result, outcome) => prepareAttackThrowMessage(this, item, outcome),
+    return makeRoll(buildAttackThrow(this, item, choices, target, buildOptions), options, {
+      askDetails: () => ACKSDialog.getAttackThrowDetails(this, item, target, choices, buildOptions),
+      resolve: resolveAttackThrow,
+      prepareMessage: (_description, outcome) => prepareAttackThrowMessage(this, item, outcome),
     });
   }
 

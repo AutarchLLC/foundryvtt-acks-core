@@ -6,8 +6,15 @@ import { ROLL_TYPE } from "../constants.mjs";
  * passed in.
  */
 
-/** A total below this counts as this in a table lookup. */
-const LOWEST_TABLE_TOTAL = 2;
+/**
+ * Evaluate a roll. A blind roll never asks the user to enter dice by hand, as they would learn its result.
+ * @param {Roll} roll
+ * @param {string} messageMode - a key of CONFIG.ChatMessage.modes
+ * @return {Promise<Roll>} the same roll, evaluated
+ */
+export function evaluateRoll(roll, messageMode) {
+  return roll.evaluate({ allowInteractive: messageMode !== "blind" });
+}
 
 /**
  * The unmodified result of a roll's first die, even if it exploded.
@@ -57,16 +64,16 @@ function isSuccessful({ type, targetValue }, roll) {
 }
 
 /**
- * Look a total up in a table: the entry with the highest key the total reaches.
+ * Look a total up in a table: the entry with the highest key the total reaches. A total below every key gets the entry
+ * with the lowest one.
  * @param {Record<number, string>} table - results by the lowest total that gives them
  * @param {number} total
- * @return {?string}
+ * @return {string}
  */
 function findTableResult(table, total) {
-  const reached = Object.keys(table)
-    .map(Number)
-    .filter((key) => key <= Math.max(total, LOWEST_TABLE_TOTAL));
-  return reached.length ? table[Math.max(...reached)] : null;
+  const keys = Object.keys(table).map(Number);
+  const reached = keys.filter((key) => key <= total);
+  return table[reached.length ? Math.max(...reached) : Math.min(...keys)];
 }
 
 /**
@@ -75,8 +82,8 @@ function findTableResult(table, total) {
  * @return {Promise<TRollOutcome>}
  */
 export async function resolveRoll(description) {
-  const { formula, data, targetValue, table, minimum } = description;
-  const roll = await new Roll(formula.formula, data).evaluate();
+  const { formula, data, targetValue, table, minimum, messageMode } = description;
+  const roll = await evaluateRoll(new Roll(formula.formula, data), messageMode);
   const isSuccess = isSuccessful(description, roll);
   return {
     roll,
