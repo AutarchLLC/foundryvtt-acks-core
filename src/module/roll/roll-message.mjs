@@ -10,6 +10,17 @@ export function normalizeMessageMode(messageMode) {
 }
 
 /**
+ * Of messages that are posted together, let only one play its sound: one that everyone gets, if there is one.
+ * @param {TChatMessageData[]} messageData - changed in place
+ */
+export function keepOneSound(messageData) {
+  const audible = messageData.find(({ flags }) => !flags?.acks?.isSecretRoll) ?? messageData[0];
+  for (const data of messageData) {
+    if (data !== audible) data.sound = null;
+  }
+}
+
+/**
  * Post rolls to chat, all in one operation. Each message carries its dice, so message modes, hidden results and
  * Dice So Nice are handled by Foundry.
  * @param {TRollMessage[]} messages
@@ -17,24 +28,19 @@ export function normalizeMessageMode(messageMode) {
  */
 export async function createRollMessages(messages) {
   const cls = ChatMessage.implementation;
-  // only play one sound for the whole set, with a message everyone gets if there is one
-  const audibleIndex = Math.max(
-    messages.findIndex(({ isSecret }) => !isSecret),
-    0,
-  );
   const messageData = await Promise.all(
-    messages.map(async ({ template, context, rolls, speaker, messageMode, isSecret = false }, index) => {
+    messages.map(async ({ template, context, rolls, speaker, messageMode, isSecret = false }) => {
       const data = {
         content: await foundry.applications.handlebars.renderTemplate(template, context),
         rolls,
         speaker: cls.getSpeaker(speaker),
       };
       if (isSecret) data.flags = { acks: { isSecretRoll: true } };
-      if (index !== audibleIndex) data.sound = null;
       // the mode is applied to each message, as the creation option would apply one mode to all of them
       return cls.applyMode(data, normalizeMessageMode(messageMode));
     }),
   );
+  keepOneSound(messageData);
   return cls.create(messageData);
 }
 

@@ -107,6 +107,19 @@ test.describe("table rolls", () => {
   }
 });
 
+test("a table total below the lowest result counts as the lowest", async ({ page }) => {
+  const results = await page.evaluate(async () => {
+    const { describeRoll } = await import("/systems/acks/module/roll/make-roll.mjs");
+    const { resolveRoll } = await import("/systems/acks/module/roll/roll-resolution.mjs");
+    const table = { "-5": "dead", 1: "dying", 6: "fine" };
+    const totals = ["-9", "-5", "0", "1", "7"];
+    return Promise.all(
+      totals.map(async (formula) => (await resolveRoll(describeRoll({ title: "Table", formula, table }))).tableResult),
+    );
+  });
+  expect(results).toEqual(["dead", "dead", "dead", "dying", "fine"]);
+});
+
 test("Morale adds its total to 2d6", async ({ page }) => {
   const id = await createCharacter(page, { details: { morale: { base: -1 } } });
   expect(await rollCard(page, id, "rollMorale", { dice: twoD6(3, 4) })).toMatchObject({ total: 6, status: null });
@@ -180,6 +193,27 @@ test.describe("an attack throw", () => {
     expect(miss).toMatchObject({ status: "miss", totals: [23] });
     const hit = await attack(page, { houseRules, attackThrow: 30, dice: [d20(20), d20(10), [4, 6]] });
     expect(hit).toMatchObject({ status: "hit", totals: [30, 4] });
+  });
+
+  test("changing Exploding 20s while the dialog is open does not affect the attack", async ({ page }) => {
+    await setHouseRules(page, []);
+    const id = await createActor(page, {
+      name: "Aria",
+      type: "character",
+      system: { scores: AVERAGE, attack: { throw: 30 } },
+    });
+    await page.evaluate((id) => {
+      window.attackOutcome = game.actors.get(id).makeAttackThrow();
+    }, id);
+    const submit = page.locator('.attack-throw-dialog button[type="submit"]');
+    await expect(submit).toBeVisible();
+    await setHouseRules(page, ["exploding20s"]);
+    await submit.click();
+    const formulas = await page.evaluate(async () => {
+      const { description, roll } = await window.attackOutcome;
+      return [description.attack.formula, roll.formula];
+    });
+    expect(formulas).toEqual(["1d20", "1d20"]);
   });
 
   test("with Critical Hits, a hit by 10 or more doubles the damage dice", async ({ page }) => {

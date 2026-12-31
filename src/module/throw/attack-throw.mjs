@@ -1,4 +1,3 @@
-/* global game */
 import ModifiedFormula from "../roll/modified-formula.mjs";
 
 /**
@@ -11,9 +10,11 @@ export default class AcksAttackThrow extends ModifiedFormula {
 
   /**
    * @param {number} targetValue - value the roll must meet or beat to hit
+   * @param {object} [options]
+   * @param {boolean} [options.exploding20s=false] - use the "Exploding 20s" house rule
    */
-  constructor(targetValue) {
-    super(game.settings.get("acks", "exploding20s") ? "1d20x" : "1d20");
+  constructor(targetValue, { exploding20s = false } = {}) {
+    super(exploding20s ? "1d20x" : "1d20");
     this.targetValue = targetValue;
   }
 

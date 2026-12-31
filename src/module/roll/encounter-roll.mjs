@@ -3,6 +3,7 @@ import { ENCOUNTER_PLACE } from "../constants.mjs";
 import { encounterEntryExists } from "../data/actor/templates/encounter.mjs";
 import { makeRoll } from "./make-roll.mjs";
 import { normalizeMessageMode } from "./roll-message.mjs";
+import { evaluateRoll } from "./roll-resolution.mjs";
 
 const TEMPLATE = "systems/acks/templates/chat/encounter-card.hbs";
 
@@ -100,11 +101,12 @@ function checkEntry(encounter, key) {
  * @param {TEncounter} encounter
  * @param {string} key
  * @param {object} rollData
+ * @param {string} messageMode
  * @return {Promise<TEncounterRollNode>}
  */
-async function rollCheckedEntry(encounter, key, rollData) {
+async function rollCheckedEntry(encounter, key, rollData, messageMode) {
   const entry = foundry.utils.getProperty(encounter, key);
-  const roll = await new Roll(entry.number.trim(), rollData).evaluate();
+  const roll = await evaluateRoll(new Roll(entry.number.trim(), rollData), messageMode);
   const node = {
     key,
     name: encounterEntryName(encounter, key),
@@ -122,7 +124,7 @@ async function rollCheckedEntry(encounter, key, rollData) {
   }
   const copies = Math.max(0, Math.floor(roll.total));
   for (let i = 0; i < copies; i++) {
-    const child = await rollCheckedEntry(encounter, entry.entryRef, rollData);
+    const child = await rollCheckedEntry(encounter, entry.entryRef, rollData, messageMode);
     node.children.push(child);
     node.creatures += child.creatures;
     node.rolls.push(...child.rolls);
@@ -175,17 +177,17 @@ function prepareEncounterMessage(actor, { title, messageMode }, { node, lair }) 
  * @return {Promise<TEncounterOutcome>}
  * @throws {EncounterRollError}
  */
-async function resolveEncounter(actor, { key, lairKey, lairChance }) {
+async function resolveEncounter(actor, { key, lairKey, lairChance, messageMode }) {
   const { encounter } = actor.system;
   let lair = null;
   if (lairChance > 0) {
-    const roll = await new Roll("1d100").evaluate();
+    const roll = await evaluateRoll(new Roll("1d100"), messageMode);
     lair = { roll, chance: lairChance, inLair: roll.total <= lairChance };
   }
 
   const rolledKey = lair?.inLair ? lairKey : key;
   checkEntry(encounter, rolledKey);
-  const node = await rollCheckedEntry(encounter, rolledKey, actor.getRollData());
+  const node = await rollCheckedEntry(encounter, rolledKey, actor.getRollData(), messageMode);
   return {
     roll: node.rolls[0],
     total: node.creatures,

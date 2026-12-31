@@ -119,11 +119,17 @@ export function normalizeChoices(item, choices) {
  * @param {?AcksItem} item - item used to attack
  * @param {Partial<TAttackThrowChoices>} choices
  * @param {?TokenDocument} [target=null] - token being attacked
- * @param {TRollOptions} [options] - `modifiers` are added to the attack throw, and `targetValue` replaces its target
- * value; the others don't matter here
- * @return {TAttackThrowResult}
+ * @param {TAttackThrowBuildOptions} [options] - `modifiers` are added to the attack throw, and `targetValue` replaces
+ * its target value; the other roll options don't matter here
+ * @return {TAttackThrowDescription}
  */
-export function buildAttackThrow(actor, item, choices, target = null, { modifiers = [], targetValue = null } = {}) {
+export function buildAttackThrow(
+  actor,
+  item,
+  choices,
+  target = null,
+  { modifiers = [], targetValue = null, houseRules = {} } = {},
+) {
   const normalized = normalizeChoices(item, choices);
   const { attackType, damageMode, range, direction, subjacent, situational } = normalized;
   const weapon = asWeapon(item);
@@ -132,7 +138,7 @@ export function buildAttackThrow(actor, item, choices, target = null, { modifier
   const damageFormula = weapon?.system.getDamageFormula(damageMode)?.trim();
 
   const targetAC = target?.actor?.system?.ac?.value ?? 0;
-  const attackThrow = new AcksAttackThrow(targetValue ?? actor.system.attack.throw + targetAC);
+  const attackThrow = new AcksAttackThrow(targetValue ?? actor.system.attack.throw + targetAC, houseRules);
   // a monster's STR modifier depends on the damage of the attack it makes
   attackThrow.addModifiers(actor.system.getAttackThrowModifiers(attackType, { damageFormula }));
   if (weapon) {
@@ -170,6 +176,7 @@ export function buildAttackThrow(actor, item, choices, target = null, { modifier
   return {
     ...normalized,
     target,
+    houseRules,
     isTargetValueGiven: targetValue !== null,
     attack: attackThrow.toRollSpec(rollData),
     damage,

@@ -1,5 +1,6 @@
 /* global foundry, game */
 import { ROLL_TYPE, SURPRISE_MATRIX } from "../constants.mjs";
+import { getCombatantRollVisibility } from "../combat/roll-visibility.mjs";
 import { describeRoll } from "../roll/make-roll.mjs";
 import { prepareRollMessage } from "../roll/roll-card.mjs";
 import { createRollMessages } from "../roll/roll-message.mjs";
@@ -108,7 +109,7 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
 
     for (const combatant of combatants) {
       const { actor, token } = combatant;
-      const isHidden = Boolean(combatant.hidden || token?.hidden);
+      const { isSecret, messageMode } = getCombatantRollVisibility(combatant);
       const label = (key) => game.i18n.localize(`ACKS.surprise.modifier.${key}`);
       const description = describeRoll(
         {
@@ -127,10 +128,10 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
           img: actor.img,
           speaker: { actor, token, alias: combatant.name },
         },
-        { messageMode: isHidden ? "gm" : undefined },
+        { messageMode },
       );
       const outcome = await resolveRoll(description);
-      results.push({ actor, description, outcome, isHidden, isSurprised: !outcome.isSuccess });
+      results.push({ actor, description, outcome, isSecret, isSurprised: !outcome.isSuccess });
     }
     return results;
   }
@@ -186,9 +187,9 @@ export default class SurpriseMatrix extends HandlebarsApplicationMixin(Applicati
     }
 
     const messages = await Promise.all(
-      results.map(async ({ description, outcome, isHidden }) => ({
+      results.map(async ({ description, outcome, isSecret }) => ({
         ...(await prepareRollMessage(description, outcome)),
-        isSecret: isHidden,
+        isSecret,
       })),
     );
     await createRollMessages(messages);

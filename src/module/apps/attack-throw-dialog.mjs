@@ -23,7 +23,8 @@ const ATTACK_TYPE_ICON = Object.freeze({
 /**
  * Attack Throw dialog. The player picks the attack type, damage mode, range and a situational modifier, and the
  * dialog shows the resulting attack throw and damage formulas as they change.
- * Open it with {@link AttackThrowDialog.wait}, which resolves to the result, or null if the dialog was dismissed.
+ * Open it with {@link AttackThrowDialog.wait}, which resolves to the description of the attack throw, or null if the
+ * dialog was dismissed.
  */
 export default class AttackThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {AcksActor} */
@@ -38,11 +39,11 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
   /** @type {TAttackThrowChoices} */
   #choices;
 
-  /** @type {TRollOptions} */
+  /** @type {TAttackThrowBuildOptions} */
   #rollOptions;
 
-  /** @type {?TAttackThrowResult} */
-  #result = null;
+  /** @type {?TAttackThrowDescription} */
+  #description = null;
 
   /** Refresh the preview while the player types a situational modifier. */
   #onSituationalInput = foundry.utils.debounce(this.#refreshFromInput.bind(this), 200);
@@ -95,12 +96,12 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
   /**
    * Open the dialog and wait for the player to roll or dismiss it.
    * @param {TAttackThrowDialogConfiguration} config
-   * @return {Promise<?TAttackThrowResult>} the attack throw, or null if the dialog was dismissed
+   * @return {Promise<?TAttackThrowDescription>} the attack throw, or null if the dialog was dismissed
    */
   static wait(config) {
     return new Promise((resolve) => {
       const dialog = new this(config);
-      dialog.addEventListener("close", () => resolve(dialog.#result), { once: true });
+      dialog.addEventListener("close", () => resolve(dialog.#description), { once: true });
       void dialog.render({ force: true });
     });
   }
@@ -123,17 +124,17 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
     context.actor = this.#actor;
     context.item = this.#item;
     context.choices = choices;
-    context.result = this.#buildResult();
+    context.description = this.#buildDescription();
     // damage type icons (derived from base damage types; already include the extraordinary color class).
     // `icons` is a Set; convert it so the template can check `length` (an empty Set is truthy in `{{#if}}`).
-    context.damageIcons = context.result.damage ? Array.from(this.#item.system.damage.base.icons ?? []) : [];
+    context.damageIcons = context.description.damage ? Array.from(this.#item.system.damage.base.icons ?? []) : [];
 
     context.attackerLabel = this.#item
       ? game.i18n.format("ACKS.throw.attack.attacksWith", { actorName: this.#actor.name, itemName: this.#item.name })
       : game.i18n.format("ACKS.throw.attack.attacks", { actorName: this.#actor.name });
     // Players don't see the target's AC unless the Judge allows it; the target value then excludes the AC.
-    const targetLabels = getTargetLabels(this.#actor, this.#target, context.result.attack.targetValue, {
-      isGiven: context.result.isTargetValueGiven,
+    const targetLabels = getTargetLabels(this.#actor, this.#target, context.description.attack.targetValue, {
+      isGiven: context.description.isTargetValueGiven,
     });
     const { target: targetLabel, targetValue: targetValueLabel } = canSeeTargetAC()
       ? targetLabels.shown
@@ -213,9 +214,9 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
 
   /**
    * The attack throw with the current choices.
-   * @return {TAttackThrowResult}
+   * @return {TAttackThrowDescription}
    */
-  #buildResult() {
+  #buildDescription() {
     return buildAttackThrow(this.#actor, this.#item, this.#choices, this.#target, this.#rollOptions);
   }
 
@@ -265,6 +266,6 @@ export default class AttackThrowDialog extends HandlebarsApplicationMixin(Applic
     if (!ModifiedFormula.isValidModifier(this.#choices.situational)) {
       throw new Error(game.i18n.localize("ACKS.throw.error.invalidSituational"));
     }
-    this.#result = this.#buildResult();
+    this.#description = this.#buildDescription();
   }
 }
